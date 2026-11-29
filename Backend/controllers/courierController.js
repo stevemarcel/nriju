@@ -251,6 +251,10 @@ const getHandoffCode = asyncHandler(async (req, res) => {
     user: req.user._id,
   }).select("+handoffOtpVersion");
   if (!order) fail("Order not found.", 404);
+  if (order.deliveryMethod === "pickup" && order.status !== "ready_for_pickup")
+    fail("This order is not awaiting pickup.", 409);
+  if (order.deliveryMethod === "pickup" && order.handoffOtpAttemptCount >= 5)
+    fail("The code is locked. Ask pickup staff for a new one.", 409);
   if (!order.handoffOtpVersion || !order.handoffOtpExpiresAt) {
     fail("The handoff code has not been issued yet.", 409);
   }
@@ -258,6 +262,7 @@ const getHandoffCode = asyncHandler(async (req, res) => {
   if (order.handoffOtpExpiresAt.getTime() <= Date.now())
     fail("This handoff code has expired.", 409);
 
+  res.set("Cache-Control", "no-store");
   res.json({
     success: true,
     data: {
@@ -489,118 +494,9 @@ const reconcileCollection = asyncHandler(async (req, res) => {
   res.json({ success: true, data: order });
 });
 
-const confirmPickupCollection = asyncHandler(async (req, res) => {
-  const { otp, method, amount, reference = "" } = req.body;
-  if (!COLLECTION_METHODS.includes(method)) fail("Select cash, POS, or transfer.");
-  if (!Number.isSafeInteger(amount) || amount < 0) fail("Collected amount must be integer kobo.");
-  if (method !== "cash" && !String(reference).trim()) {
-    fail("A POS or transfer reference is required.");
-  }
-
-  const order = await Order.findById(req.params.id).select("+handoffOtpVersion");
-  if (!order) fail("Order not found.", 404);
-  if (order.deliveryMethod !== "pickup" || order.paymentMethod !== "pay_at_pickup") {
-    fail("This order is not payable at pickup.", 409);
-  }
-  if (order.status !== "ready_for_pickup") fail("Mark the order ready for pickup first.", 409);
-  if (order.paymentStatus !== "unpaid") fail("Payment has already been recorded.", 409);
-  if (!order.handoffOtpVersion || order.handoffOtpExpiresAt?.getTime() <= Date.now()) {
-    fail(
-      "The pickup handoff code is missing or expired. Mark the order ready again to issue a new code.",
-      409,
-    );
-  }
-  if (order.handoffOtpAttemptCount >= 5)
-    fail("Too many incorrect attempts. Issue a new code.", 429);
-  if (amount !== order.total) fail("The collected amount must match the order total.", 409);
-  if (!/^\d{6}$/.test(String(otp)) || String(otp) !== deriveHandoffOtp(order)) {
-    order.handoffOtpAttemptCount += 1;
-    await order.save();
-    await logRejectedHandoffAttempt({ req, order, context: "store pickup" });
-    fail("The handoff code is incorrect.", 409);
-  }
-
-  const completedOrder = await runInTransaction(async (session) => {
-    const currentOrder = await Order.findOne({
-      _id: order._id,
-      status: "ready_for_pickup",
-      paymentStatus: "unpaid",
-      deliveryMethod: "pickup",
-      paymentMethod: "pay_at_pickup",
-    })
-      .select("+handoffOtpVersion")
-      .session(session);
-    if (!currentOrder) fail("The order changed before pickup could be recorded.", 409);
-    if (String(otp) !== deriveHandoffOtp(currentOrder)) {
-      fail("The handoff code changed. Ask the customer for the latest code.", 409);
-    }
-
-    const now = new Date();
-    currentOrder.handoffOtpVerifiedAt = now;
-    currentOrder.collectedAmount = amount;
-    currentOrder.collectionMethod = method;
-    currentOrder.collectionReference = String(reference).trim();
-    currentOrder.collectedBy = req.user._id;
-    currentOrder.collectedAt = now;
-    currentOrder.paymentStatus = "collected";
-    currentOrder.reconciliationStatus = "pending";
-    currentOrder.status = "picked_up";
-    const reviewItems = await getUnreviewedOrderItems(currentOrder, {
-      session,
-    });
-    await scheduleReviewReminders(currentOrder, reviewItems, {
-      session,
-      completedAt: now,
-    });
-    await syncOrderProductSales(currentOrder, "picked_up", session);
-    await currentOrder.save({ session });
-
-    await Payment.create(
-      [
-        {
-          order: currentOrder._id,
-          provider: "offline",
-          amount: currentOrder.total,
-          channel: method,
-          status: "collected",
-          paidAt: now,
-          collectedAmount: amount,
-          collectedBy: req.user._id,
-          collectedAt: now,
-          collectionReference: currentOrder.collectionReference,
-          reconciliationStatus: "pending",
-        },
-      ],
-      { session },
-    );
-    await createOrderStatusNotification(currentOrder, "picked_up", {
-      session,
-      reviewItems,
-      includeReviewInvitation: reviewItems.length > 0,
-    });
-    return currentOrder;
-  });
-  recordActivity(req, {
-    action: "order.pickup_payment_collected",
-    entity: "order",
-    entityId: completedOrder._id,
-    entityName: `Order #${completedOrder.orderNumber}`,
-    actionType: "status_toggle",
-    changes: [
-      { field: "Order status", from: "ready_for_pickup", to: "picked_up" },
-      { field: "Payment status", from: "unpaid", to: "collected" },
-      { field: "Collection method", from: "Not recorded", to: method },
-      { field: "Handoff code", from: "Issued", to: "Verified" },
-    ],
-    description: `collected ${formatNairaFromKobo(amount)} by ${method.toUpperCase()} and confirmed pickup for order #${completedOrder.orderNumber}`,
-  });
-  res.json({ success: true, data: completedOrder });
-});
-
 export {
   assignCourier,
   confirmCollection,
-  confirmPickupCollection,
   confirmPrepaidHandoff,
   getHandoffCode,
   listCourierOrders,

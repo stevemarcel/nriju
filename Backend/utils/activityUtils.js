@@ -1,5 +1,6 @@
 const ACTOR_ROLE_LABELS = {
   customer: "Customer",
+  pickupStaff: "Pickup Staff",
   courier: "Courier",
   admin: "Admin",
   superAdmin: "Super Admin",
@@ -37,7 +38,7 @@ export const recordActivity = (
     changes = [],
     targetUser,
     targetUserRole,
-  }
+  },
 ) => {
   if (!req || !action || !entity || !description) return;
 

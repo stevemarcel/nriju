@@ -8,6 +8,7 @@ import {
   EmptyState,
   StatusPill,
 } from "../../components/admin/AdminPrimitives";
+import { AdminCircleCheckbox } from "../../components/admin/AdminModalPrimitives";
 import { useAdminRealtimeRefresh } from "../../hooks/useAdminRealtimeRefresh";
 import { formatDate } from "../../utils/formatDate";
 import { ConfirmModal } from "../../components/ui/ConfirmModal";
@@ -56,6 +57,11 @@ const ROLE_MAP = {
     cls: "bg-slate-100 text-slate-700",
     icon: <User className="w-3 h-3" />,
   },
+  pickupStaff: {
+    label: "Pickup Staff",
+    cls: "bg-emerald-100 text-emerald-700",
+    icon: <User className="w-3 h-3" />,
+  },
   courier: {
     label: "Courier",
     cls: "bg-red-50 text-primary",
@@ -101,6 +107,7 @@ const ADDRESS_LABELS = {
 const ROLE_OPTIONS = [
   { value: "customer", label: "Customer", icon: User },
   { value: "courier", label: "Courier", icon: Truck },
+  { value: "pickupStaff", label: "Pickup Staff", icon: MapPin },
   { value: "admin", label: "Admin", icon: Shield },
 ];
 
@@ -139,6 +146,7 @@ const createFormState = (user) => ({
   email: user?.email || "",
   phone: user?.phone || "",
   role: user?.role || "customer",
+  pickupLocationIds: (user?.pickupLocationIds || []).map(String),
   isActive: user?.isActive ?? true,
   isVerified: user?.isVerified ?? false,
   addresses: Array.isArray(user?.addresses) ? user.addresses.map(normalizeAddress) : [],
@@ -218,7 +226,7 @@ const UserProfileToggle = ({ label, checked, onChange, onIcon, offIcon, disabled
   const labelId = `profile-toggle-${generatedId}`;
 
   return (
-    <div className="flex items-center justify-between gap-3">
+    <div className="flex min-h-10 min-w-0 items-center justify-between gap-3 md:justify-start md:gap-4">
       <span id={labelId} className="text-sm font-medium text-text">
         {label}
       </span>
@@ -463,6 +471,23 @@ const AdminUserDetailPage = () => {
     enabled: Boolean(id),
   });
 
+  const pickupLocations = useQuery({
+    queryKey: ["admin", "pickup-locations", "assignments"],
+    queryFn: async () => (await api.get("/pickup-locations/all")).data.data,
+    enabled: form.role === "pickupStaff",
+  });
+  const availablePickupLocations = pickupLocations.data || [];
+  const availablePickupLocationIds = availablePickupLocations.map((location) =>
+    String(location._id),
+  );
+  const selectedPickupLocationIds = new Set(form.pickupLocationIds);
+  const selectedPickupLocationCount = availablePickupLocationIds.filter((locationId) =>
+    selectedPickupLocationIds.has(locationId),
+  ).length;
+  const allPickupLocationsSelected =
+    availablePickupLocationIds.length > 0 &&
+    selectedPickupLocationCount === availablePickupLocationIds.length;
+
   const user = data?.data;
   const isDirty = JSON.stringify(form) !== JSON.stringify(initialFormRef.current);
   const hasUnsavedChanges = isDirty || Boolean(addressDraft);
@@ -520,6 +545,25 @@ const AdminUserDetailPage = () => {
 
   const handleSelect = (name, value) => {
     setForm((current) => ({ ...current, [name]: value }));
+  };
+
+  const handlePickupLocationChange = (locationId, checked) => {
+    setForm((current) => ({
+      ...current,
+      pickupLocationIds: checked
+        ? [...new Set([...current.pickupLocationIds, locationId])]
+        : current.pickupLocationIds.filter((assignedId) => assignedId !== locationId),
+    }));
+  };
+
+  const handleSelectAllPickupLocations = (checked) => {
+    const availableIds = new Set(availablePickupLocationIds);
+    setForm((current) => ({
+      ...current,
+      pickupLocationIds: checked
+        ? [...new Set([...current.pickupLocationIds, ...availableIds])]
+        : current.pickupLocationIds.filter((assignedId) => !availableIds.has(assignedId)),
+    }));
   };
 
   // ── Address draft workflow ─────────────────────────────────────
@@ -658,6 +702,7 @@ const AdminUserDetailPage = () => {
       email: form.email.trim(),
       phone: form.phone.trim(),
       role: form.role,
+      pickupLocationIds: form.role === "pickupStaff" ? form.pickupLocationIds : [],
       isActive: form.isActive,
       isVerified: form.isVerified,
       addresses: toApiAddresses(form.addresses),
@@ -834,7 +879,7 @@ const AdminUserDetailPage = () => {
               <span className="text-xs text-text-muted">Click to crop and upload</span>
             </div>
 
-            <div className="grid w-full flex-1 grid-cols-1 gap-4 md:grid-cols-2">
+            <div className="grid w-full min-w-0 flex-1 grid-cols-1 gap-4 md:grid-cols-2">
               <UserProfileField
                 label="Full name"
                 name="name"
@@ -929,22 +974,86 @@ const AdminUserDetailPage = () => {
                 )}
               </div>
 
-              <UserProfileToggle
-                label="Account active"
-                checked={form.isActive}
-                onChange={(checked) => handleSelect("isActive", checked)}
-                onIcon={<UserCheck className="h-4 w-4 text-emerald-600" />}
-                offIcon={<UserX className="h-4 w-4 text-rose-600" />}
-                disabled={saving}
-              />
-              <UserProfileToggle
-                label="Email verified"
-                checked={form.isVerified}
-                onChange={(checked) => handleSelect("isVerified", checked)}
-                onIcon={<CheckCircle className="h-4 w-4 text-emerald-600" />}
-                offIcon={<X className="h-4 w-4 text-rose-600" />}
-                disabled={saving}
-              />
+              {form.role === "pickupStaff" && (
+                <fieldset
+                  className="min-w-0 space-y-2 rounded-xl border border-border p-4 md:col-span-2"
+                  disabled={saving}
+                >
+                  <legend className="px-2 font-semibold text-text">
+                    Assigned pickup locations
+                  </legend>
+                  <p className="text-xs text-text-muted">
+                    Select one or more locations. No assignment means no access to pickup orders.
+                  </p>
+                  {pickupLocations.isPending ? (
+                    <p className="py-2 text-sm text-text-muted">Loading locations…</p>
+                  ) : pickupLocations.isError ? (
+                    <button
+                      type="button"
+                      onClick={() => pickupLocations.refetch()}
+                      className="text-sm font-medium text-primary hover:underline"
+                    >
+                      Could not load locations. Retry
+                    </button>
+                  ) : availablePickupLocations.length === 0 ? (
+                    <p className="py-2 text-sm text-text-muted">No pickup locations available.</p>
+                  ) : (
+                    <>
+                      <div className="flex flex-wrap items-center justify-between gap-x-4 border-b border-border pb-2">
+                        <AdminCircleCheckbox
+                          checked={allPickupLocationsSelected}
+                          onChange={handleSelectAllPickupLocations}
+                          disabled={saving}
+                        >
+                          Select all locations
+                        </AdminCircleCheckbox>
+                        <span className="text-xs text-text-muted" aria-live="polite">
+                          {selectedPickupLocationCount} of {availablePickupLocations.length}{" "}
+                          selected
+                        </span>
+                      </div>
+                      <div className="space-y-2">
+                        {availablePickupLocations.map((location) => {
+                          const locationId = String(location._id);
+                          return (
+                            <div key={locationId} className="rounded-lg border border-border px-3">
+                              <AdminCircleCheckbox
+                                checked={selectedPickupLocationIds.has(locationId)}
+                                onChange={(checked) =>
+                                  handlePickupLocationChange(locationId, checked)
+                                }
+                                disabled={saving}
+                              >
+                                {location.name} · {location.code}
+                                {!location.isActive && " (Inactive — existing orders only)"}
+                              </AdminCircleCheckbox>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </>
+                  )}
+                </fieldset>
+              )}
+
+              <div className="grid min-w-0 grid-cols-1 gap-4 md:col-span-2 md:grid-cols-2">
+                <UserProfileToggle
+                  label="Account active"
+                  checked={form.isActive}
+                  onChange={(checked) => handleSelect("isActive", checked)}
+                  onIcon={<UserCheck className="h-4 w-4 text-emerald-600" />}
+                  offIcon={<UserX className="h-4 w-4 text-rose-600" />}
+                  disabled={saving}
+                />
+                <UserProfileToggle
+                  label="Email verified"
+                  checked={form.isVerified}
+                  onChange={(checked) => handleSelect("isVerified", checked)}
+                  onIcon={<CheckCircle className="h-4 w-4 text-emerald-600" />}
+                  offIcon={<X className="h-4 w-4 text-rose-600" />}
+                  disabled={saving}
+                />
+              </div>
             </div>
           </div>
 

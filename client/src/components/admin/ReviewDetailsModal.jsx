@@ -27,14 +27,47 @@ const ReviewDetailsModal = ({ review, onClose }) => {
   const [rejectReason, setRejectReason] = useState("");
 
   const moderateMutation = useMutation({
+    meta: {
+      skipAdminRefresh: true,
+    },
+
     mutationFn: ({ status, moderationNote }) =>
-      api.patch(`/reviews/${review._id}/moderate`, { status, moderationNote }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["admin", "reviews"] });
-      toast.success(`Review ${status === "approved" ? "approved" : "rejected"}.`);
+      api.patch(`/reviews/${review._id}/moderate`, {
+        status,
+        moderationNote,
+      }),
+
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({
+        queryKey: ["admin", "reviews"],
+      });
+
+      queryClient.invalidateQueries({
+        queryKey: ["admin", "activities"],
+      });
+
+      queryClient.invalidateQueries({
+        queryKey: ["admin", "dashboard"],
+      });
+
+      queryClient.invalidateQueries({
+        queryKey: ["admin", "products"],
+      });
+
+      toast.success(
+        variables.status === "approved"
+          ? "Review approved successfully."
+          : "Review rejected successfully.",
+      );
+
       onClose();
     },
-    onError: (error) => toast.error(error?.response?.data?.message || "Could not moderate review."),
+
+    onError: (error) => {
+      toast.error(
+        error?.response?.data?.message || "Unable to moderate this review. Please try again.",
+      );
+    },
   });
 
   const handleAccept = () => moderateMutation.mutate({ status: "approved" });

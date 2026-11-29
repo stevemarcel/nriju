@@ -70,6 +70,13 @@ const ROLE_OPTIONS = [
     color: "text-primary",
   },
   {
+    value: "pickupStaff",
+    label: "Pickup Staff",
+    roles: ["pickupStaff"],
+    icon: User,
+    color: "text-emerald-600",
+  },
+  {
     value: "superAdmin",
     label: "Super Admins",
     roles: ["superAdmin"],
@@ -92,6 +99,11 @@ const ROLE_MAP = {
   customer: {
     label: "Customer",
     cls: "bg-slate-100 text-slate-700",
+    icon: <User className="w-3 h-3" />,
+  },
+  pickupStaff: {
+    label: "Pickup Staff",
+    cls: "bg-emerald-100 text-emerald-700",
     icon: <User className="w-3 h-3" />,
   },
   courier: {
@@ -191,6 +203,10 @@ const AdminUsersPage = () => {
 
   const toggleRole = (u) => {
     if (u.role === "superAdmin") return; // protected
+    if (u.role === "pickupStaff" || u.role === "courier") {
+      navigate(`/admin/users/${u._id}`);
+      return;
+    }
     const next = u.role === "admin" ? "customer" : "admin";
     setConfirmTarget({ target: u, action: "role", next });
   };

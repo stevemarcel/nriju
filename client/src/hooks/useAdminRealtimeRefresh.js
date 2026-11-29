@@ -1,75 +1,71 @@
-import { useEffect, useRef } from "react";
+import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
 /**
- * Provides near-real-time synchronization for admin pages across sessions.
- *
- * Features:
- * - Subscribes to mutation events to invalidate relevant admin queries
- * - Refreshes data when tab regains focus
- * - Works across multiple browser tabs/sessions simultaneously
- *
- * Usage:
- * Call useAdminRealtimeRefresh() at the top of admin page components
- * that need to stay synchronized with server changes.
+ * Synchronizes active admin queries following successful mutations
+ * and when the browser tab becomes visible.
  */
 export const useAdminRealtimeRefresh = () => {
   const queryClient = useQueryClient();
-  const isSubscribedRef = useRef(false);
 
   useEffect(() => {
-    if (isSubscribedRef.current) return;
-    isSubscribedRef.current = true;
-
-    // Subscribe to all mutations - when any mutation completes in any tab,
-    // invalidate admin queries so all open admin sessions see fresh data
     const unsubscribe = queryClient.getMutationCache().subscribe((event) => {
-      if (!event) return;
+      // Only respond to successful mutation updates.
+      if (event?.type !== "updated" || event.action?.type !== "success") {
+        return;
+      }
 
-      // Invalidate all admin queries when any mutation occurs
-      // React Query's cross-tab synchronization handles this
-      queryClient.invalidateQueries({ queryKey: ["admin"], exact: false });
-      queryClient.invalidateQueries({ queryKey: ["settings"], exact: false });
+      // Allow mutations to handle their own targeted invalidation.
+      if (event.mutation?.options?.meta?.skipAdminRefresh) {
+        return;
+      }
+
+      queryClient.invalidateQueries({
+        queryKey: ["admin"],
+        exact: false,
+        refetchType: "active",
+      });
+
+      queryClient.invalidateQueries({
+        queryKey: ["settings"],
+        exact: false,
+        refetchType: "active",
+      });
     });
 
-    return () => {
-      unsubscribe();
-      isSubscribedRef.current = false;
-    };
+    return unsubscribe;
   }, [queryClient]);
 
-  // Refresh when tab regains focus
   useEffect(() => {
     const handleVisibilityChange = () => {
-      if (document.visibilityState === "visible") {
-        queryClient.invalidateQueries({ queryKey: ["admin"], exact: false });
+      if (document.visibilityState !== "visible") {
+        return;
       }
+
+      queryClient.invalidateQueries({
+        queryKey: ["admin"],
+        exact: false,
+        refetchType: "active",
+      });
     };
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
-    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
   }, [queryClient]);
 };
 
 /**
- * Hook for admin queries that enables real-time refresh behavior.
- * Use this as a wrapper for useQuery calls in admin pages.
- *
- * Usage:
- * import { useAdminQuery } from "../hooks/useAdminRealtimeRefresh";
- *
- * const { data, isPending } = useAdminQuery({
- *   queryKey: ["admin", "orders", page],
- *   queryFn: fetchOrders,
- * });
+ * Wrapper for admin queries that require fresh data
+ * when mounted or when the window regains focus.
  */
 export const useAdminQuery = (options) => {
-  const adminOptions = {
+  return useQuery({
     refetchOnMount: "always",
     refetchOnWindowFocus: true,
     staleTime: 0,
     ...options,
-  };
-
-  return useQuery(adminOptions);
+  });
 };

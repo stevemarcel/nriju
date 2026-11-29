@@ -101,6 +101,7 @@ const orderSchema = new mongoose.Schema(
     },
     assignedCourier: { type: mongoose.Schema.Types.ObjectId, ref: "User", index: true },
     courierAssignedAt: { type: Date },
+    pickupConfirmedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     handoffOtpVersion: { type: String, select: false },
     handoffOtpGeneratedAt: { type: Date },
     handoffOtpExpiresAt: { type: Date },
@@ -136,6 +137,15 @@ const orderSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+orderSchema.index({ "pickupLocation.location": 1, deliveryMethod: 1, status: 1, completedAt: -1 });
+// Hide the OTP version even when a controller explicitly selects it.
+orderSchema.set("toJSON", {
+  transform: (_doc, ret) => {
+    delete ret.handoffOtpVersion;
+    return ret;
+  },
+});
 
 // Generate order number if not provided. The unique index remains the final
 // guard against concurrent count-based number collisions.

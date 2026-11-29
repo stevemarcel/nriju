@@ -5,6 +5,7 @@ import { Breadcrumb } from "../../components/ui/Navigation";
 import { CircleAlert, KeyRound, Package, RefreshCw, Star } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { formatNaira } from "../../utils/formatMoney";
+import { useAppSelector } from "../../store/store";
 import AccountOrderReviewModal from "../../components/account/AccountOrderReviewModal";
 
 const STATUS_MAP = {
@@ -59,12 +60,23 @@ const HandoffCode = ({ orderId }) => {
         <p className="mt-1 text-xs text-text-muted">
           Expires {new Date(codeMutation.data.expiresAt).toLocaleString("en-NG")}.
         </p>
+        <button
+          type="button"
+          onClick={() => {
+            setNow(Date.now());
+            codeMutation.mutate();
+          }}
+          disabled={codeMutation.isPending}
+          className="mt-2 text-xs font-semibold text-primary underline"
+        >
+          Refresh code
+        </button>
       </div>
     );
   }
 
   const errorMessage = expired
-    ? "This handoff code has expired. Your courier must issue a new one."
+    ? "This handoff code has expired. Ask the courier or pickup staff to issue a new one."
     : codeMutation.error?.response?.data?.message;
 
   return (
@@ -104,11 +116,15 @@ const HandoffCode = ({ orderId }) => {
 };
 
 const AccountOrdersPage = () => {
+  const userId = useAppSelector((state) => state.auth.user?._id);
   const [filter, setFilter] = useState("all");
   const [searchParams, setSearchParams] = useSearchParams();
   const { data: ordersData, isPending } = useQuery({
-    queryKey: ["orders", "mine"],
+    queryKey: ["orders", "mine", userId],
+    enabled: Boolean(userId),
     queryFn: async () => (await api.get("/orders")).data,
+    refetchInterval: 15000,
+    refetchOnWindowFocus: true,
   });
 
   const orders = ordersData?.data || [];
@@ -288,9 +304,12 @@ const AccountOrdersPage = () => {
                 </div>
                 {(o.status === "on_the_way" &&
                   ["pay_on_delivery", "paystack"].includes(o.paymentMethod)) ||
-                (o.status === "ready_for_pickup" && o.paymentMethod === "pay_at_pickup") ? (
+                (o.status === "ready_for_pickup" && o.deliveryMethod === "pickup") ? (
                   <div className="mt-4 border-t border-border-soft pt-4">
-                    <HandoffCode orderId={o._id} />
+                    <HandoffCode
+                      key={`${o._id}-${o.handoffOtpGeneratedAt || "initial"}`}
+                      orderId={o._id}
+                    />
                   </div>
                 ) : null}
               </div>

@@ -319,15 +319,8 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
           409,
         );
       }
-      if (
-        order.deliveryMethod === "pickup" &&
-        order.paymentMethod === "pay_at_pickup" &&
-        nextStatus === "picked_up"
-      ) {
-        fail(
-          "Use Confirm payment and pickup so collection and the handoff code are recorded.",
-          409,
-        );
+      if (order.deliveryMethod === "pickup" && nextStatus === "picked_up") {
+        fail("Use pickup code verification to complete this order.", 409);
       }
     }
 
@@ -346,6 +339,9 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
         409,
       );
     }
+
+    if (previousStatus === "picked_up" && !["picked_up", "refunded"].includes(nextStatus))
+      fail("A completed pickup cannot be reopened.", 409);
 
     const changes = [];
     if (nextStatus !== previousStatus) {
@@ -432,9 +428,9 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
     order.status = nextStatus;
     let handoffOtpIssued = false;
     if (
+      status === "ready_for_pickup" &&
       nextStatus === "ready_for_pickup" &&
-      order.deliveryMethod === "pickup" &&
-      order.paymentMethod === "pay_at_pickup"
+      order.deliveryMethod === "pickup"
     ) {
       if (
         nextStatus === previousStatus &&

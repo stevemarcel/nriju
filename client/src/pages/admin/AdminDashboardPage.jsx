@@ -315,7 +315,9 @@ const AdminDashboardPage = () => {
   const userTotal =
     Number(stats?.usersByRole?.customers || 0) +
     Number(stats?.usersByRole?.admins || 0) +
-    Number(stats?.usersByRole?.superAdmins || 0);
+    Number(stats?.usersByRole?.superAdmins || 0) +
+    Number(stats?.usersByRole?.couriers || 0) +
+    Number(stats?.usersByRole?.pickupStaff || 0);
 
   const statCards = [
     {
@@ -578,12 +580,14 @@ const AdminDashboardPage = () => {
           icon={Users}
           tone="bg-emerald-50 text-emerald-600"
         >
-          <div className="grid grid-cols-4 divide-x divide-border text-center">
+          <div className="grid grid-cols-3 gap-y-3 text-center">
             {[
               [userTotal, "Total"],
               [stats?.usersByRole?.superAdmins || 0, "Super admin"],
               [stats?.usersByRole?.admins || 0, "Admins"],
               [stats?.usersByRole?.customers || 0, "Customers"],
+              [stats?.usersByRole?.couriers || 0, "Couriers"],
+              [stats?.usersByRole?.pickupStaff || 0, "Pickup staff"],
             ].map(([value, label]) => (
               <div key={label} className="px-1">
                 <strong className="block font-heading text-lg text-text">{value}</strong>

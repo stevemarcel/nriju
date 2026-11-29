@@ -27,9 +27,11 @@ const LoginPage = () => {
     requestedFrom ||
     (account?.role === "courier"
       ? "/courier"
-      : ["admin", "superAdmin"].includes(account?.role)
-        ? "/admin"
-        : "/");
+      : account?.role === "pickupStaff"
+        ? "/pickup"
+        : ["admin", "superAdmin"].includes(account?.role)
+          ? "/admin"
+          : "/");
 
   // Redirect if already logged in
   useEffect(() => {

@@ -8,7 +8,7 @@ const activityLogSchema = new mongoose.Schema(
     // targetUserRole, which describes the affected account.
     actorRole: {
       type: String,
-      enum: ["system", "customer", "courier", "admin", "superAdmin"],
+      enum: ["system", "customer", "courier", "pickupStaff", "admin", "superAdmin"],
     },
     action: { type: String, required: true },
     entity: { type: String, required: true },
@@ -20,7 +20,7 @@ const activityLogSchema = new mongoose.Schema(
     targetUser: { type: String },
     targetUserRole: {
       type: String,
-      enum: ["system", "customer", "courier", "admin", "superAdmin"],
+      enum: ["system", "customer", "courier", "pickupStaff", "admin", "superAdmin"],
     },
     changes: [
       {

@@ -9,10 +9,11 @@ import {
 import { auth, admin } from "../middleware/auth.js";
 import {
   assignCourier,
-  confirmPickupCollection,
   getHandoffCode,
   reconcileCollection,
 } from "../controllers/courierController.js";
+
+import { confirmPickup } from "../controllers/pickupController.js";
 
 const router = Router();
 
@@ -28,6 +29,6 @@ router.get("/:id/handoff-code", auth, getHandoffCode);
 router.patch("/:id/status", auth, admin, updateOrderStatus);
 router.patch("/:id/assign-courier", auth, admin, assignCourier);
 router.patch("/:id/reconcile", auth, admin, reconcileCollection);
-router.post("/:id/confirm-pickup", auth, admin, confirmPickupCollection);
+router.post("/:id/confirm-pickup", auth, admin, confirmPickup);
 
 export default router;

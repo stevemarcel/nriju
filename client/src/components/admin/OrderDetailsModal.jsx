@@ -81,11 +81,10 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
         amount: toKobo(pickupPayment.amount),
       }),
     onSuccess: () => {
-      toast.success("Pickup payment and handoff confirmed.");
+      toast.success("Pickup handoff confirmed.");
       onUpdated();
     },
-    onError: (error) =>
-      toast.error(error?.response?.data?.message || "Could not confirm pickup payment."),
+    onError: (error) => toast.error(error?.response?.data?.message || "Could not confirm pickup."),
   });
 
   // ? Triggers confirmation modal before saving status changes
@@ -113,11 +112,7 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
     if (order.deliveryMethod === "own" && ["on_the_way", "delivered"].includes(option.value)) {
       return false;
     }
-    if (
-      order.deliveryMethod === "pickup" &&
-      order.paymentMethod === "pay_at_pickup" &&
-      option.value === "picked_up"
-    ) {
+    if (order.deliveryMethod === "pickup" && option.value === "picked_up") {
       return false;
     }
     return true;
@@ -312,15 +307,20 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
             </div>
 
             {/* Order items card */}
-            {order.status === "ready_for_pickup" && order.paymentMethod === "pay_at_pickup" ? (
+            {order.status === "ready_for_pickup" && order.deliveryMethod === "pickup" ? (
               <div className="bg-background-soft/70 rounded-[20px] p-5 border border-border/60">
                 <div className="flex items-center gap-2 mb-4">
                   <CreditCard className="w-4 h-4 text-text-muted" />
-                  <h3 className="font-heading font-semibold text-text">Confirm pickup payment</h3>
+                  <h3 className="font-heading font-semibold text-text">
+                    {order.paymentMethod === "pay_at_pickup"
+                      ? "Confirm pickup payment"
+                      : "Verify pickup code"}
+                  </h3>
                 </div>
                 <p className="mb-4 text-xs leading-5 text-text-muted">
-                  Receive the full payment and verify the customer's six-digit handoff code before
-                  confirming collection.
+                  {order.paymentMethod === "pay_at_pickup"
+                    ? "Receive full payment and verify the customer’s code before collection."
+                    : "Verify the customer’s six-digit code before handing over the prepaid order."}
                 </p>
                 <div className="grid gap-3 sm:grid-cols-2">
                   <input
@@ -337,39 +337,49 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
                     }
                     className={ADMIN_FIELD_CLASS}
                   />
-                  <input
-                    aria-label="Amount received in naira"
-                    type="number"
-                    min="0"
-                    step="0.01"
-                    value={pickupPayment.amount}
-                    onChange={(event) =>
-                      setPickupPayment((current) => ({ ...current, amount: event.target.value }))
-                    }
-                    className={ADMIN_FIELD_CLASS}
-                  />
-                  <div className="flex gap-2 sm:col-span-2">
-                    {["cash", "pos", "transfer"].map((method) => (
-                      <button
-                        key={method}
-                        type="button"
-                        aria-pressed={pickupPayment.method === method}
-                        onClick={() => setPickupPayment((current) => ({ ...current, method }))}
-                        className={`min-h-10 flex-1 rounded-button border text-sm font-semibold capitalize ${pickupPayment.method === method ? "border-primary bg-primary text-white" : "border-border bg-surface text-text"}`}
-                      >
-                        {method}
-                      </button>
-                    ))}
-                  </div>
-                  <input
-                    aria-label="POS or transfer reference"
-                    placeholder="Reference (required for POS/transfer)"
-                    value={pickupPayment.reference}
-                    onChange={(event) =>
-                      setPickupPayment((current) => ({ ...current, reference: event.target.value }))
-                    }
-                    className={`${ADMIN_FIELD_CLASS} sm:col-span-2`}
-                  />
+                  {order.paymentMethod === "pay_at_pickup" && (
+                    <>
+                      <input
+                        aria-label="Amount received in naira"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={pickupPayment.amount}
+                        onChange={(event) =>
+                          setPickupPayment((current) => ({
+                            ...current,
+                            amount: event.target.value,
+                          }))
+                        }
+                        className={ADMIN_FIELD_CLASS}
+                      />
+                      <div className="flex gap-2 sm:col-span-2">
+                        {["cash", "pos", "transfer"].map((method) => (
+                          <button
+                            key={method}
+                            type="button"
+                            aria-pressed={pickupPayment.method === method}
+                            onClick={() => setPickupPayment((current) => ({ ...current, method }))}
+                            className={`min-h-10 flex-1 rounded-button border text-sm font-semibold capitalize ${pickupPayment.method === method ? "border-primary bg-primary text-white" : "border-border bg-surface text-text"}`}
+                          >
+                            {method}
+                          </button>
+                        ))}
+                      </div>
+                      <input
+                        aria-label="POS or transfer reference"
+                        placeholder="Reference (required for POS/transfer)"
+                        value={pickupPayment.reference}
+                        onChange={(event) =>
+                          setPickupPayment((current) => ({
+                            ...current,
+                            reference: event.target.value,
+                          }))
+                        }
+                        className={`${ADMIN_FIELD_CLASS} sm:col-span-2`}
+                      />
+                    </>
+                  )}
                 </div>
                 <button
                   type="button"
@@ -378,7 +388,11 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
                   className={`${ADMIN_PRIMARY_BUTTON_CLASS} mt-4`}
                 >
                   <Check className="h-4 w-4" />
-                  {pickupMutation.isPending ? "Confirming..." : "Confirm payment and pickup"}
+                  {pickupMutation.isPending
+                    ? "Confirming..."
+                    : order.paymentMethod === "pay_at_pickup"
+                      ? "Confirm payment and pickup"
+                      : "Verify and complete pickup"}
                 </button>
               </div>
             ) : null}

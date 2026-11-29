@@ -13,7 +13,10 @@ const deriveHandoffOtp = (order) => {
 };
 
 const issueHandoffOtp = (order, expiryMinutes = 240) => {
-  order.handoffOtpVersion = crypto.randomBytes(16).toString("hex");
+  const previousCode = deriveHandoffOtp(order);
+  do {
+    order.handoffOtpVersion = crypto.randomBytes(16).toString("hex");
+  } while (previousCode && deriveHandoffOtp(order) === previousCode);
   order.handoffOtpGeneratedAt = new Date();
   order.handoffOtpExpiresAt = new Date(Date.now() + expiryMinutes * 60 * 1000);
   order.handoffOtpVerifiedAt = null;

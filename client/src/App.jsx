@@ -1,11 +1,13 @@
 import { useEffect, lazy, Suspense } from "react";
-import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
+import { Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "./store/store";
 import { fetchMe, clearAuth } from "./slices/authSlice";
 import { fetchCart } from "./slices/cartSlice";
 import MainLayout from "./components/layout/MainLayout";
 import ProtectedRoute from "./components/guards/ProtectedRoute";
 import AdminRoute from "./components/guards/AdminRoute";
+import PickupRoute from "./components/guards/PickupRoute";
+import PickupLayout from "./components/layout/PickupLayout";
 import CourierRoute from "./components/guards/CourierRoute";
 import AdminLayout from "./components/layout/AdminLayout";
 import CourierLayout from "./components/layout/CourierLayout";
@@ -53,6 +55,7 @@ const AdminNewsletterPage = lazy(() => import("./pages/admin/AdminNewsletterPage
 const AdminActivitiesPage = lazy(() => import("./pages/admin/AdminActivitiesPage"));
 const AdminInventoryPage = lazy(() => import("./pages/admin/AdminInventoryPage"));
 const AdminSettingsPage = lazy(() => import("./pages/admin/AdminSettingsPage"));
+const PickupOperationsPage = lazy(() => import("./pages/pickup/PickupOperationsPage"));
 const AdminPickupLocationsPage = lazy(() => import("./pages/admin/AdminPickupLocationsPage"));
 const CourierOrdersPage = lazy(() => import("./pages/courier/CourierOrdersPage"));
 
@@ -206,6 +209,12 @@ const App = () => {
             <Route index element={<CourierOrdersPage />} />
           </Route>
 
+          <Route path="/pickup" element={<PickupRoute><PickupLayout /></PickupRoute>}>
+            <Route index element={<PickupOperationsPage />} />
+            <Route path="orders" element={<Navigate to="/pickup" replace />} />
+            <Route path="history" element={<Navigate to="/pickup?tab=collected" replace />} />
+          </Route>
+
           {/* ── Admin area ──────────────────────────────────────── */}
           <Route
             path="/admin"
@@ -218,6 +227,7 @@ const App = () => {
             <Route index element={<AdminDashboardPage />} />
             <Route path="products" element={<AdminProductsPage />} />
             <Route path="orders" element={<AdminOrdersPage />} />
+            <Route path="pickup" element={<PickupOperationsPage admin />} />
             <Route path="pickup-locations" element={<AdminPickupLocationsPage />} />
             {/* <Route path="customers" element={<AdminCustomersPage />} /> */}
             <Route path="users/:id" element={<AdminUserDetailPage />} />

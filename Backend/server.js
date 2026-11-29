@@ -36,6 +36,7 @@ import adminRoutes from "./routes/adminRoutes.js";
 import newsletterRoutes from "./routes/newsletterRoutes.js";
 import checkoutRoutes from "./routes/checkoutRoutes.js";
 import pickupLocationRoutes from "./routes/pickupLocationRoutes.js";
+import pickupRoutes from "./routes/pickupRoutes.js";
 import courierRoutes from "./routes/courierRoutes.js";
 
 const port = process.env.PORT || 5000;
@@ -96,6 +97,7 @@ app.use("/api/v1/newsletter", newsletterRoutes);
 app.use("/api/v1/checkout", checkoutRoutes);
 app.use("/api/v1/pickup-locations", pickupLocationRoutes);
 app.use("/api/v1/courier", courierRoutes);
+app.use("/api/v1/pickup", pickupRoutes);
 
 // Serve frontend in production — single-platform deployment
 if (process.env.NODE_ENV === "production") {

@@ -1,18 +1,31 @@
 import rateLimit from "express-rate-limit";
 
-// Auth endpoints — prevent brute force and credential stuffing
+// Authentication rate limiter
 export const authLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000, // 15 minutes
-  max: 10, // 10 requests per window per IP
-  message: { success: false, message: "Too many attempts. Please try again later." },
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+
+  message: {
+    success: false,
+    code: "AUTH_RATE_LIMIT_EXCEEDED",
+    message: "Too many authentication attempts. Please try again later.",
+  },
+
   standardHeaders: true,
   legacyHeaders: false,
 });
 
-// General API limiter
+// General API rate limiter
 export const apiLimiter = rateLimit({
-  windowMs: 1 * 60 * 1000, // 1 minute
-  max: 100, // 100 requests per minute per IP
+  windowMs: 60 * 1000,
+  max: 100,
+
+  message: {
+    success: false,
+    code: "API_RATE_LIMIT_EXCEEDED",
+    message: "Too many requests in a short period. Please wait a moment before trying again.",
+  },
+
   standardHeaders: true,
   legacyHeaders: false,
 });

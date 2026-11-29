@@ -19,6 +19,7 @@ import {
   MessageCircle,
   FolderOpen,
   Truck,
+  Store,
   RotateCcw,
   FileText,
 } from "lucide-react";
@@ -211,6 +212,16 @@ const Header = () => {
                       >
                         <Shield className="w-4 h-4 text-text-muted" />
                         Admin
+                      </Link>
+                    )}
+                    {user?.role === "pickupStaff" && (
+                      <Link
+                        to="/pickup"
+                        className="px-4 py-2 text-sm text-text hover:bg-background flex items-center gap-2"
+                        onClick={() => setAccountOpen(false)}
+                      >
+                        <Store className="w-4 h-4 text-text-muted" />
+                        Pickup portal
                       </Link>
                     )}
                     {isCourier && (

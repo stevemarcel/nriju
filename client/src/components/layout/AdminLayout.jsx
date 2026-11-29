@@ -27,6 +27,7 @@ const nav = [
   { to: "/admin/products", label: "Products", icon: Package },
   { to: "/admin/inventory", label: "Inventory", icon: ClipboardList },
   { to: "/admin/orders", label: "Orders", icon: ShoppingCart },
+  { to: "/admin/pickup", label: "Pickup operations", icon: MapPinned },
   { to: "/admin/pickup-locations", label: "Pickup locations", icon: MapPinned },
   { to: "/admin/users", label: "Staff & Users", icon: UserCog },
   { to: "/admin/reviews", label: "Reviews", icon: Star },

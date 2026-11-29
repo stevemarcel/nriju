@@ -10,9 +10,10 @@ const paymentSchema = new mongoose.Schema(
     },
     paystackRef: {
       type: String,
-      unique: true,
-      sparse: true,
-      index: true,
+      trim: true,
+      required: function () {
+        return this.provider === "paystack";
+      },
     },
     provider: {
       type: String,
@@ -64,6 +65,17 @@ const paymentSchema = new mongoose.Schema(
     metadata: { type: mongoose.Schema.Types.Mixed, default: {} },
   },
   { timestamps: true },
+);
+
+paymentSchema.index(
+  { paystackRef: 1 },
+  {
+    name: "paystackRef_unique_string",
+    unique: true,
+    partialFilterExpression: {
+      paystackRef: { $type: "string" },
+    },
+  },
 );
 
 export default mongoose.model("Payment", paymentSchema);

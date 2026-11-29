@@ -38,10 +38,13 @@ const userSchema = new mongoose.Schema(
     avatarPublicId: { type: String, default: "" },
     role: {
       type: String,
-      enum: ["customer", "courier", "admin", "superAdmin"],
+      enum: ["customer", "courier", "pickupStaff", "admin", "superAdmin"],
       default: "customer",
       index: true,
     },
+    pickupLocationIds: [
+      { type: mongoose.Schema.Types.ObjectId, ref: "PickupLocation", index: true },
+    ],
     isVerified: { type: Boolean, default: false, index: true },
     isActive: { type: Boolean, default: true, index: true },
     addresses: [addressSchema],

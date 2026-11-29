@@ -2,6 +2,7 @@ import asyncHandler from "express-async-handler";
 import mongoose from "mongoose";
 import Order from "../models/Order.js";
 import Product from "../models/Product.js";
+import PickupLocation from "../models/PickupLocation.js";
 import User from "../models/User.js";
 import Review from "../models/Review.js";
 import ActivityLog from "../models/ActivityLog.js";
@@ -16,7 +17,7 @@ import { buildAddressChanges, setUserActivity } from "../utils/userActivity.js";
 import { skipActivityLog } from "../utils/activityUtils.js";
 import { LOW_STOCK_THRESHOLD } from "../utils/inventoryConstants.js";
 
-const USER_ROLES = ["customer", "courier", "admin", "superAdmin"];
+const USER_ROLES = ["customer", "courier", "pickupStaff", "admin", "superAdmin"];
 const USER_UPDATE_FIELDS = [
   "name",
   "email",
@@ -25,11 +26,13 @@ const USER_UPDATE_FIELDS = [
   "isActive",
   "isVerified",
   "addresses",
+  "pickupLocationIds",
 ];
 
 const ROLE_LABELS = {
   customer: "Customer",
   courier: "Courier",
+  pickupStaff: "Pickup Staff",
   admin: "Admin",
   superAdmin: "Super Admin",
 };
@@ -321,6 +324,7 @@ const getStats = asyncHandler(async (_req, res) => {
       usersByRole: {
         customers: usersByRole.customer || 0,
         couriers: usersByRole.courier || 0,
+        pickupStaff: usersByRole.pickupStaff || 0,
         admins: usersByRole.admin || 0,
         superAdmins: usersByRole.superAdmin || 0,
       },
@@ -471,6 +475,33 @@ const updateUser = asyncHandler(async (req, res) => {
     updates.addresses = sanitizeAddresses(updates.addresses, res);
   }
 
+  const resultingRole = updates.role ?? user.role;
+  if (updates.pickupLocationIds !== undefined) {
+    if (
+      !Array.isArray(updates.pickupLocationIds) ||
+      updates.pickupLocationIds.some(
+        (id) => typeof id !== "string" || !mongoose.isValidObjectId(id),
+      )
+    ) {
+      res.status(400);
+      throw new Error("Invalid pickup location assignments.");
+    }
+    updates.pickupLocationIds = [
+      ...new Set(updates.pickupLocationIds.map((id) => String(new mongoose.Types.ObjectId(id)))),
+    ];
+    if (resultingRole !== "pickupStaff" && updates.pickupLocationIds.length) {
+      res.status(400);
+      throw new Error("Only pickup staff can be assigned pickup locations.");
+    }
+    if (
+      (await PickupLocation.countDocuments({ _id: { $in: updates.pickupLocationIds } })) !==
+      updates.pickupLocationIds.length
+    ) {
+      res.status(400);
+      throw new Error("One or more pickup locations do not exist.");
+    }
+  }
+  if (resultingRole !== "pickupStaff") updates.pickupLocationIds = [];
   const previous = user.toObject({ depopulate: true });
 
   // Assign first so Mongoose casts address subdocuments and creates their _ids.
@@ -509,6 +540,21 @@ const updateUser = asyncHandler(async (req, res) => {
     changes.push(...buildAddressChanges(previous.addresses || [], user.addresses || []));
   }
 
+  if (updates.pickupLocationIds !== undefined) {
+    const before = (previous.pickupLocationIds || []).map(String).sort();
+    const after = (user.pickupLocationIds || []).map(String).sort();
+    if (JSON.stringify(before) !== JSON.stringify(after)) {
+      const locations = await PickupLocation.find({ _id: { $in: [...before, ...after] } })
+        .select("name code")
+        .lean();
+      const names = new Map(locations.map((loc) => [String(loc._id), `${loc.name} (${loc.code})`]));
+      changes.push({
+        field: "Pickup locations",
+        from: before.map((id) => names.get(id) || id).join(", ") || "None",
+        to: after.map((id) => names.get(id) || id).join(", ") || "None",
+      });
+    }
+  }
   // Save even when unchanged so schema validation and existing save hooks remain consistent.
   await user.save();
 

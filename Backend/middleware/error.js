@@ -8,18 +8,52 @@ const notFound = (req, res, next) => {
 const errorHandler = (err, req, res, next) => {
   // Mongoose duplicate key
   if (err.code === 11000) {
-    const field = Object.keys(err.keyValue)[0];
+    const field = Object.keys(err.keyPattern || err.keyValue || {})[0];
+
+    const messages = {
+      email: "An account with this email address already exists.",
+      phone: "This phone number is already registered.",
+      slug: "An item with this name already exists.",
+      code: "This code is already in use.",
+      orderNumber: "This order reference is already in use.",
+      paystackRef:
+        "A payment with this reference already exists. Please check the payment record before continuing.",
+    };
+
+    // Keep technical details on the server.
+    if (process.env.NODE_ENV === "development") {
+      console.error("[Database conflict]", err);
+    }
+
+    // A missing Paystack reference is an internal database issue.
+    if (field === "paystackRef" && err.keyValue?.paystackRef == null) {
+      return res.status(500).json({
+        success: false,
+        code: "PAYMENT_RECORD_FAILED",
+        message:
+          "We couldn't record the payment at this time. Please contact an administrator before completing the pickup.",
+      });
+    }
+
     return res.status(409).json({
       success: false,
-      message: `${field} '${err.keyValue[field]}' already exists`,
+      code: "DUPLICATE_RECORD",
+      message:
+        messages[field] ||
+        "A matching record already exists. Please review your information and try again.",
     });
   }
 
   // Mongoose CastError (invalid ObjectId)
   if (err.name === "CastError") {
+    if (process.env.NODE_ENV === "development") {
+      console.error("[Invalid database value]", err);
+    }
+
     return res.status(400).json({
       success: false,
-      message: `Invalid ${err.path}: ${err.value}`,
+      code: "INVALID_REQUEST",
+      message: "The information provided is invalid. Please check and try again.",
     });
   }
 
@@ -41,8 +75,6 @@ const errorHandler = (err, req, res, next) => {
     success: false,
     message: status === 500 ? "Something went wrong. Please try again." : err.message,
     ...(status !== 500 && err.details ? { details: err.details } : {}),
-    // Stack trace only in development
-    ...(process.env.NODE_ENV === "development" && { stack: err.stack }),
   });
 };
 

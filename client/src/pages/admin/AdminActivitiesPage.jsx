@@ -88,6 +88,7 @@ const ROLE_ICON_MAP = {
   system: <Clock className="w-4 h-4 text-text-muted" />,
   superAdmin: <ShieldCheck className="w-4 h-4 text-amber-400" />,
   admin: <Shield className="w-4 h-4 text-blue-500" />,
+  pickupStaff: <User className="w-4 h-4 text-emerald-600" />,
   courier: <Truck className="w-4 h-4 text-primary" />,
   customer: <User className="w-4 h-4 text-text-muted" />,
 };
