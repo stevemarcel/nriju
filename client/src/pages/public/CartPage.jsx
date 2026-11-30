@@ -135,7 +135,7 @@ const CartLineItem = ({ item, onDecrease, onIncrease, onRemove }) => {
         )}
       </div>
 
-      <div className="col-span-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border-soft pt-3 sm:pl-[8.25rem]">
+      <div className="col-span-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border-soft pt-3 sm:pl-33">
         <div
           role="group"
           aria-label={`Quantity of ${item.name}`}
@@ -170,7 +170,7 @@ const CartLineItem = ({ item, onDecrease, onIncrease, onRemove }) => {
         <div className="ml-auto min-w-0 text-right">
           <p className="text-xs font-medium text-text-secondary">Item total</p>
           <p
-            className="break-words font-heading text-lg font-bold tabular-nums text-text sm:text-xl"
+            className="wrap-break-word font-heading text-lg font-bold tabular-nums text-text sm:text-xl"
             aria-live="polite"
             aria-atomic="true"
           >
@@ -320,7 +320,7 @@ const CartPage = () => {
             <header className="relative overflow-hidden rounded-t-[15px] bg-primary p-5 text-on-accent sm:p-6">
               <div
                 aria-hidden="true"
-                className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full border-[28px] border-white/5"
+                className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full border-28 border-white/5"
               />
               <div className="relative flex items-center gap-3">
                 <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-white/20 bg-white/10">
@@ -394,7 +394,7 @@ const CartPage = () => {
               <div className="mt-5 rounded-card border border-primary/15 bg-accent-soft p-4">
                 <p className="text-sm font-semibold text-text-secondary">Estimated total</p>
                 <p
-                  className="mt-1 break-words font-heading text-3xl font-bold tracking-tight tabular-nums text-text sm:text-4xl"
+                  className="mt-1 wrap-break-word font-heading text-3xl font-bold tracking-tight tabular-nums text-text sm:text-4xl"
                   aria-live="polite"
                   aria-atomic="true"
                 >

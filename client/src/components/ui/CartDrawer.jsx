@@ -211,7 +211,7 @@ const CartDrawer = () => {
   if (!cartDrawerOpen) return null;
 
   return createPortal(
-    <div className="fixed inset-0 z-[70]">
+    <div className="fixed inset-0 z-70">
       <div
         aria-hidden="true"
         onClick={closeDrawer}
@@ -229,7 +229,7 @@ const CartDrawer = () => {
           <header className="relative shrink-0 overflow-hidden bg-primary px-4 pb-5 pt-[max(1.25rem,env(safe-area-inset-top))] text-on-accent sm:px-6">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full border-[28px] border-white/5"
+              className="pointer-events-none absolute -right-12 -top-16 h-48 w-48 rounded-full border-28 border-white/5"
             />
             <div className="relative flex items-center gap-3">
               <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-white/15 bg-white/10">
