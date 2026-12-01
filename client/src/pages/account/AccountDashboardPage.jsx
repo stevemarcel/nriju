@@ -23,13 +23,17 @@ const ACTIVE_ORDER_STATUSES = [
   "pending",
   "confirmed",
   "preparing",
+  "ready_for_delivery",
   "ready_for_pickup",
   "on_the_way",
 ];
 const statusLabel = (status) =>
-  ({ ready_for_pickup: "Ready for pickup", on_the_way: "On the way", picked_up: "Picked up" })[
-    status
-  ] || String(status || "").replaceAll("_", " ");
+  ({
+    ready_for_delivery: "Ready for delivery",
+    ready_for_pickup: "Ready for pickup",
+    on_the_way: "On the way",
+    picked_up: "Picked up",
+  })[status] || String(status || "").replaceAll("_", " ");
 const AccountDashboardPage = () => {
   const user = useAppSelector((s) => s.auth.user);
   const wishlist = useAppSelector((s) => s.wishlist.items);

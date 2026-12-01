@@ -38,6 +38,11 @@ const STATUS_CONFIG = {
     strip: "border-l-violet-400",
     chip: "bg-violet-50 text-violet-700",
   },
+  ready_for_delivery: {
+    label: "Ready for delivery",
+    strip: "border-l-cyan-400",
+    chip: "bg-cyan-50 text-cyan-700",
+  },
   on_the_way: {
     label: "On the way",
     strip: "border-l-indigo-400",
@@ -50,6 +55,7 @@ const STATUS_TABS = [
   { value: "", label: "All" },
   { value: "confirmed", label: "Confirmed" },
   { value: "preparing", label: "Preparing" },
+  { value: "ready_for_delivery", label: "Ready for delivery" },
   { value: "on_the_way", label: "On the way" },
 ];
 
@@ -60,7 +66,9 @@ const COLLECTION_METHODS = [
 ];
 
 const handoffCodeHasExpired = (order) =>
-  Boolean(order.handoffOtpExpiresAt) && new Date(order.handoffOtpExpiresAt).getTime() <= Date.now();
+  !order.handoffOtpExpiresAt ||
+  new Date(order.handoffOtpExpiresAt).getTime() <= Date.now() ||
+  order.handoffOtpAttemptCount >= 5;
 
 // ? Human-readable queue duration since the order was assigned to this courier.
 const queueAge = (order) => {
@@ -504,7 +512,9 @@ const CourierOrdersPage = () => {
                       aria-hidden="true"
                     />
                     <div>
-                      <p className="font-semibold text-amber-800">Handoff code expired</p>
+                      <p className="font-semibold text-amber-800">
+                        Handoff code unavailable or expired
+                      </p>
                       <p className="mt-0.5 text-xs leading-5 text-amber-700">
                         Issue a new code before collecting payment or confirming delivery.
                       </p>
@@ -632,7 +642,12 @@ const CourierOrdersPage = () => {
                   </form>
                 ) : (
                   <div className="mt-5 flex flex-wrap justify-end gap-3">
-                    {order.status !== "on_the_way" ? (
+                    {["confirmed", "preparing"].includes(order.status) && (
+                      <p className="text-xs font-medium text-text-secondary">
+                        Awaiting packing confirmation from admin.
+                      </p>
+                    )}
+                    {order.canStartDelivery === true ? (
                       <button
                         type="button"
                         onClick={() => startMutation.mutate(order._id)}
@@ -643,7 +658,12 @@ const CourierOrdersPage = () => {
                         Start delivery
                       </button>
                     ) : null}
-                    {order.status === "on_the_way" ? (
+                    {order.paymentReviewRequired && (
+                      <p role="alert" className="text-xs text-error">
+                        Payment under review. Contact admin before continuing.
+                      </p>
+                    )}
+                    {order.status === "on_the_way" && order.paymentEligible === true ? (
                       <>
                         <button
                           type="button"
@@ -667,7 +687,7 @@ const CourierOrdersPage = () => {
                             aria-hidden="true"
                           />
                           {handoffCodeHasExpired(order)
-                            ? "Reissue expired code"
+                            ? "Reissue unavailable code"
                             : "Reissue handoff code"}
                         </button>
                         {!handoffCodeHasExpired(order) ? (

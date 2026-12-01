@@ -150,6 +150,7 @@ for (const [id, message] of [
 for (const status of [
   "received",
   "confirmed",
+  "ready_for_delivery",
   "ready_for_pickup",
   "on_the_way",
   "delivered",
@@ -164,7 +165,9 @@ for (const status of [
     orderStatusEmail({
       order: {
         ...order,
-        deliveryMethod: ["on_the_way", "delivered"].includes(status) ? "own" : "pickup",
+        deliveryMethod: ["ready_for_delivery", "on_the_way", "delivered"].includes(status)
+          ? "own"
+          : "pickup",
       },
       name,
       status,

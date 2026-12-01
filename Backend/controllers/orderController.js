@@ -1,3 +1,11 @@
+import { orderPublicView } from "../utils/orderPublicView.js";
+import {
+  ORDER_STATUSES,
+  adminStatusOptions,
+  adminFulfilmentActions,
+  canReissuePickupCode,
+  canRepairDeliveryStatus,
+} from "../utils/orderFulfilmentPolicy.js";
 import Payment from "../models/Payment.js";
 import { mayReleaseStock } from "../utils/paystackPolicy.js";
 import { refreshOrderPayments } from "../services/paystackService.js";
@@ -14,7 +22,6 @@ import { syncOrderProductSales } from "../services/productSalesService.js";
 import { recordActivity } from "../utils/activityUtils.js";
 import { calculateCheckoutPricing } from "../services/checkoutPricingService.js";
 import {
-  createHandoffCodeReissuedNotification,
   createOrderReceivedNotification,
   createOrderStatusNotification,
 } from "../services/notificationService.js";
@@ -25,19 +32,8 @@ import {
 } from "../services/reviewReminderService.js";
 import { issueHandoffOtp } from "../services/handoffOtpService.js";
 
-const ORDER_STATUSES = [
-  "pending",
-  "confirmed",
-  "preparing",
-  "ready_for_pickup",
-  "on_the_way",
-  "delivered",
-  "picked_up",
-  "cancelled",
-  "refunded",
-];
 const DELIVERY_METHODS = ["own", "thirdparty", "pickup"];
-const PAYMENT_METHODS = ["paystack", "pay_on_delivery", "pay_at_pickup", "card", "cash"];
+const PAYMENT_METHODS = ["paystack", "pay_on_delivery", "pay_at_pickup"];
 
 const fail = (message, status = 400) => {
   const error = new Error(message);
@@ -128,7 +124,7 @@ const createOrder = asyncHandler(async (req, res) => {
       pickupLocationId,
       session,
     });
-    const isPayOnDelivery = ["pay_on_delivery", "pay_at_pickup", "cash"].includes(paymentMethod);
+    const isPayOnDelivery = ["pay_on_delivery", "pay_at_pickup"].includes(paymentMethod);
 
     if (isPayOnDelivery && !pricing.payOnDelivery.enabled) {
       fail("Payment on delivery is not available for this order.", 409);
@@ -239,7 +235,7 @@ const createOrder = asyncHandler(async (req, res) => {
   res.status(201).json({
     success: true,
     message: "Order created.",
-    data: result,
+    data: orderPublicView(result),
   });
 });
 
@@ -282,7 +278,7 @@ const getMyOrders = asyncHandler(async (req, res) => {
   const receiptIds = await receiptOrderIds(orders);
   const data = orders.map((order) => ({
     hasReceipt: receiptIds.has(String(order._id)),
-    ...order.toJSON(),
+    ...orderPublicView(order),
     hasReviewableProducts:
       COMPLETED_STATUSES.includes(order.status) &&
       order.items.some((item) => item.product?._id && !reviewedIds.has(String(item.product._id))),
@@ -311,7 +307,13 @@ const getOrderById = asyncHandler(async (req, res) => {
         message: "Set up your staff authenticator to continue.",
       });
 
-  res.json({ success: true, data: order });
+  res.json({
+    success: true,
+    data:
+      isAdmin && req.user.staffAuthenticatorReady === true
+        ? { ...order.toJSON(), fulfilmentActions: adminFulfilmentActions(order) }
+        : orderPublicView(order),
+  });
 });
 
 // @DESCRIPTION Update order status/tracking and restore reserved stock on cancellation.
@@ -320,12 +322,19 @@ const getOrderById = asyncHandler(async (req, res) => {
 const updateOrderStatus = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) fail("Invalid order ID.");
 
-  const { status, trackingCode } = req.body;
+  const { status, trackingCode, logisticsProvider, deliveryEvidence } = req.body;
+  if (req.body.deliveryMethod !== undefined)
+    fail("The fulfilment method cannot be changed through the status endpoint.", 409);
   if (status !== undefined && !ORDER_STATUSES.includes(status)) {
     fail("Invalid order status.");
   }
-  if (trackingCode !== undefined && typeof trackingCode !== "string") {
-    fail("Tracking code must be a string.");
+  for (const [field, value, max] of [
+    ["Tracking reference", trackingCode, 200],
+    ["Logistics provider", logisticsProvider, 120],
+    ["Delivery evidence", deliveryEvidence, 500],
+  ]) {
+    if (value !== undefined && (typeof value !== "string" || value.length > max))
+      fail(`${field} must be text up to ${max} characters.`);
   }
 
   if (status === "cancelled") {
@@ -368,62 +377,80 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
           409,
         );
     }
-    if (nextStatus !== previousStatus) {
-      const paymentIsConfirmed = ["paid", "collected", "reconciled"].includes(order.paymentStatus);
+    if (nextStatus !== previousStatus && !adminStatusOptions(order).includes(nextStatus)) {
+      fail(
+        "This status change is not allowed for the order's fulfilment method, payment or current stage.",
+        409,
+      );
+    }
+    if (nextStatus !== previousStatus && order.deliveryMethod === "thirdparty") {
       if (
-        order.paymentMethod === "paystack" &&
-        !paymentIsConfirmed &&
-        !["cancelled", "refunded"].includes(nextStatus)
-      ) {
-        fail("Online payment must be confirmed before fulfilment can begin.", 409);
-      }
+        nextStatus === "on_the_way" &&
+        (!(trackingCode ?? order.trackingCode ?? "").trim() ||
+          !(logisticsProvider ?? order.logisticsProvider ?? "").trim())
+      )
+        fail("Record the external logistics provider and tracking reference before dispatch.", 409);
       if (
-        ["ready_for_pickup", "picked_up"].includes(nextStatus) &&
-        order.deliveryMethod !== "pickup"
-      ) {
-        fail("Pickup statuses can only be used for pickup orders.", 409);
-      }
-      if (["on_the_way", "delivered"].includes(nextStatus) && order.deliveryMethod === "pickup") {
-        fail("Delivery statuses cannot be used for pickup orders.", 409);
-      }
-      if (order.deliveryMethod === "own" && ["on_the_way", "delivered"].includes(nextStatus)) {
+        nextStatus === "delivered" &&
+        (!(deliveryEvidence ?? order.deliveryEvidence ?? "").trim() ||
+          !(trackingCode ?? order.trackingCode ?? "").trim() ||
+          !(logisticsProvider ?? order.logisticsProvider ?? "").trim())
+      )
         fail(
-          "Own-fleet trips must be started and completed in the courier portal so the handoff code is enforced.",
+          "Record the provider, tracking reference and delivery confirmation evidence before completing this shipment.",
           409,
         );
-      }
-      if (order.deliveryMethod === "pickup" && nextStatus === "picked_up") {
-        fail("Use pickup code verification to complete this order.", 409);
-      }
     }
-
-    if (previousStatus === "refunded" && nextStatus !== "refunded") {
-      fail("A refunded order cannot be moved back to another fulfilment status.", 409);
+    // Repair only an explicitly selected legacy delivery status. Invalidate any
+    // pickup code incorrectly generated for it; the courier will issue a new code at dispatch.
+    const repairingDelivery = nextStatus === "ready_for_delivery" && canRepairDeliveryStatus(order);
+    if (repairingDelivery) {
+      order.handoffOtpVersion = undefined;
+      order.handoffOtpGeneratedAt = undefined;
+      order.handoffOtpExpiresAt = undefined;
+      order.handoffOtpAttemptCount = 0;
     }
-    if (previousStatus === "cancelled" && !["cancelled", "refunded"].includes(nextStatus)) {
-      fail(
-        "A cancelled order cannot be reopened. Create a new order if the customer still wants the items.",
-        409,
-      );
-    }
-    if (nextStatus === "cancelled" && ["delivered", "picked_up"].includes(previousStatus)) {
-      fail(
-        "Delivered or picked-up orders must be handled through the customer return process, not cancellation.",
-        409,
-      );
-    }
-
-    if (previousStatus === "picked_up" && !["picked_up", "refunded"].includes(nextStatus))
-      fail("A completed pickup cannot be reopened.", 409);
 
     const changes = [];
     if (nextStatus !== previousStatus) {
       changes.push({ field: "Status", from: previousStatus, to: nextStatus });
     }
+    if (repairingDelivery)
+      changes.push({
+        field: "Legacy pickup code",
+        from: "Previous pickup state",
+        to: "Invalidated",
+      });
 
+    for (const [field, label, value] of [
+      ["logisticsProvider", "Logistics provider", logisticsProvider],
+      ["deliveryEvidence", "Delivery evidence", deliveryEvidence],
+    ]) {
+      if (value === undefined || value.trim() === (order[field] || "")) continue;
+      if (
+        order.deliveryMethod !== "thirdparty" ||
+        ["delivered", "picked_up", "cancelled", "refunded"].includes(previousStatus)
+      )
+        fail("External shipment details can only be changed for active third-party orders.", 409);
+      if (field === "deliveryEvidence" && nextStatus !== "delivered")
+        fail("Record delivery evidence when confirming external delivery.", 409);
+      order[field] = value.trim();
+      changes.push({ field: label, from: "Previous record", to: "Updated" });
+    }
+    if (
+      order.deliveryMethod === "thirdparty" &&
+      previousStatus === "on_the_way" &&
+      nextStatus === "delivered"
+    )
+      order.externalDeliveredBy = req.user._id;
     if (trackingCode !== undefined) {
       const normalizedTrackingCode = trackingCode.trim();
-      if (normalizedTrackingCode !== order.trackingCode) {
+      if (normalizedTrackingCode !== (order.trackingCode || "")) {
+        if (
+          order.deliveryMethod !== "thirdparty" ||
+          ["delivered", "picked_up", "cancelled", "refunded"].includes(previousStatus)
+        )
+          fail("Tracking changes are only available for active third-party shipments.", 409);
         changes.push({
           field: "Tracking code",
           from: order.trackingCode || "—",
@@ -433,7 +460,7 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
       }
     }
 
-    if (nextStatus === "cancelled" && !order.stockRestoredAt) {
+    if (nextStatus === "cancelled" && nextStatus !== previousStatus && !order.stockRestoredAt) {
       for (const item of order.items) {
         const productId = item.product?._id || item.product;
         const product = await Product.findById(productId).session(session);
@@ -465,7 +492,12 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
       });
     }
 
-    if (nextStatus === "cancelled" && order.coupon && order.couponRedeemedAt) {
+    if (
+      nextStatus === "cancelled" &&
+      nextStatus !== previousStatus &&
+      order.coupon &&
+      order.couponRedeemedAt
+    ) {
       await Coupon.updateOne(
         { _id: order.coupon, usedCount: { $gt: 0 } },
         { $inc: { usedCount: -1 } },
@@ -507,17 +539,12 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
     order.status = nextStatus;
     let handoffOtpIssued = false;
     if (
+      nextStatus !== previousStatus &&
       status === "ready_for_pickup" &&
       nextStatus === "ready_for_pickup" &&
       order.deliveryMethod === "pickup"
     ) {
-      if (
-        nextStatus === previousStatus &&
-        order.handoffOtpGeneratedAt &&
-        order.handoffOtpGeneratedAt.getTime() > Date.now() - 60 * 1000
-      ) {
-        fail("Please wait one minute before issuing another pickup handoff code.", 429);
-      }
+      if (!canReissuePickupCode(order)) fail("This order is not eligible for a pickup code.", 409);
       const hadActiveCode = Boolean(order.handoffOtpVersion);
       const previousExpiry = order.handoffOtpExpiresAt;
       const otpSetting = await Setting.findOne({ key: "handoff_otp_expiry_minutes" })
@@ -537,13 +564,6 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
       });
     }
     if (changes.length || handoffOtpIssued || firstCompletion) await order.save({ session });
-
-    if (handoffOtpIssued && nextStatus === previousStatus) {
-      await createHandoffCodeReissuedNotification(order, {
-        session,
-        issuerLabel: "Nriju",
-      });
-    }
 
     if (nextStatus !== previousStatus) {
       await createOrderStatusNotification(order, nextStatus, {
@@ -578,6 +598,10 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
           return `${change.to === "Reissued" ? "reissued" : "issued"} the pickup handoff code for order #${orderNumber}`;
         }
         if (change.field === "Code expiry") return null;
+        if (["Logistics provider", "Delivery evidence"].includes(change.field))
+          return `updated ${change.field.toLowerCase()} for order #${orderNumber}`;
+        if (change.field === "Legacy pickup code")
+          return `invalidated the incorrect pickup code for delivery order #${orderNumber}`;
         return `released inventory reserved for order #${orderNumber}`;
       })
       .filter(Boolean);
@@ -594,7 +618,10 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
     });
   }
 
-  res.json({ success: true, data: result.order });
+  res.json({
+    success: true,
+    data: { ...result.order.toJSON(), fulfilmentActions: adminFulfilmentActions(result.order) },
+  });
 });
 
 // @DESCRIPTION List all orders for admin fulfilment.
@@ -602,7 +629,7 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
 // @ACCESS      Admin
 const getAllOrders = asyncHandler(async (req, res) => {
   const { page, limit, skip } = getPagination(req, 20);
-  const { status, search } = req.query;
+  const { status, search, deliveryMethod, paymentStatus, courierAssignment } = req.query;
   const query = {};
 
   if (status) {
@@ -610,6 +637,27 @@ const getAllOrders = asyncHandler(async (req, res) => {
     query.status = status;
   }
 
+  if (deliveryMethod) {
+    if (!DELIVERY_METHODS.includes(deliveryMethod)) fail("Invalid fulfilment filter.");
+    query.deliveryMethod = deliveryMethod;
+  }
+  if (paymentStatus) {
+    if (paymentStatus === "review") query.paymentReviewRequired = true;
+    else if (
+      ["unpaid", "pending", "paid", "failed", "collected", "reconciled", "refunded"].includes(
+        paymentStatus,
+      )
+    )
+      query.paymentStatus = paymentStatus;
+    else fail("Invalid payment status filter.");
+  }
+  if (courierAssignment) {
+    if (!["assigned", "unassigned"].includes(courierAssignment)) fail("Invalid courier filter.");
+    if (deliveryMethod && deliveryMethod !== "own")
+      fail("Courier filters apply only to own-fleet delivery.");
+    query.deliveryMethod = "own";
+    query.assignedCourier = courierAssignment === "assigned" ? { $ne: null } : null;
+  }
   if (search !== undefined) {
     if (typeof search !== "string") fail("Search must be a string.");
     const value = search.trim();
@@ -629,7 +677,14 @@ const getAllOrders = asyncHandler(async (req, res) => {
     Order.countDocuments(query),
   ]);
 
-  res.json({ success: true, data: orders, meta: { page, limit, total } });
+  res.json({
+    success: true,
+    data: orders.map((order) => ({
+      ...order.toJSON(),
+      fulfilmentActions: adminFulfilmentActions(order),
+    })),
+    meta: { page, limit, total },
+  });
 });
 
 export { createOrder, getMyOrders, getOrderById, updateOrderStatus, getAllOrders };

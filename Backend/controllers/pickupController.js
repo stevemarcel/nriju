@@ -39,7 +39,16 @@ const statusFilter = (tab, now) => {
     handoffOtpExpiresAt: { $gt: now },
     $or: [{ handoffOtpAttemptCount: { $lt: 5 } }, { handoffOtpAttemptCount: null }],
   };
-  if (tab === "ready") return { ...ready, ...usable };
+  const eligible = {
+    paymentReviewRequired: { $ne: true },
+    stockRestoredAt: null,
+    completedAt: null,
+    $or: [
+      { paymentMethod: "pay_at_pickup", paymentStatus: "unpaid" },
+      { paymentMethod: "paystack", paymentStatus: { $in: ["paid", "reconciled"] } },
+    ],
+  };
+  if (tab === "ready") return { ...ready, $and: [usable, eligible] };
   if (tab === "attention")
     return {
       ...ready,
@@ -50,6 +59,7 @@ const statusFilter = (tab, now) => {
         { handoffOtpExpiresAt: { $lte: now } },
         { handoffOtpAttemptCount: { $gte: 5 } },
         { handoffOtpVerifiedAt: { $ne: null } },
+        { $nor: [eligible] },
       ],
     };
   if (tab === "incoming") return { status: { $in: ["confirmed", "preparing"] } };
@@ -113,7 +123,7 @@ const listOrders = asyncHandler(async (req, res) => {
   const [orders, total, ready, attention, incoming, collectedToday] = await Promise.all([
     Order.find(query)
       .select(
-        "handoffOtpVersion orderNumber status paymentStatus paymentMethod total pickupLocation shippingAddress.name shippingAddress.phone items.name items.quantity items.image handoffOtpGeneratedAt handoffOtpExpiresAt handoffOtpVerifiedAt handoffOtpAttemptCount completedAt pickupConfirmedBy collectionMethod collectedAmount createdAt",
+        "handoffOtpVersion orderNumber status paymentStatus paymentMethod paymentReviewRequired stockRestoredAt total pickupLocation shippingAddress.name shippingAddress.phone items.name items.quantity items.image handoffOtpGeneratedAt handoffOtpExpiresAt handoffOtpVerifiedAt handoffOtpAttemptCount completedAt pickupConfirmedBy collectionMethod collectedAmount createdAt",
       )
       .populate("pickupConfirmedBy", "name")
       .sort(
@@ -152,13 +162,17 @@ const transaction = async (work) => {
 const findReady = async (req, session) => {
   if (!validId(req.params.id)) fail("Invalid order ID.");
   const actor = await User.findById(req.user._id).session(session);
-  if (!actor?.isActive || !["pickupStaff", "admin", "superAdmin"].includes(actor.role))
+  if (
+    !actor?.isActive ||
+    !actor.isVerified ||
+    !["pickupStaff", "admin", "superAdmin"].includes(actor.role)
+  )
     fail("Pickup access denied.", 403);
   const order = await Order.findOne({ _id: req.params.id, ...baseScope(actor) })
     .select("+handoffOtpVersion")
     .session(session);
   if (!order) fail("Pickup order not found.", 404);
-  if (order.status !== "ready_for_pickup" || order.handoffOtpVerifiedAt)
+  if (order.status !== "ready_for_pickup" || order.handoffOtpVerifiedAt || order.completedAt)
     fail("This order is not awaiting pickup.", 409);
   if (!paymentEligible(order)) fail("Order payment is not eligible for pickup.", 409);
   return order;

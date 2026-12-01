@@ -25,6 +25,7 @@ const ACTIVE_ORDER_STATUSES = [
   "pending",
   "confirmed",
   "preparing",
+  "ready_for_delivery",
   "ready_for_pickup",
   "on_the_way",
 ];
@@ -36,6 +37,7 @@ const ORDER_SKELETON_ITEMS = [0, 1, 2];
 const ORDER_FILTERS = [
   { value: "all", label: "All orders" },
   { value: "active", label: "In progress" },
+  { value: "ready_for_delivery", label: "Ready for delivery" },
   { value: "ready_for_pickup", label: "Ready for pickup" },
   { value: "completed", label: "Completed" },
   { value: "closed", label: "Cancelled / refunded" },
@@ -45,6 +47,7 @@ const STATUS_MAP = {
   pending: { label: "Pending", cls: "bg-amber-100 text-amber-700" },
   confirmed: { label: "Confirmed", cls: "bg-blue-100 text-blue-700" },
   preparing: { label: "Preparing", cls: "bg-violet-100 text-violet-700" },
+  ready_for_delivery: { label: "Ready for delivery", cls: "bg-cyan-100 text-cyan-700" },
   ready_for_pickup: {
     label: "Ready for Pickup",
     cls: "bg-cyan-100 text-cyan-700",
@@ -488,8 +491,12 @@ const AccountOrdersPage = () => {
                 </div>
               )}
               {(o.status === "on_the_way" &&
+                o.deliveryMethod === "own" &&
+                !o.paymentReviewRequired &&
                 DELIVERY_HANDOFF_PAYMENT_METHODS.includes(o.paymentMethod)) ||
-              (o.status === "ready_for_pickup" && o.deliveryMethod === "pickup") ? (
+              (o.status === "ready_for_pickup" &&
+                o.deliveryMethod === "pickup" &&
+                !o.paymentReviewRequired) ? (
                 <div className="mt-4 border-t border-border-soft pt-4">
                   <HandoffCode
                     key={`${o._id}-${o.handoffOtpGeneratedAt || "initial"}`}

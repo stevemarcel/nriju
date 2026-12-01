@@ -6,14 +6,20 @@ export const baseScope = (user) => ({ deliveryMethod: "pickup", ...locationScope
 export const codeStatus = (order, now = Date.now()) => {
   if (order.handoffOtpVerifiedAt) return "used";
   if (!order.handoffOtpVersion || !order.handoffOtpExpiresAt) return "not_issued";
-  if (new Date(order.handoffOtpExpiresAt).getTime() <= now) return "expired";
+  if (
+    !Number.isFinite(new Date(order.handoffOtpExpiresAt).getTime()) ||
+    new Date(order.handoffOtpExpiresAt).getTime() <= now
+  )
+    return "expired";
   if (order.handoffOtpAttemptCount >= 5) return "locked";
   return "valid";
 };
 export const paymentEligible = (order) =>
-  order.paymentMethod === "pay_at_pickup"
+  !order.paymentReviewRequired &&
+  !order.stockRestoredAt &&
+  (order.paymentMethod === "pay_at_pickup"
     ? order.paymentStatus === "unpaid"
-    : ["paid", "reconciled"].includes(order.paymentStatus);
+    : order.paymentMethod === "paystack" && ["paid", "reconciled"].includes(order.paymentStatus));
 export const serializePickupOrder = (order) => {
   const safe = { ...order };
   delete safe.handoffOtpVersion;

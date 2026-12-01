@@ -13,6 +13,7 @@ const deriveHandoffOtp = (order) => {
 };
 
 const issueHandoffOtp = (order, expiryMinutes = 240) => {
+  if (!otpSecret()) throw new Error("Handoff code secret is not configured.");
   const previousCode = deriveHandoffOtp(order);
   do {
     order.handoffOtpVersion = crypto.randomBytes(16).toString("hex");

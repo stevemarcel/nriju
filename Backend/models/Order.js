@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { addressSchema } from "./User.js";
 import { integerKobo } from "./Product.js";
+import { ORDER_STATUSES } from "../utils/orderFulfilmentPolicy.js";
 
 const stockAllocationSchema = new mongoose.Schema(
   {
@@ -63,17 +64,7 @@ const orderSchema = new mongoose.Schema(
     total: integerKobo(true),
     status: {
       type: String,
-      enum: [
-        "pending",
-        "confirmed",
-        "preparing",
-        "ready_for_pickup",
-        "on_the_way",
-        "delivered",
-        "picked_up",
-        "cancelled",
-        "refunded",
-      ],
+      enum: [...ORDER_STATUSES],
       default: "pending",
       index: true,
     },
@@ -127,6 +118,9 @@ const orderSchema = new mongoose.Schema(
       index: true,
     },
     trackingCode: { type: String, default: "" },
+    logisticsProvider: { type: String, default: "", maxlength: 120 },
+    deliveryEvidence: { type: String, default: "", maxlength: 500 },
+    externalDeliveredBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     notes: { type: String, default: "" },
     // Idempotency guard: stock can only be restored once for a cancellation.
     stockRestoredAt: { type: Date, default: null },

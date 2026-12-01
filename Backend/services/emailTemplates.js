@@ -173,6 +173,12 @@ const ORDER_EMAIL_COPY = {
     heading: "Your order is confirmed",
     message: "We will start preparing your order soon.",
   },
+  ready_for_delivery: {
+    subject: "ready for delivery",
+    heading: "Your order is ready for delivery",
+    message:
+      "Your order has been packed and is awaiting dispatch. We will notify you when it is on the way.",
+  },
   ready_for_pickup: {
     subject: "ready for pickup",
     heading: "Your order is ready",

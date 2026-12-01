@@ -33,8 +33,19 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
   const [status, setStatus] = useState(order.status);
 
   // * Tracking code for shipment (local editable copy)
-  const [trackingCode, setTrackingCode] = useState(order.trackingCode || order.orderNumber || "");
+  const [trackingCode, setTrackingCode] = useState(order.trackingCode || "");
+  const [logisticsProvider, setLogisticsProvider] = useState(order.logisticsProvider || "");
+  const [deliveryEvidence, setDeliveryEvidence] = useState(order.deliveryEvidence || "");
+  const external = order.deliveryMethod === "thirdparty";
+  const externalEditable =
+    external && !["delivered", "picked_up", "cancelled", "refunded"].includes(order.status);
   const [courierId, setCourierId] = useState(order.assignedCourier?._id || "");
+  const actions = order.fulfilmentActions || {};
+  const canAssign = actions.canAssignCourier === true;
+  const deliveryLabel =
+    { own: "Nriju own fleet", thirdparty: "Third-party delivery", pickup: "Store pickup" }[
+      order.deliveryMethod
+    ] || "Unknown fulfilment method";
   const [pickupPayment, setPickupPayment] = useState({
     otp: "",
     method: "cash",
@@ -49,13 +60,16 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
   const updateMutation = useMutation({
     mutationFn: (updates) => api.patch(`/orders/${order._id}/status`, updates),
     onSuccess: onUpdated,
+    onError: (error) =>
+      toast.error(error?.response?.data?.message || "Could not update the order."),
   });
   const couriersQuery = useQuery({
     queryKey: ["admin", "couriers"],
     queryFn: async () =>
-      (await api.get("/admin/users", { params: { role: "courier", isActive: true, limit: 100 } }))
-        .data.data || [],
-    enabled: order.deliveryMethod === "own",
+      (
+        await api.get("/admin/users", { params: { role: "courier", isActive: true, limit: 100 } })
+      ).data.data?.filter((courier) => courier.isVerified) || [],
+    enabled: canAssign,
   });
   const assignMutation = useMutation({
     mutationFn: () => api.patch(`/orders/${order._id}/assign-courier`, { courierId }),
@@ -64,6 +78,20 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
       onUpdated();
     },
     onError: (error) => toast.error(error?.response?.data?.message || "Could not assign courier."),
+  });
+  const reissuePickupMutation = useMutation({
+    mutationFn: () =>
+      api.post(
+        `/pickup/orders/${order._id}/handoff-code/reissue`,
+        {},
+        { skipGlobalErrorToast: true },
+      ),
+    onSuccess: () => {
+      toast.success("New pickup code issued.");
+      onUpdated();
+    },
+    onError: (error) =>
+      toast.error(error?.response?.data?.message || "Could not reissue pickup code."),
   });
   const reconcileMutation = useMutation({
     mutationFn: () => api.patch(`/orders/${order._id}/reconcile`),
@@ -93,30 +121,30 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
   // ? Confirms and persists the status update via API mutation
   const handleConfirm = () => {
     setConfirmOpen(false);
-    updateMutation.mutate({ status, trackingCode });
+    updateMutation.mutate({
+      status,
+      ...(externalEditable
+        ? {
+            trackingCode,
+            logisticsProvider,
+            ...(status === "delivered" ? { deliveryEvidence } : {}),
+          }
+        : {}),
+    });
   };
 
   // * Accessible title ID for modal dialog
   const titleId = "order-details-title";
-  const availableStatusOptions = statusOptions.filter((option) => {
-    if (!option.value || option.value === order.status) return true;
-    if (
-      ["ready_for_pickup", "picked_up"].includes(option.value) &&
-      order.deliveryMethod !== "pickup"
-    ) {
-      return false;
-    }
-    if (["on_the_way", "delivered"].includes(option.value) && order.deliveryMethod === "pickup") {
-      return false;
-    }
-    if (order.deliveryMethod === "own" && ["on_the_way", "delivered"].includes(option.value)) {
-      return false;
-    }
-    if (order.deliveryMethod === "pickup" && option.value === "picked_up") {
-      return false;
-    }
-    return true;
-  });
+  const availableStatusOptions = statusOptions.filter(
+    (option) =>
+      option.value === order.status || actions.allowedStatusTransitions?.includes(option.value),
+  );
+  const busy =
+    updateMutation.isPending ||
+    assignMutation.isPending ||
+    pickupMutation.isPending ||
+    reconcileMutation.isPending ||
+    reissuePickupMutation.isPending;
 
   return (
     <>
@@ -198,46 +226,94 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
                   <Truck className="w-4 h-4 text-text-muted" />
                   <h3 className="font-heading font-semibold text-text">Courier assignment</h3>
                 </div>
-                <Dropdown
-                  trigger={
-                    <>
-                      <Truck className="mr-2 h-4 w-4 text-text-muted" />
-                      <span className="flex-1 text-left">
-                        {couriersQuery.data?.find((courier) => courier._id === courierId)?.name ||
-                          "Choose a courier"}
-                      </span>
-                    </>
-                  }
-                  color="muted"
-                  fullWidth
-                  ariaLabel="Choose courier"
-                >
-                  {couriersQuery.data?.map((courier) => (
+                <p className="mb-3 text-sm text-text-secondary">
+                  {order.assignedCourier?.name
+                    ? `Assigned to ${order.assignedCourier.name}`
+                    : "No courier assigned yet."}
+                </p>
+                {!canAssign ? (
+                  <p className="text-xs text-text-secondary">
+                    Assignment is available before dispatch, after payment is eligible.
+                  </p>
+                ) : couriersQuery.isPending ? (
+                  <p role="status" className="text-sm text-text-secondary">
+                    Loading couriers…
+                  </p>
+                ) : couriersQuery.isError ? (
+                  <p role="alert" className="text-sm text-error">
+                    Could not load couriers.{" "}
                     <button
-                      key={courier._id}
                       type="button"
-                      onClick={() => setCourierId(courier._id)}
-                      className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-background ${courierId === courier._id ? "bg-primary/5 font-semibold text-primary" : "text-text"}`}
+                      className="underline"
+                      onClick={() => couriersQuery.refetch()}
                     >
-                      <span className="flex-1">
-                        <span className="block">{courier.name}</span>
-                        <span className="text-xs text-text-muted">
-                          {courier.phone || courier.email}
-                        </span>
-                      </span>
-                      {courierId === courier._id ? <Check className="h-4 w-4" /> : null}
+                      Retry
                     </button>
-                  ))}
-                </Dropdown>
-                <button
-                  type="button"
-                  onClick={() => assignMutation.mutate()}
-                  disabled={!courierId || assignMutation.isPending}
-                  className={`${ADMIN_SECONDARY_BUTTON_CLASS} mt-3`}
-                >
-                  <Truck className="h-4 w-4" />{" "}
-                  {assignMutation.isPending ? "Assigning..." : "Assign courier"}
-                </button>
+                  </p>
+                ) : !couriersQuery.data?.length ? (
+                  <p className="text-sm text-text-secondary">
+                    No active, email-verified couriers found. Activate and verify a courier in Users
+                    first.
+                  </p>
+                ) : (
+                  <>
+                    <Dropdown
+                      trigger={
+                        <>
+                          <Truck className="mr-2 h-4 w-4 text-text-muted" />
+                          <span className="flex-1 text-left">
+                            {couriersQuery.data?.find((courier) => courier._id === courierId)
+                              ?.name || "Choose a courier"}
+                          </span>
+                        </>
+                      }
+                      color="muted"
+                      fullWidth
+                      ariaLabel="Choose courier"
+                    >
+                      {couriersQuery.data?.map((courier) => (
+                        <button
+                          key={courier._id}
+                          type="button"
+                          onClick={() => setCourierId(courier._id)}
+                          className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-background ${courierId === courier._id ? "bg-primary/5 font-semibold text-primary" : "text-text"}`}
+                        >
+                          <span className="flex-1">
+                            <span className="block">{courier.name}</span>
+                            <span className="text-xs text-text-muted">
+                              {courier.phone || courier.email}
+                            </span>
+                          </span>
+                          {courierId === courier._id ? <Check className="h-4 w-4" /> : null}
+                        </button>
+                      ))}
+                    </Dropdown>
+                    <button
+                      type="button"
+                      onClick={() => assignMutation.mutate()}
+                      disabled={
+                        busy ||
+                        !couriersQuery.data?.some((courier) => courier._id === courierId) ||
+                        courierId === order.assignedCourier?._id
+                      }
+                      className={`${ADMIN_SECONDARY_BUTTON_CLASS} mt-3`}
+                    >
+                      <Truck className="h-4 w-4" />{" "}
+                      {assignMutation.isPending
+                        ? "Assigning..."
+                        : order.assignedCourier
+                          ? "Reassign courier"
+                          : "Assign courier"}
+                    </button>
+                  </>
+                )}
+                {order.status === "ready_for_delivery" && (
+                  <p className="mt-3 text-xs font-medium text-primary">
+                    {order.assignedCourier
+                      ? "Assigned courier can start delivery from the Courier Portal."
+                      : "Assign a courier to dispatch this packed order."}
+                  </p>
+                )}
               </div>
             ) : null}
 
@@ -248,6 +324,27 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
                 <h3 className="font-heading font-semibold text-text">Status & Tracking</h3>
               </div>
               <div className="space-y-4">
+                <div className="rounded-xl border border-border bg-background p-3 text-sm">
+                  <p className="font-semibold text-text">{deliveryLabel}</p>
+                  <p className="mt-1 text-xs text-text-secondary">
+                    {order.deliveryMethod === "own"
+                      ? "Mark packed orders Ready for delivery. The assigned courier starts delivery and verifies handoff."
+                      : order.deliveryMethod === "pickup"
+                        ? "Mark packed orders Ready for pickup. Pickup staff verify the collection code."
+                        : "Mark packed orders Ready for delivery, then record dispatch and delivery."}
+                  </p>
+                  {actions.canRepairDeliveryStatus && (
+                    <p role="alert" className="mt-2 text-xs font-semibold text-primary">
+                      This delivery was previously marked Ready for pickup. Select Ready for
+                      delivery to correct it and invalidate the old pickup code.
+                    </p>
+                  )}
+                  {order.paymentReviewRequired && (
+                    <p role="alert" className="mt-2 text-xs font-semibold text-error">
+                      Resolve the payment review before proceeding with fulfilment.
+                    </p>
+                  )}
+                </div>
                 <div>
                   <label className="block text-xs font-medium text-text-muted mb-2">Status</label>
                   <Dropdown
@@ -290,24 +387,64 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
                         </button>
                       ))}
                   </Dropdown>
+                  {!actions.allowedStatusTransitions?.length && (
+                    <p className="mt-2 text-xs text-text-secondary">
+                      No manual status changes are available at this stage.
+                    </p>
+                  )}
                 </div>
-                <div>
-                  <label className="block text-xs font-medium text-text-muted mb-2">
-                    Tracking code
-                  </label>
-                  <input
-                    type="text"
-                    value={trackingCode}
-                    onChange={(e) => setTrackingCode(e.target.value)}
-                    className={ADMIN_FIELD_CLASS}
-                    placeholder="e.g. courier shipment reference"
-                  />
-                </div>
+                {external && (
+                  <div className="space-y-3">
+                    <label className="block text-xs font-medium text-text-muted">
+                      Logistics provider
+                      <input
+                        type="text"
+                        value={logisticsProvider}
+                        onChange={(e) => setLogisticsProvider(e.target.value)}
+                        disabled={!externalEditable}
+                        maxLength={120}
+                        className={ADMIN_FIELD_CLASS}
+                        placeholder="External logistics partner"
+                      />
+                    </label>
+                    <label className="block text-xs font-medium text-text-muted">
+                      Tracking reference
+                      <input
+                        type="text"
+                        value={trackingCode}
+                        onChange={(e) => setTrackingCode(e.target.value)}
+                        disabled={!externalEditable}
+                        maxLength={200}
+                        className={ADMIN_FIELD_CLASS}
+                        placeholder="Shipment reference"
+                      />
+                    </label>
+                    {(status === "delivered" || order.deliveryEvidence) && (
+                      <label className="block text-xs font-medium text-text-muted">
+                        Delivery confirmation evidence
+                        <textarea
+                          value={deliveryEvidence}
+                          onChange={(e) => setDeliveryEvidence(e.target.value)}
+                          disabled={!externalEditable}
+                          maxLength={500}
+                          className={ADMIN_FIELD_CLASS}
+                          placeholder="Record the provider’s proof-of-delivery reference or confirmation details"
+                        />
+                        <span className="block mt-1 text-xs text-text-secondary">
+                          Confirm the shipment with the provider before marking it delivered. Do not
+                          enter sensitive customer information.
+                        </span>
+                      </label>
+                    )}
+                  </div>
+                )}
               </div>
             </div>
 
             {/* Order items card */}
-            {order.status === "ready_for_pickup" && order.deliveryMethod === "pickup" ? (
+            {order.status === "ready_for_pickup" &&
+            order.deliveryMethod === "pickup" &&
+            actions.canReissuePickupCode ? (
               <div className="bg-background-soft/70 rounded-[20px] p-5 border border-border/60">
                 <div className="flex items-center gap-2 mb-4">
                   <CreditCard className="w-4 h-4 text-text-muted" />
@@ -384,7 +521,7 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
                 <button
                   type="button"
                   onClick={() => pickupMutation.mutate()}
-                  disabled={pickupMutation.isPending || pickupPayment.otp.length !== 6}
+                  disabled={busy || pickupPayment.otp.length !== 6}
                   className={`${ADMIN_PRIMARY_BUTTON_CLASS} mt-4`}
                 >
                   <Check className="h-4 w-4" />
@@ -393,6 +530,16 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
                     : order.paymentMethod === "pay_at_pickup"
                       ? "Confirm payment and pickup"
                       : "Verify and complete pickup"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => reissuePickupMutation.mutate()}
+                  disabled={busy}
+                  className={`${ADMIN_SECONDARY_BUTTON_CLASS} mt-4 ml-2`}
+                >
+                  {reissuePickupMutation.isPending
+                    ? "Reissuing…"
+                    : "Reissue expired or locked code"}
                 </button>
               </div>
             ) : null}
@@ -469,7 +616,10 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
             </div>
           </div>
           <div className="p-5 border-t border-border/60 flex justify-end gap-3">
-            {order.reconciliationStatus === "pending" ? (
+            {order.reconciliationStatus === "pending" &&
+            order.paymentStatus === "collected" &&
+            !order.paymentReviewRequired &&
+            ["delivered", "picked_up"].includes(order.status) ? (
               <button
                 onClick={() => reconcileMutation.mutate()}
                 disabled={reconcileMutation.isPending}
@@ -484,7 +634,19 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
             </button>
             <button
               onClick={handleSave}
-              disabled={updateMutation.isPending}
+              disabled={
+                busy ||
+                (externalEditable &&
+                  ["on_the_way", "delivered"].includes(status) &&
+                  status !== order.status &&
+                  (!trackingCode.trim() ||
+                    !logisticsProvider.trim() ||
+                    (status === "delivered" && !deliveryEvidence.trim()))) ||
+                (status === order.status &&
+                  (!externalEditable ||
+                    (trackingCode.trim() === (order.trackingCode || "") &&
+                      logisticsProvider.trim() === (order.logisticsProvider || ""))))
+              }
               className={ADMIN_PRIMARY_BUTTON_CLASS}
             >
               <Save className="w-4 h-4" />

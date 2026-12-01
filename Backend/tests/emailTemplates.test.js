@@ -48,7 +48,7 @@ test("verification and password-change notices retain security guidance", () => 
 });
 test("all order variants, review CTA, and handoff expiry are retained", () => {
   const order = { orderNumber: "NRJ-TEST", total: 150000 };
-  for (const status of ["received", "confirmed", "ready_for_pickup", "on_the_way", "delivered", "picked_up", "cancelled", "refunded"]) {
+  for (const status of ["received", "confirmed", "ready_for_delivery", "ready_for_pickup", "on_the_way", "delivered", "picked_up", "cancelled", "refunded"]) {
     const email = orderStatusEmail({ order, name: "Test", status, link: "/account/orders" });
     assert.ok(email.html.includes(marker));
     assert.ok(email.text.includes("NRJ-TEST"));

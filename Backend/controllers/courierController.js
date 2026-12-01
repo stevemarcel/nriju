@@ -1,3 +1,6 @@
+import { orderPublicView } from "../utils/orderPublicView.js";
+import { COURIER_QUEUE_STATUSES, canAssignCourier, canStartDelivery, fulfilmentPaymentEligible } from "../utils/orderFulfilmentPolicy.js";
+import { codeStatus } from "../utils/pickupPolicy.js";
 import { issuePaymentReceipt } from "../services/paymentReceiptService.js";
 import asyncHandler from "express-async-handler";
 import mongoose from "mongoose";
@@ -73,49 +76,41 @@ const listCourierOrders = asyncHandler(async (req, res) => {
   const [orders, completed] = await Promise.all([
     Order.find({
       assignedCourier: req.user._id,
-      status: { $in: ["confirmed", "preparing", "on_the_way"] },
+      deliveryMethod: "own",
+      status: { $in: COURIER_QUEUE_STATUSES },
     })
       .populate("items.product", "name images")
       .populate("user", "name phone email")
       .sort({ courierAssignedAt: -1, createdAt: -1 }),
     Order.find({
       assignedCourier: req.user._id,
-      status: { $in: ["delivered", "picked_up"] },
+      deliveryMethod: "own",
+      status: "delivered",
       updatedAt: { $gte: startOfToday },
     })
       .select("orderNumber status total collectedAmount collectionMethod updatedAt")
       .sort({ updatedAt: -1 })
       .limit(5),
   ]);
-  res.json({ success: true, data: orders, completed });
+  res.json({ success: true, data: orders.map(order => ({ ...orderPublicView(order), canStartDelivery: canStartDelivery(order), paymentEligible: fulfilmentPaymentEligible(order) })), completed });
 });
 
 const assignCourier = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id) || !mongoose.isValidObjectId(req.body.courierId)) {
     fail("A valid order and courier are required.");
   }
-  const [order, courier] = await Promise.all([
-    Order.findById(req.params.id).populate("assignedCourier", "name"),
-    User.findOne({ _id: req.body.courierId, role: "courier", isActive: true }),
-  ]);
-  if (!order) fail("Order not found.", 404);
-  if (!courier) fail("Active courier not found.", 404);
-  if (order.deliveryMethod !== "own")
-    fail("Only own-fleet orders can be assigned to a courier.", 409);
-  if (!["confirmed", "preparing"].includes(order.status)) {
-    fail("The order must be confirmed before a courier can be assigned.", 409);
-  }
-  if (order.paymentMethod === "paystack" && !["paid", "reconciled"].includes(order.paymentStatus)) {
-    fail("Online payment must be confirmed before courier assignment.", 409);
-  }
-  if (["cancelled", "refunded", "delivered", "picked_up"].includes(order.status)) {
-    fail("This order can no longer be assigned.", 409);
-  }
-
-  const previousCourier = order.assignedCourier?.name || "Unassigned";
-  order.assignedCourier = courier._id;
-  order.courierAssignedAt = new Date();
-  await order.save();
+  const { order, previousCourier, courier } = await runInTransaction(async session => {
+    const order = await Order.findById(req.params.id).populate("assignedCourier", "name").session(session);
+    const courier = await User.findOne({ _id: req.body.courierId, role: "courier", isActive: true, isVerified: true }).session(session);
+    if (!order) fail("Order not found.", 404);
+    if (!courier) fail("Active, email-verified courier not found.", 404);
+    if (!canAssignCourier(order)) fail("Courier assignment is only available for eligible own-fleet orders before dispatch.", 409);
+    const previousCourier = order.assignedCourier?.name || "Unassigned";
+    order.assignedCourier = courier._id;
+    order.courierAssignedAt = new Date();
+    await order.save({ session });
+    return { order, previousCourier, courier };
+  });
   await order.populate("assignedCourier", "name email phone");
   recordActivity(req, {
     action: "order.courier_assigned",
@@ -131,6 +126,8 @@ const assignCourier = asyncHandler(async (req, res) => {
 
 const startDelivery = asyncHandler(async (req, res) => {
   const delivery = await runInTransaction(async (session) => {
+    const actor = await User.findOne({ _id: req.user._id, role: "courier", isActive: true, isVerified: true }).session(session);
+    if (!actor) fail("Courier access denied.", 403);
     const order = await Order.findOne({
       _id: req.params.id,
       assignedCourier: req.user._id,
@@ -138,16 +135,7 @@ const startDelivery = asyncHandler(async (req, res) => {
       .select("+handoffOtpVersion")
       .session(session);
     if (!order) fail("Assigned order not found.", 404);
-    if (order.deliveryMethod !== "own") fail("This is not an own-fleet delivery.", 409);
-    if (!["confirmed", "preparing"].includes(order.status)) {
-      fail("This order cannot be started from its current status.", 409);
-    }
-    if (
-      order.paymentMethod === "paystack" &&
-      !["paid", "reconciled"].includes(order.paymentStatus)
-    ) {
-      fail("Online payment must be confirmed before delivery starts.", 409);
-    }
+    if (!canStartDelivery(order)) fail("Only assigned, payment-eligible own-fleet orders marked Ready for delivery can be dispatched.", 409);
 
     const setting = await Setting.findOne({ key: "handoff_otp_expiry_minutes" })
       .session(session)
@@ -186,6 +174,8 @@ const startDelivery = asyncHandler(async (req, res) => {
 
 const reissueHandoffCode = asyncHandler(async (req, res) => {
   const result = await runInTransaction(async (session) => {
+    const actor = await User.findOne({ _id: req.user._id, role: "courier", isActive: true, isVerified: true }).session(session);
+    if (!actor) fail("Courier access denied.", 403);
     const order = await Order.findOne({
       _id: req.params.id,
       assignedCourier: req.user._id,
@@ -193,7 +183,7 @@ const reissueHandoffCode = asyncHandler(async (req, res) => {
       .select("+handoffOtpVersion")
       .session(session);
     if (!order) fail("Assigned order not found.", 404);
-    if (order.deliveryMethod !== "own" || order.status !== "on_the_way") {
+    if (order.deliveryMethod !== "own" || order.status !== "on_the_way" || !fulfilmentPaymentEligible(order) || order.completedAt || order.handoffOtpVerifiedAt) {
       fail("A handoff code can only be reissued for an active own-fleet delivery.", 409);
     }
     if (
@@ -252,22 +242,17 @@ const getHandoffCode = asyncHandler(async (req, res) => {
     user: req.user._id,
   }).select("+handoffOtpVersion");
   if (!order) fail("Order not found.", 404);
-  if (order.deliveryMethod === "pickup" && order.status !== "ready_for_pickup")
-    fail("This order is not awaiting pickup.", 409);
-  if (order.deliveryMethod === "pickup" && order.handoffOtpAttemptCount >= 5)
-    fail("The code is locked. Ask pickup staff for a new one.", 409);
-  if (!order.handoffOtpVersion || !order.handoffOtpExpiresAt) {
-    fail("The handoff code has not been issued yet.", 409);
-  }
-  if (order.handoffOtpVerifiedAt) fail("This handoff code has already been used.", 409);
-  if (order.handoffOtpExpiresAt.getTime() <= Date.now())
-    fail("This handoff code has expired.", 409);
+  if (!((order.deliveryMethod === "pickup" && order.status === "ready_for_pickup") || (order.deliveryMethod === "own" && order.status === "on_the_way")) || !fulfilmentPaymentEligible(order)) fail("This order is not awaiting an eligible handoff.", 409);
+  const validity = codeStatus(order);
+  if (validity !== "valid" || order.completedAt) fail("The handoff code is unavailable, expired, used or locked. Ask the courier or pickup staff for assistance.", 409);
+  const code = deriveHandoffOtp(order);
+  if (!code) fail("Handoff code is temporarily unavailable.", 503);
 
   res.set("Cache-Control", "no-store");
   res.json({
     success: true,
     data: {
-      code: deriveHandoffOtp(order),
+      code,
       expiresAt: order.handoffOtpExpiresAt,
     },
   });
@@ -277,51 +262,28 @@ const confirmCollection = asyncHandler(async (req, res) => {
   const { otp, method, amount, reference = "" } = req.body;
   if (!COLLECTION_METHODS.includes(method)) fail("Select cash, POS, or transfer.");
   if (!Number.isSafeInteger(amount) || amount < 0) fail("Collected amount must be integer kobo.");
-  if (method !== "cash" && !String(reference).trim()) {
+  if (typeof reference !== "string" || reference.length > 200 || (method !== "cash" && !reference.trim())) {
     fail("A POS or transfer reference is required.");
   }
 
-  const order = await Order.findOne({
-    _id: req.params.id,
-    assignedCourier: req.user._id,
-  }).select("+handoffOtpVersion");
-  if (!order) fail("Assigned order not found.", 404);
-  if (order.paymentMethod !== "pay_on_delivery")
-    fail("This order is not payment on delivery.", 409);
-  if (order.paymentStatus !== "unpaid") fail("Payment has already been recorded.", 409);
-  if (order.status !== "on_the_way") fail("Start the delivery before confirming handoff.", 409);
-  if (!order.handoffOtpVersion || order.handoffOtpExpiresAt?.getTime() <= Date.now()) {
-    fail(
-      "The handoff code is missing or expired. Reissue the handoff code before continuing.",
-      409,
-    );
-  }
-  if (order.handoffOtpAttemptCount >= 5)
-    fail("Too many incorrect attempts. Issue a new code.", 429);
-  if (amount !== order.total) fail("The collected amount must match the order total.", 409);
-
-  const expected = deriveHandoffOtp(order);
-  if (!/^\d{6}$/.test(String(otp)) || String(otp) !== expected) {
-    order.handoffOtpAttemptCount += 1;
-    await order.save();
-    await logRejectedHandoffAttempt({ req, order, context: "delivery payment collection" });
-    fail("The handoff code is incorrect.", 409);
-  }
-
-  const completedOrder = await runInTransaction(async (session) => {
+  if (typeof otp !== "string" || !/^\d{6}$/.test(otp)) fail("Enter the six-digit handoff code.");
+  const outcome = await runInTransaction(async (session) => {
+    const actor = await User.findOne({ _id: req.user._id, role: "courier", isActive: true, isVerified: true }).session(session);
+    if (!actor) fail("Courier access denied.", 403);
     const currentOrder = await Order.findOne({
-      _id: order._id,
-      assignedCourier: req.user._id,
-      status: "on_the_way",
-      paymentStatus: "unpaid",
-    })
-      .select("+handoffOtpVersion")
-      .session(session);
-    if (!currentOrder) fail("The order changed before handoff could be recorded.", 409);
-    if (String(otp) !== deriveHandoffOtp(currentOrder)) {
-      fail("The handoff code changed. Ask the customer for the latest code.", 409);
+      _id: req.params.id, assignedCourier: actor._id, status: "on_the_way",
+      deliveryMethod: "own", paymentMethod: "pay_on_delivery", paymentStatus: "unpaid",
+    }).select("+handoffOtpVersion").session(session);
+    if (!currentOrder || !fulfilmentPaymentEligible(currentOrder) || currentOrder.completedAt)
+      fail("This order is not eligible for this delivery handoff.", 409);
+    const validity = codeStatus(currentOrder);
+    if (validity !== "valid") fail("The handoff code is unavailable, expired or locked. Request a new code.", validity === "locked" ? 429 : 409);
+    if (amount !== currentOrder.total) fail("The collected amount must match the order total.", 409);
+    if (otp !== deriveHandoffOtp(currentOrder)) {
+      currentOrder.handoffOtpAttemptCount = (currentOrder.handoffOtpAttemptCount || 0) + 1;
+      await currentOrder.save({ session });
+      return { rejected: true, order: currentOrder };
     }
-
     const now = new Date();
     currentOrder.handoffOtpVerifiedAt = now;
     currentOrder.collectedAmount = amount;
@@ -367,8 +329,13 @@ const confirmCollection = asyncHandler(async (req, res) => {
       reviewItems,
       includeReviewInvitation: reviewItems.length > 0,
     });
-    return currentOrder;
+    return { order: currentOrder };
   });
+  if (outcome.rejected) {
+    await logRejectedHandoffAttempt({ req, order: outcome.order, context: "delivery handoff" });
+    fail("The handoff code is incorrect.", outcome.order.handoffOtpAttemptCount >= 5 ? 429 : 409);
+  }
+  const completedOrder = outcome.order;
   recordActivity(req, {
     action: "order.delivery_payment_collected",
     entity: "order",
@@ -383,48 +350,28 @@ const confirmCollection = asyncHandler(async (req, res) => {
     ],
     description: `collected ${formatNairaFromKobo(amount)} by ${method.toUpperCase()} and confirmed handoff for order #${completedOrder.orderNumber}`,
   });
-  res.json({ success: true, data: completedOrder });
+  res.json({ success: true, data: orderPublicView(completedOrder) });
 });
 
 const confirmPrepaidHandoff = asyncHandler(async (req, res) => {
-  const order = await Order.findOne({
-    _id: req.params.id,
-    assignedCourier: req.user._id,
-  }).select("+handoffOtpVersion");
-  if (!order) fail("Assigned order not found.", 404);
-  if (!["paid", "reconciled"].includes(order.paymentStatus)) {
-    fail("This order has not been paid online.", 409);
-  }
-  if (order.status !== "on_the_way") fail("Start the delivery before confirming handoff.", 409);
-  if (!order.handoffOtpVersion || order.handoffOtpExpiresAt?.getTime() <= Date.now()) {
-    fail(
-      "The handoff code is missing or expired. Reissue the handoff code before continuing.",
-      409,
-    );
-  }
-  if (order.handoffOtpAttemptCount >= 5)
-    fail("Too many incorrect attempts. Issue a new code.", 429);
-  if (!/^\d{6}$/.test(String(req.body.otp)) || String(req.body.otp) !== deriveHandoffOtp(order)) {
-    order.handoffOtpAttemptCount += 1;
-    await order.save();
-    await logRejectedHandoffAttempt({ req, order, context: "prepaid delivery handoff" });
-    fail("The handoff code is incorrect.", 409);
-  }
-
-  const completedOrder = await runInTransaction(async (session) => {
+  const { otp } = req.body;
+  if (typeof otp !== "string" || !/^\d{6}$/.test(otp)) fail("Enter the six-digit handoff code.");
+  const outcome = await runInTransaction(async (session) => {
+    const actor = await User.findOne({ _id: req.user._id, role: "courier", isActive: true, isVerified: true }).session(session);
+    if (!actor) fail("Courier access denied.", 403);
     const currentOrder = await Order.findOne({
-      _id: order._id,
-      assignedCourier: req.user._id,
-      status: "on_the_way",
-      paymentStatus: { $in: ["paid", "reconciled"] },
-    })
-      .select("+handoffOtpVersion")
-      .session(session);
-    if (!currentOrder) fail("The order changed before handoff could be recorded.", 409);
-    if (String(req.body.otp) !== deriveHandoffOtp(currentOrder)) {
-      fail("The handoff code changed. Ask the customer for the latest code.", 409);
+      _id: req.params.id, assignedCourier: actor._id, status: "on_the_way",
+      deliveryMethod: "own", paymentMethod: "paystack", paymentStatus: { $in: ["paid", "reconciled"] },
+    }).select("+handoffOtpVersion").session(session);
+    if (!currentOrder || !fulfilmentPaymentEligible(currentOrder) || currentOrder.completedAt)
+      fail("This order is not eligible for this delivery handoff.", 409);
+    const validity = codeStatus(currentOrder);
+    if (validity !== "valid") fail("The handoff code is unavailable, expired or locked. Request a new code.", validity === "locked" ? 429 : 409);
+    if (otp !== deriveHandoffOtp(currentOrder)) {
+      currentOrder.handoffOtpAttemptCount = (currentOrder.handoffOtpAttemptCount || 0) + 1;
+      await currentOrder.save({ session });
+      return { rejected: true, order: currentOrder };
     }
-
     const completedAt = new Date();
     currentOrder.handoffOtpVerifiedAt = completedAt;
     currentOrder.status = "delivered";
@@ -442,8 +389,13 @@ const confirmPrepaidHandoff = asyncHandler(async (req, res) => {
       reviewItems,
       includeReviewInvitation: reviewItems.length > 0,
     });
-    return currentOrder;
+    return { order: currentOrder };
   });
+  if (outcome.rejected) {
+    await logRejectedHandoffAttempt({ req, order: outcome.order, context: "delivery handoff" });
+    fail("The handoff code is incorrect.", outcome.order.handoffOtpAttemptCount >= 5 ? 429 : 409);
+  }
+  const completedOrder = outcome.order;
   recordActivity(req, {
     action: "order.prepaid_handoff_confirmed",
     entity: "order",
@@ -456,31 +408,29 @@ const confirmPrepaidHandoff = asyncHandler(async (req, res) => {
     ],
     description: `confirmed the prepaid customer handoff for order #${completedOrder.orderNumber}`,
   });
-  res.json({ success: true, data: completedOrder });
+  res.json({ success: true, data: orderPublicView(completedOrder) });
 });
 
 const reconcileCollection = asyncHandler(async (req, res) => {
-  const order = await Order.findById(req.params.id);
-  if (!order) fail("Order not found.", 404);
-  if (order.paymentStatus !== "collected" || order.reconciliationStatus !== "pending") {
-    fail("This order has no pending collection to reconcile.", 409);
-  }
-
-  const now = new Date();
-  order.paymentStatus = "reconciled";
-  order.reconciliationStatus = "reconciled";
-  await order.save();
-  await Payment.updateMany(
-    { order: order._id, provider: "offline", status: "collected" },
-    {
-      $set: {
-        status: "reconciled",
-        reconciliationStatus: "reconciled",
-        reconciledBy: req.user._id,
-        reconciledAt: now,
-      },
-    },
-  );
+  const order = await runInTransaction(async (session) => {
+    const order = await Order.findById(req.params.id).session(session);
+    if (!order) fail("Order not found.", 404);
+    if (order.paymentReviewRequired || order.paymentStatus !== "collected" || order.reconciliationStatus !== "pending" ||
+        !((order.deliveryMethod === "own" && order.status === "delivered" && order.paymentMethod === "pay_on_delivery") ||
+          (order.deliveryMethod === "pickup" && order.status === "picked_up" && order.paymentMethod === "pay_at_pickup"))) {
+      fail("This order has no eligible pending collection to reconcile.", 409);
+    }
+    const payments = await Payment.find({ order: order._id, provider: "offline", status: "collected", reconciliationStatus: "pending" }).session(session);
+    if (payments.length !== 1 || payments[0].amount !== order.total || payments[0].collectedAmount !== order.total)
+      fail("The collection payment record does not match the order. Investigate before reconciling.", 409);
+    const payment = payments[0];
+    Object.assign(payment, { status: "reconciled", reconciliationStatus: "reconciled", reconciledBy: req.user._id, reconciledAt: new Date() });
+    await payment.save({ session });
+    order.paymentStatus = "reconciled";
+    order.reconciliationStatus = "reconciled";
+    await order.save({ session });
+    return order;
+  });
   recordActivity(req, {
     action: "order.collection_reconciled",
     entity: "order",
@@ -495,6 +445,7 @@ const reconcileCollection = asyncHandler(async (req, res) => {
   });
   res.json({ success: true, data: order });
 });
+
 
 export {
   assignCourier,

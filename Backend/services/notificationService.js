@@ -14,6 +14,11 @@ const ORDER_STATUS_CONTENT = {
     message: (order) => `Order ${order.orderNumber} is now being prepared.`,
     email: false,
   },
+  ready_for_delivery: {
+    title: "Your order is ready for delivery",
+    message: (order) => `Order ${order.orderNumber} is packed and awaiting dispatch.`,
+    email: true,
+  },
   ready_for_pickup: {
     title: "Your order is ready for pickup",
     message: (order) => `Order ${order.orderNumber} is ready for pickup.`,
