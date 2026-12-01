@@ -9,3 +9,9 @@ package-lock.json
 .env*
 .git/
 .tmp/
+**/vendor/
+**/node_modules/
+**/dist/
+**/build/
+**/coverage/
+**/package-lock.json
