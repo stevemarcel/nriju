@@ -1,6 +1,8 @@
 import User, { ensureSingleSuperAdminIndex } from "./models/User.js";
 import Payment from "./models/Payment.js";
-import Order from "./models/Order.js";
+import Order, { ensureCheckoutIndexes } from "./models/Order.js";
+import OrderCounter from "./models/OrderCounter.js";
+import CheckoutAttempt, { ensureCheckoutAttemptIndex } from "./models/CheckoutAttempt.js";
 import PaymentReceipt from "./models/PaymentReceipt.js";
 import "dotenv/config";
 
@@ -158,6 +160,8 @@ const startServer = async () => {
   await Promise.all([
     Payment.init(),
     Order.init(),
+    OrderCounter.init(),
+    CheckoutAttempt.init(),
     PaymentReceipt.init(),
     Notification.init(),
     EmailOutbox.init(),
@@ -169,6 +173,9 @@ const startServer = async () => {
     StaffVerification.init(),
     StaffAuthenticatorAudit.init(),
   ]);
+
+  await ensureCheckoutIndexes();
+  await ensureCheckoutAttemptIndex();
 
   app.listen(port, () => {
     console.log(`Nriju server started on port ${port}`.yellow.bold);

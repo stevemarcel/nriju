@@ -1,7 +1,7 @@
 // Opt-in: use a disposable, transaction-capable replica set. No real payments or email delivery.
 import test from "node:test";
 import assert from "node:assert/strict";
-import { randomBytes } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 const uri = process.env.FULFILMENT_TEST_MONGO_URI;
 test(
   "checkout to handoff across all supported fulfilment/payment routes",
@@ -42,7 +42,7 @@ test(
           params: { id: String(id) },
           body,
           query: {},
-          get: () => "",
+          get: (name) => (name === "Idempotency-Key" ? randomUUID() : ""),
           ip: "127.0.0.1",
         };
         const res = {

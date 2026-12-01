@@ -27,10 +27,19 @@ import {
 } from "lucide-react";
 import { AccountPageHeader, AccountSection } from "../../components/account/AccountShell";
 import api from "../../services/api";
-import { clearAll, getCartItemProductId } from "../../slices/cartSlice";
-import { useAppDispatch, useAppSelector } from "../../store/store";
+import { getCartItemProductId } from "../../slices/cartSlice";
+import { useAppSelector } from "../../store/store";
 import { formatNaira } from "../../utils/formatMoney";
 import { formatVatRate } from "../../utils/pricing";
+import { ConfirmModal } from "../../components/ui/ConfirmModal";
+import {
+  readCheckoutAttempt,
+  saveCheckoutAttempt,
+  forgetCheckoutAttempt,
+  isCheckoutStorageEvent,
+  reserveCheckoutAttempt,
+  withCheckoutLock,
+} from "../../utils/checkoutAttempt";
 
 const DELIVERY_OPTIONS = [
   {
@@ -448,7 +457,6 @@ const OrderSummary = ({
 
 const CheckoutPage = () => {
   const navigate = useNavigate();
-  const dispatch = useAppDispatch();
   const { items } = useAppSelector((state) => state.cart);
   const { user } = useAppSelector((state) => state.auth);
   const availableMethods = useMemo(() => methodsForCart(items), [items]);
@@ -462,6 +470,30 @@ const CheckoutPage = () => {
   const [appliedCoupon, setAppliedCoupon] = useState("");
   const [couponError, setCouponError] = useState("");
   const [formError, setFormError] = useState("");
+  // * A saved attempt is shared by checkout tabs for this authenticated account.
+  const userId = user?._id;
+  const [savedAttempt, setSavedAttempt] = useState(null);
+  const [attemptBusy, setAttemptBusy] = useState(false);
+  const [confirmNewCheckout, setConfirmNewCheckout] = useState(null);
+  const placingOrder = useRef(false);
+
+  // ? Refresh the recovery controls when another tab submits or closes an attempt.
+  useEffect(() => {
+    const sync = () => {
+      try {
+        setSavedAttempt(readCheckoutAttempt(userId));
+      } catch {
+        setSavedAttempt(null);
+        setFormError("Your saved checkout could not be read. Check My orders before trying again.");
+      }
+    };
+    const onStorage = (event) => {
+      if (isCheckoutStorageEvent(event, userId)) sync();
+    };
+    sync();
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
+  }, [userId]);
 
   const savedAddress = user?.addresses?.find((entry) => entry.isDefault) || user?.addresses?.[0];
   const [address, setAddress] = useState({
@@ -528,7 +560,12 @@ const CheckoutPage = () => {
   });
 
   const createOrder = useMutation({
-    mutationFn: (payload) => api.post("/orders", payload),
+    mutationFn: ({ payload, key }) =>
+      api.post("/orders", payload, {
+        headers: { "Idempotency-Key": key },
+        timeout: 30000,
+        skipGlobalErrorToast: true,
+      }),
   });
   const initializePayment = useMutation({
     mutationFn: (orderId) =>
@@ -585,7 +622,76 @@ const CheckoutPage = () => {
       couponMutation.mutate(code);
   };
 
-  const placingOrder = useRef(false);
+  // ? Return to an existing order without starting another payment or clearing a new cart.
+  const goToSavedOrder = (order) => {
+    const mode = order.paymentMethod === "paystack" ? "" : "&mode=offline";
+    navigate(`/checkout/result?order=${order._id}${mode}`, { replace: true });
+  };
+
+  // ? Resolve an uncertain submission even if stock changes make the current quote invalid.
+  const resolveSavedCheckout = async (startNew = false, expectedKey = savedAttempt?.key) => {
+    if (placingOrder.current) return;
+    placingOrder.current = true;
+    setAttemptBusy(true);
+    setFormError("");
+    try {
+      const order = await withCheckoutLock(userId, async () => {
+        const attempt = readCheckoutAttempt(userId);
+        if (!attempt) {
+          setSavedAttempt(null);
+          return null;
+        }
+        if (expectedKey && attempt.key !== expectedKey) {
+          setSavedAttempt(attempt);
+          throw new Error("Checkout changed in another tab. Review the saved checkout first.");
+        }
+        const config = {
+          headers: { "Idempotency-Key": attempt.key },
+          skipGlobalErrorToast: true,
+          timeout: 30000,
+        };
+        if (startNew) {
+          const {
+            data: { data },
+          } = await api.post("/orders/checkout-attempt/close", {}, config);
+          if (
+            data.state === "abandoned" ||
+            (data.state === "completed" && attempt.orderId === data.order?._id)
+          ) {
+            forgetCheckoutAttempt(userId);
+            setSavedAttempt(null);
+            return null;
+          }
+          // An order won the race. Show it before allowing an independent new checkout.
+          const recovered = { ...attempt, orderId: data.order._id };
+          saveCheckoutAttempt(userId, recovered);
+          setSavedAttempt(recovered);
+          return data.order;
+        }
+        const {
+          data: { data },
+        } = await api.get("/orders/checkout-attempt", config);
+        const recovered = { ...attempt, orderId: data._id };
+        saveCheckoutAttempt(userId, recovered);
+        setSavedAttempt(recovered);
+        return data;
+      });
+      if (order) goToSavedOrder(order);
+    } catch (error) {
+      setFormError(
+        error?.response?.status === 404
+          ? "No order is recorded yet. Retry the same checkout, or close it safely before starting another."
+          : error?.response?.data?.message ||
+              error.message ||
+              "Could not check the previous order.",
+      );
+    } finally {
+      placingOrder.current = false;
+      setAttemptBusy(false);
+    }
+  };
+
+  // ? Persist the key before the request; keep it on every uncertain outcome.
   const handlePlaceOrder = async () => {
     if (placingOrder.current) return;
     if (
@@ -598,6 +704,7 @@ const CheckoutPage = () => {
     )
       return;
     placingOrder.current = true;
+    setAttemptBusy(true);
     let createdOrder;
     setFormError("");
     try {
@@ -607,29 +714,51 @@ const CheckoutPage = () => {
             ? "pay_at_pickup"
             : "pay_on_delivery"
           : "paystack";
-      const response = await createOrder.mutateAsync({
+      const payload = {
         items: orderItems,
         deliveryMethod,
         paymentMethod: selectedPayment,
         shippingAddress: address,
         ...(pickupLocationId ? { pickupLocationId } : {}),
         ...(appliedCoupon ? { couponCode: appliedCoupon } : {}),
+      };
+      const response = await withCheckoutLock(userId, async () => {
+        const previous = readCheckoutAttempt(userId);
+        if (savedAttempt?.key && previous?.key !== savedAttempt.key) {
+          setSavedAttempt(previous);
+          throw new Error("Checkout changed in another tab. Review the checkout and try again.");
+        }
+        const attempt = await reserveCheckoutAttempt(userId, payload);
+        setSavedAttempt(attempt);
+        const result = await createOrder.mutateAsync({ payload, key: attempt.key });
+        const recovered = { ...attempt, orderId: result.data.data._id };
+        setSavedAttempt(recovered);
+        // The original saved key is sufficient for recovery if this second write fails.
+        try {
+          saveCheckoutAttempt(userId, recovered);
+        } catch {
+          // The order is already saved on the server.
+        }
+        return result;
       });
       const order = response.data.data;
       createdOrder = order;
+      if (response.status === 200) {
+        goToSavedOrder(order);
+        return;
+      }
+
+      const pending = {
+        orderId: order._id,
+        createdAt: Date.now(),
+        clearCart: true,
+        cartFingerprint: JSON.stringify(
+          orderItems.map((i) => [String(i.productId), i.quantity]).sort(),
+        ),
+      };
+      sessionStorage.setItem("nriju:pending-payment", JSON.stringify(pending));
 
       if (selectedPayment === "paystack") {
-        sessionStorage.setItem(
-          "nriju:pending-payment",
-          JSON.stringify({
-            orderId: order._id,
-            createdAt: Date.now(),
-            clearCart: true,
-            cartFingerprint: JSON.stringify(
-              orderItems.map((i) => [String(i.productId), i.quantity]).sort(),
-            ),
-          }),
-        );
         const payment = await initializePayment.mutateAsync(order._id);
         if (payment.data.data.status !== "checkout" || !payment.data.data.authorization_url) {
           navigate(`/checkout/result?order=${order._id}`, { replace: true });
@@ -637,42 +766,35 @@ const CheckoutPage = () => {
         }
         sessionStorage.setItem(
           "nriju:pending-payment",
-          JSON.stringify({
-            orderId: order._id,
-            reference: payment.data.data.reference,
-            createdAt: Date.now(),
-            clearCart: true,
-            cartFingerprint: JSON.stringify(
-              orderItems.map((i) => [String(i.productId), i.quantity]).sort(),
-            ),
-          }),
+          JSON.stringify({ ...pending, reference: payment.data.data.reference }),
         );
         window.location.assign(payment.data.data.authorization_url);
         return;
       }
 
-      dispatch(clearAll());
-      navigate(`/checkout/result?order=${order._id}&mode=offline`, {
-        replace: true,
-      });
+      goToSavedOrder(order);
     } catch (error) {
-      if (createdOrder?.paymentMethod === "paystack") {
-        navigate(`/checkout/result?order=${createdOrder._id}`, { replace: true });
+      if (createdOrder) {
+        goToSavedOrder(createdOrder);
         return;
       }
       setFormError(
         error?.response?.data?.message ||
-          "We could not place your order. Check My orders before trying again.",
+          (error?.response
+            ? "We could not place your order. Check your saved checkout before trying again."
+            : error.message) ||
+          "We could not place your order. Check your saved checkout before trying again.",
       );
     } finally {
       placingOrder.current = false;
+      setAttemptBusy(false);
     }
   };
 
   const pickupLocations = pickupQuery.data || [];
   const offlineAllowed =
     quote?.payOnDelivery?.enabled && ["own", "pickup"].includes(deliveryMethod);
-  const busy = createOrder.isPending || initializePayment.isPending;
+  const busy = attemptBusy || createOrder.isPending || initializePayment.isPending;
 
   const firstPickupLocationId = pickupLocations[0]?._id;
 
@@ -764,6 +886,41 @@ const CheckoutPage = () => {
             </p>
           )}
         </AccountPageHeader>
+        {/* Saved checkout recovery remains available even when the cart is empty or the quote fails. */}
+        {savedAttempt && (
+          <div className="account-card mb-5 space-y-3">
+            <h2 className="font-heading font-bold text-text">Previous checkout</h2>
+            <p className="text-sm leading-6 text-text-secondary">
+              {savedAttempt.orderId
+                ? "An earlier order was saved. View it or explicitly start a new checkout. Starting a new checkout does not cancel that order."
+                : "An earlier submission may still be processing. Check it, retry the same details, or safely close it before starting a new checkout."}
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => resolveSavedCheckout()}
+                className="btn-outline"
+              >
+                Check previous order <ChevronRight className="h-4 w-4" />
+              </button>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => setConfirmNewCheckout(savedAttempt.key)}
+                className="btn-outline"
+              >
+                Start new checkout
+              </button>
+            </div>
+          </div>
+        )}
+        {/* Surface recovery errors even when no cart is available. */}
+        {!items.length && formError && (
+          <div id="checkout-form-error" className="mb-5">
+            <CheckoutError>{formError}</CheckoutError>
+          </div>
+        )}
         {!items.length ? (
           <div className="account-card flex min-h-80 flex-col items-center justify-center text-center">
             <span className="mb-5 flex h-20 w-20 items-center justify-center rounded-full bg-accent-soft text-primary">
@@ -1126,6 +1283,20 @@ const CheckoutPage = () => {
             </div>
           </>
         )}
+        {/* Explicitly close a saved attempt; this never cancels a committed order. */}
+        <ConfirmModal
+          open={Boolean(confirmNewCheckout)}
+          title="Start a new checkout?"
+          description="We will check and close the previous submission if no order was created. An existing order will not be cancelled."
+          confirmLabel="Start new checkout"
+          variant="primary"
+          onConfirm={() => {
+            const key = confirmNewCheckout;
+            setConfirmNewCheckout(null);
+            resolveSavedCheckout(true, key);
+          }}
+          onCancel={() => setConfirmNewCheckout(null)}
+        />
         <footer className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border-soft pt-5 text-xs text-text-secondary">
           <span>Nriju · Secure checkout</span>
           <div className="flex flex-wrap gap-4">

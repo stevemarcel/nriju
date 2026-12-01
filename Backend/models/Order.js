@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { addressSchema } from "./User.js";
 import { integerKobo } from "./Product.js";
+import { allocateOrderNumber } from "./OrderCounter.js";
 import { ORDER_STATUSES } from "../utils/orderFulfilmentPolicy.js";
 
 const stockAllocationSchema = new mongoose.Schema(
@@ -45,6 +46,8 @@ const orderSchema = new mongoose.Schema(
       uppercase: true,
     },
     user: { type: mongoose.Schema.Types.ObjectId, ref: "User", index: true },
+    checkoutKey: { type: String, select: false, immutable: true },
+    checkoutFingerprint: { type: String, select: false, immutable: true },
     guestEmail: { type: String, lowercase: true, trim: true },
     guestName: { type: String, trim: true },
     items: [orderItemSchema],
@@ -136,29 +139,36 @@ const orderSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+const checkoutIndex = { user: 1, checkoutKey: 1 };
+const checkoutIndexOptions = {
+  unique: true,
+  partialFilterExpression: { checkoutKey: { $type: "string" } },
+  name: "unique_user_checkout_key",
+};
+orderSchema.index(checkoutIndex, checkoutIndexOptions);
 orderSchema.index({ "pickupLocation.location": 1, deliveryMethod: 1, status: 1, completedAt: -1 });
-// Hide the OTP version even when a controller explicitly selects it.
+// Hide internal checkout identity and OTP data even when explicitly selected.
 orderSchema.set("toJSON", {
   transform: (_doc, ret) => {
     delete ret.handoffOtpVersion;
+    delete ret.checkoutKey;
+    delete ret.checkoutFingerprint;
     return ret;
   },
 });
 
-// Generate order number if not provided. The unique index remains the final
-// guard against concurrent count-based number collisions.
-orderSchema.pre("save", async function (next) {
-  if (!this.orderNumber) {
-    const date = new Date();
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const count = await mongoose.model("Order").countDocuments({
-      createdAt: { $gte: new Date(year, date.getMonth(), 1) },
-    });
-    this.orderNumber = `NRJ-${year}-${month}-${String(count + 1).padStart(4, "0")}`;
-  }
-  next();
+// Preserve existing references; allocate a number only when one is missing.
+orderSchema.pre("save", async function () {
+  if (!this.orderNumber) this.orderNumber = await allocateOrderNumber(this.constructor);
 });
 
-export default mongoose.model("Order", orderSchema);
+const Order = mongoose.model("Order", orderSchema);
+
+// Fail closed on startup even when autoIndex is disabled.
+export const ensureCheckoutIndexes = async () => {
+  await Order.collection.createIndex({ orderNumber: 1 }, { unique: true });
+  await Order.collection.createIndex(checkoutIndex, checkoutIndexOptions);
+};
+
+export default Order;
 export { orderItemSchema, stockAllocationSchema };

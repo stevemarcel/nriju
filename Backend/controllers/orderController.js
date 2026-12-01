@@ -19,7 +19,19 @@ import Coupon from "../models/Coupon.js";
 import Setting from "../models/Setting.js";
 import { deductStockFIFO, restoreStockAllocations } from "../services/inventoryService.js";
 import { syncOrderProductSales } from "../services/productSalesService.js";
-import { recordActivity } from "../utils/activityUtils.js";
+import {
+  openCheckoutAttempt,
+  lockCheckoutAttempt,
+  completeCheckoutAttempt,
+  closeCheckoutAttempt,
+} from "../services/checkoutAttemptService.js";
+import {
+  checkoutKey,
+  checkoutIntent,
+  checkoutFingerprint,
+  assertMatchingCheckout,
+} from "../utils/checkoutIdentity.js";
+import { recordActivity, skipActivityLog } from "../utils/activityUtils.js";
 import { calculateCheckoutPricing } from "../services/checkoutPricingService.js";
 import {
   createOrderReceivedNotification,
@@ -33,7 +45,6 @@ import {
 import { issueHandoffOtp } from "../services/handoffOtpService.js";
 
 const DELIVERY_METHODS = ["own", "thirdparty", "pickup"];
-const PAYMENT_METHODS = ["paystack", "pay_on_delivery", "pay_at_pickup"];
 
 const fail = (message, status = 400) => {
   const error = new Error(message);
@@ -54,13 +65,13 @@ const getPagination = (req, defaultLimit = 10) => {
   return { page, limit, skip: (page - 1) * limit };
 };
 
-const runInTransaction = async (callback) => {
+const runInTransaction = async (callback, options) => {
   const session = await mongoose.startSession();
   let result;
   try {
     await session.withTransaction(async () => {
       result = await callback(session);
-    });
+    }, options);
     return result;
   } finally {
     await session.endSession();
@@ -85,157 +96,206 @@ const populateOrder = (query) =>
     .populate("assignedCourier", "name email phone")
     .populate("pickupLocation.location", "name code addressLine city state openingHours");
 
-const validateShippingAddress = (address) => {
-  if (!address || typeof address !== "object" || Array.isArray(address)) {
-    fail("A shipping address is required.");
-  }
-  for (const field of ["name", "phone", "line1", "city", "state"]) {
-    if (typeof address[field] !== "string" || !address[field].trim()) {
-      fail(`Shipping address ${field} is required.`);
-    }
-  }
+const findCheckoutOrder = (user, key, session) => {
+  const query = Order.findOne({ user, checkoutKey: key }).select("+checkoutFingerprint");
+  return session ? query.session(session) : query;
 };
+
+// @DESCRIPTION Find a previously submitted checkout belonging to the authenticated user.
+// @ROUTE       GET /api/v1/orders/checkout-attempt
+// @ACCESS      Authenticated
+const getCheckoutAttempt = asyncHandler(async (req, res) => {
+  const key = checkoutKey(req.get("Idempotency-Key"));
+  res.set("Cache-Control", "no-store");
+  const order = await findCheckoutOrder(req.user._id, key);
+  if (!order) fail("No order has been recorded for this checkout yet.", 404);
+  res.json({ success: true, data: orderPublicView(order) });
+});
+
+// @DESCRIPTION Close an uncommitted checkout or recover the order that won the race.
+// @ROUTE       POST /api/v1/orders/checkout-attempt/close
+// @ACCESS      Authenticated
+const closeCheckout = asyncHandler(async (req, res) => {
+  const key = checkoutKey(req.get("Idempotency-Key"));
+  const attempt = await closeCheckoutAttempt(req.user._id, key);
+  skipActivityLog(req);
+  if (attempt.state === "completed") {
+    const order = await findCheckoutOrder(req.user._id, key);
+    if (!order) fail("The previous order could not be recovered. Contact support.", 409);
+    return res.json({ success: true, data: { state: "completed", order: orderPublicView(order) } });
+  }
+  res.json({ success: true, data: { state: "abandoned" } });
+});
 
 // @DESCRIPTION Create a new authenticated order and reserve its stock FIFO.
 // @ROUTE       POST /api/v1/orders
 // @ACCESS      Authenticated
 const createOrder = asyncHandler(async (req, res) => {
-  const {
-    shippingAddress,
-    deliveryMethod,
-    couponCode,
-    pickupLocationId,
-    paymentMethod = "paystack",
-  } = req.body;
+  const key = checkoutKey(req.get("Idempotency-Key"));
+  const intent = checkoutIntent(req.body);
+  const fingerprint = checkoutFingerprint(intent);
+  const { shippingAddress, deliveryMethod, couponCode, pickupLocationId, paymentMethod } = intent;
 
-  if (deliveryMethod !== "pickup") validateShippingAddress(shippingAddress);
-  if (!DELIVERY_METHODS.includes(deliveryMethod)) {
-    fail("Invalid delivery method.");
-  }
-  if (!PAYMENT_METHODS.includes(paymentMethod)) {
-    fail("Invalid payment method.");
-  }
-
-  const result = await runInTransaction(async (session) => {
-    const pricing = await calculateCheckoutPricing({
-      items: req.body.items,
-      deliveryMethod,
-      couponCode,
-      pickupLocationId,
-      session,
-    });
-    const isPayOnDelivery = ["pay_on_delivery", "pay_at_pickup"].includes(paymentMethod);
-
-    if (isPayOnDelivery && !pricing.payOnDelivery.enabled) {
-      fail("Payment on delivery is not available for this order.", 409);
-    }
-    if (paymentMethod === "pay_at_pickup" && deliveryMethod !== "pickup") {
-      fail("Pay at pickup requires store pickup.");
-    }
-    if (paymentMethod === "pay_on_delivery" && deliveryMethod !== "own") {
-      fail("Payment on delivery is available only with Nriju own-fleet delivery.");
-    }
-
-    const orderShippingAddress =
-      deliveryMethod === "pickup"
-        ? {
-            name: req.user.name,
-            phone: req.user.phone || shippingAddress?.phone || "Not provided",
-            line1: pricing.pickupLocation.addressLine,
-            line2: pricing.pickupLocation.landmark || "",
-            city: pricing.pickupLocation.city,
-            state: pricing.pickupLocation.state,
-          }
-        : shippingAddress;
-
-    const [order] = await Order.create(
-      [
-        {
-          user: req.user._id,
-          items: pricing.orderItems,
-          shippingAddress: orderShippingAddress,
+  const attempt = await openCheckoutAttempt(req.user._id, key, fingerprint);
+  let result;
+  try {
+    result = await runInTransaction(
+      async (session) => {
+        const lockedAttempt = await lockCheckoutAttempt(attempt, session);
+        // Replay before consulting stock, settings, price or coupon availability.
+        const existing = await findCheckoutOrder(req.user._id, key, session);
+        if (existing) {
+          assertMatchingCheckout(existing, fingerprint);
+          return { order: existing, created: false };
+        }
+        if (lockedAttempt.state === "completed")
+          fail("The previous order could not be recovered. Contact support.", 409);
+        const pricing = await calculateCheckoutPricing({
+          items: intent.items,
           deliveryMethod,
-          deliveryFee: pricing.deliveryFeeKobo,
-          subtotal: pricing.subtotalKobo,
-          discount: pricing.discountKobo,
-          vatRateBasisPoints: pricing.vatRateBasisPoints,
-          vatAmount: pricing.vatAmountKobo,
-          coupon: pricing.coupon?._id,
-          total: pricing.totalKobo,
-          paymentMethod,
-          paymentStatus: isPayOnDelivery ? "unpaid" : "pending",
-          paymentExpiresAt: isPayOnDelivery ? null : new Date(Date.now() + 30 * 60 * 1000),
-          status: isPayOnDelivery ? "confirmed" : "pending",
-          pickupLocation: pricing.pickupLocation
+          couponCode,
+          pickupLocationId,
+          session,
+        });
+        const isPayOnDelivery = ["pay_on_delivery", "pay_at_pickup"].includes(paymentMethod);
+
+        if (isPayOnDelivery && !pricing.payOnDelivery.enabled) {
+          fail("Payment on delivery is not available for this order.", 409);
+        }
+        if (paymentMethod === "pay_at_pickup" && deliveryMethod !== "pickup") {
+          fail("Pay at pickup requires store pickup.");
+        }
+        if (paymentMethod === "pay_on_delivery" && deliveryMethod !== "own") {
+          fail("Payment on delivery is available only with Nriju own-fleet delivery.");
+        }
+
+        const orderShippingAddress =
+          deliveryMethod === "pickup"
             ? {
-                location: pricing.pickupLocation._id,
-                name: pricing.pickupLocation.name,
-                code: pricing.pickupLocation.code,
-                addressLine: pricing.pickupLocation.addressLine,
+                name: req.user.name,
+                phone: req.user.phone || shippingAddress?.phone || "Not provided",
+                line1: pricing.pickupLocation.addressLine,
+                line2: pricing.pickupLocation.landmark || "",
                 city: pricing.pickupLocation.city,
                 state: pricing.pickupLocation.state,
-                openingHours: pricing.pickupLocation.openingHours,
               }
-            : undefined,
-        },
-      ],
-      { session },
+            : shippingAddress;
+
+        const [order] = await Order.create(
+          [
+            {
+              user: req.user._id,
+              checkoutKey: key,
+              checkoutFingerprint: fingerprint,
+              items: pricing.orderItems,
+              shippingAddress: orderShippingAddress,
+              deliveryMethod,
+              deliveryFee: pricing.deliveryFeeKobo,
+              subtotal: pricing.subtotalKobo,
+              discount: pricing.discountKobo,
+              vatRateBasisPoints: pricing.vatRateBasisPoints,
+              vatAmount: pricing.vatAmountKobo,
+              coupon: pricing.coupon?._id,
+              total: pricing.totalKobo,
+              paymentMethod,
+              paymentStatus: isPayOnDelivery ? "unpaid" : "pending",
+              paymentExpiresAt: isPayOnDelivery ? null : new Date(Date.now() + 30 * 60 * 1000),
+              status: isPayOnDelivery ? "confirmed" : "pending",
+              pickupLocation: pricing.pickupLocation
+                ? {
+                    location: pricing.pickupLocation._id,
+                    name: pricing.pickupLocation.name,
+                    code: pricing.pickupLocation.code,
+                    addressLine: pricing.pickupLocation.addressLine,
+                    city: pricing.pickupLocation.city,
+                    state: pricing.pickupLocation.state,
+                    openingHours: pricing.pickupLocation.openingHours,
+                  }
+                : undefined,
+            },
+          ],
+          { session },
+        );
+
+        // Deduct stock from oldest received batches and persist the exact allocation
+        // on each order item for cancellation restoration and historical COGS.
+        for (const orderItem of order.items) {
+          const deduction = await deductStockFIFO(orderItem.product, orderItem.quantity, session, {
+            type: "sale",
+            referenceType: "order",
+            referenceId: order._id,
+            referenceLabel: order.orderNumber,
+            reason: `Stock reserved for order ${order.orderNumber}`,
+            performedBy: req.user._id,
+          });
+
+          orderItem.stockAllocations = deduction.allocations.map((allocation) => ({
+            batch: allocation.batch,
+            quantity: allocation.quantity,
+            unitCost: allocation.unitCost,
+          }));
+          orderItem.costOfGoodsSold = calculateCostOfGoodsSold(deduction.allocations);
+        }
+
+        if (isPayOnDelivery && pricing.coupon) {
+          await Coupon.updateOne(
+            { _id: pricing.coupon._id },
+            { $inc: { usedCount: 1 } },
+            { session },
+          );
+          order.couponRedeemedAt = new Date();
+        }
+
+        await order.save({ session });
+
+        if (isPayOnDelivery) {
+          await createOrderReceivedNotification(order, { session });
+        }
+
+        await completeCheckoutAttempt(lockedAttempt, order._id, session);
+        return { order, created: true };
+      },
+      { readConcern: { level: "snapshot" }, writeConcern: { w: "majority" } },
     );
+  } catch (error) {
+    // A competing transaction or a lost commit acknowledgement may have saved the order.
+    // Read outside the aborted transaction; never reserve stock again for an existing key.
+    const existing = await findCheckoutOrder(req.user._id, key);
+    if (!existing) throw error;
+    assertMatchingCheckout(existing, fingerprint);
+    result = { order: existing, created: false };
+  }
 
-    // Deduct stock from oldest received batches and persist the exact allocation
-    // on each order item for cancellation restoration and historical COGS.
-    for (const orderItem of order.items) {
-      const deduction = await deductStockFIFO(orderItem.product, orderItem.quantity, session, {
-        type: "sale",
-        referenceType: "order",
-        referenceId: order._id,
-        referenceLabel: order.orderNumber,
-        reason: `Stock reserved for order ${order.orderNumber}`,
-        performedBy: req.user._id,
-      });
-
-      orderItem.stockAllocations = deduction.allocations.map((allocation) => ({
-        batch: allocation.batch,
-        quantity: allocation.quantity,
-        unitCost: allocation.unitCost,
-      }));
-      orderItem.costOfGoodsSold = calculateCostOfGoodsSold(deduction.allocations);
-    }
-
-    if (isPayOnDelivery && pricing.coupon) {
-      await Coupon.updateOne({ _id: pricing.coupon._id }, { $inc: { usedCount: 1 } }, { session });
-      order.couponRedeemedAt = new Date();
-    }
-
-    await order.save({ session });
-
-    if (isPayOnDelivery) {
-      await createOrderReceivedNotification(order, { session });
-    }
-
-    return order;
-  });
+  const { order, created } = result;
+  if (!created) {
+    skipActivityLog(req);
+    return res.status(200).json({
+      success: true,
+      message: "Existing order recovered.",
+      data: orderPublicView(order),
+    });
+  }
 
   recordActivity(req, {
     action: "order.created",
     entity: "order",
-    entityId: result._id,
-    entityName: `Order #${result.orderNumber}`,
+    entityId: order._id,
+    entityName: `Order #${order.orderNumber}`,
     actionType: "create",
     changes: [
-      { field: "Order total", from: "Not placed", to: result.total },
-      { field: "Order status", from: "Not placed", to: result.status },
-      { field: "Payment method", from: "Not selected", to: result.paymentMethod },
-      { field: "Payment status", from: "Not placed", to: result.paymentStatus },
-      { field: "Delivery method", from: "Not selected", to: result.deliveryMethod },
+      { field: "Order total", from: "Not placed", to: order.total },
+      { field: "Order status", from: "Not placed", to: order.status },
+      { field: "Payment method", from: "Not selected", to: order.paymentMethod },
+      { field: "Payment status", from: "Not placed", to: order.paymentStatus },
+      { field: "Delivery method", from: "Not selected", to: order.deliveryMethod },
     ],
-    description: `placed order #${result.orderNumber} for ₦${(result.total / 100).toLocaleString("en-NG")}`,
+    description: `placed order #${order.orderNumber} for ₦${(order.total / 100).toLocaleString("en-NG")}`,
   });
 
   res.status(201).json({
     success: true,
     message: "Order created.",
-    data: orderPublicView(result),
+    data: orderPublicView(order),
   });
 });
 
@@ -685,4 +745,12 @@ const getAllOrders = asyncHandler(async (req, res) => {
   });
 });
 
-export { createOrder, getMyOrders, getOrderById, updateOrderStatus, getAllOrders };
+export {
+  createOrder,
+  getCheckoutAttempt,
+  closeCheckout,
+  getMyOrders,
+  getOrderById,
+  updateOrderStatus,
+  getAllOrders,
+};

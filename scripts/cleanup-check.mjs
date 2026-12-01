@@ -69,6 +69,7 @@ if (args.length === 1 && args[0] === "--unit") {
     "PAYMENT_TEST_MONGO_URI",
     "FULFILMENT_TEST_MONGO_URI",
     "ADMIN_SECURITY_TEST_MONGO_URI",
+    "CHECKOUT_TEST_MONGO_URI",
   ]) {
     delete env[key];
   }

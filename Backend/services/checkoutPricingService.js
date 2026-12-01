@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { normalizeCheckoutItems } from "../utils/checkoutIdentity.js";
 import Coupon from "../models/Coupon.js";
 import PickupLocation from "../models/PickupLocation.js";
 import Product from "../models/Product.js";
@@ -35,24 +36,6 @@ const fail = (message, statusCode = 400, details = undefined) => {
   error.statusCode = statusCode;
   if (details) error.details = details;
   throw error;
-};
-
-export const normalizeCheckoutItems = (items) => {
-  if (!Array.isArray(items) || items.length === 0) fail("Cart is empty.");
-
-  const merged = new Map();
-  for (const item of items) {
-    const productId = String(item?.productId || item?.product || "");
-    if (!mongoose.isValidObjectId(productId)) fail("An order item has an invalid product.");
-
-    const quantity = Number(item?.quantity);
-    if (!Number.isSafeInteger(quantity) || quantity < 1) {
-      fail("Order item quantities must be positive whole numbers.");
-    }
-    merged.set(productId, (merged.get(productId) || 0) + quantity);
-  }
-
-  return [...merged.entries()].map(([productId, quantity]) => ({ productId, quantity }));
 };
 
 const withSession = (query, session) => (session ? query.session(session) : query);
@@ -122,10 +105,11 @@ export const calculateCheckoutPricing = async ({
 }) => {
   const normalizedItems = normalizeCheckoutItems(items);
   const productIds = normalizedItems.map((item) => item.productId);
-  const [products, settings] = await Promise.all([
-    withSession(Product.find({ _id: { $in: productIds } }), session),
-    getSettings(session),
-  ]);
+  // A MongoDB transaction must not execute operations in parallel on the same session.
+  const productsQuery = withSession(Product.find({ _id: { $in: productIds } }), session);
+  const [products, settings] = session
+    ? [await productsQuery, await getSettings(session)]
+    : await Promise.all([productsQuery, getSettings(session)]);
   const productMap = new Map(products.map((product) => [String(product._id), product]));
 
   let subtotalKobo = 0;

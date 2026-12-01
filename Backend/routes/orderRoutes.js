@@ -2,6 +2,8 @@ import { getPaymentReceipt } from "../controllers/paymentReceiptController.js";
 import { Router } from "express";
 import {
   createOrder,
+  getCheckoutAttempt,
+  closeCheckout,
   getMyOrders,
   getOrderById,
   updateOrderStatus,
@@ -21,8 +23,10 @@ const router = Router();
 router.post("/", auth, createOrder);
 router.get("/", auth, getMyOrders);
 
-// Static admin route before /:id.
+// Static routes before /:id.
 router.get("/all", auth, admin, getAllOrders);
+router.get("/checkout-attempt", auth, getCheckoutAttempt);
+router.post("/checkout-attempt/close", auth, closeCheckout);
 
 // Owners can view their orders; administrators can view any order.
 router.get("/:id/receipt", auth, getPaymentReceipt);
