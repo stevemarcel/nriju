@@ -5,31 +5,12 @@ import { setUser } from "../../slices/authSlice";
 import api from "../../services/api";
 import { toast } from "sonner";
 import CropAvatar from "../../components/ui/CropAvatar";
-import { ConfirmModal } from "../../components/ui/ConfirmModal";
 import formatTimeAgo from "../../utils/formatTimeAgo";
-import { Breadcrumb } from "../../components/ui/Navigation";
-import {
-  AlertCircle,
-  Building2,
-  CheckCircle,
-  Home,
-  Lock,
-  Mail,
-  MapPin,
-  Pencil,
-  Phone,
-  Plus,
-  Save,
-  Star,
-  Trash2,
-  User,
-} from "lucide-react";
-
-const LABELS = {
-  home: { label: "Home", Icon: Home },
-  work: { label: "Work", Icon: Building2 },
-  other: { label: "Other", Icon: MapPin },
-};
+import AccountShell, {
+  AccountPageHeader,
+  AccountSection,
+} from "../../components/account/AccountShell";
+import { AlertCircle, CheckCircle, Lock, Mail, MapPin, Phone, Save, User } from "lucide-react";
 
 const AccountProfilePage = () => {
   const dispatch = useAppDispatch();
@@ -46,28 +27,29 @@ const AccountProfilePage = () => {
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [avatarDeleting, setAvatarDeleting] = useState(false);
   const [avatarError, setAvatarError] = useState("");
-  const [addressToDelete, setAddressToDelete] = useState(null);
-  const [deletingAddress, setDeletingAddress] = useState(false);
 
-  const handleChange = (event) =>
-    setForm((current) => ({
-      ...current,
-      [event.target.name]: event.target.value,
-    }));
+  const handleChange = (event) => {
+    setSaved(false);
+    setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
+  };
+  const dirty = form.name !== (user?.name || "") || form.phone !== (user?.phone || "");
 
   const handleSave = async (event) => {
     event.preventDefault();
     setError("");
     setSaving(true);
     try {
-      const response = await api.put("/auth/me", form);
+      const response = await api.put("/auth/me", { name: form.name, phone: form.phone });
       dispatch(setUser(response.data.data));
+      setForm({
+        name: response.data.data.name || "",
+        email: response.data.data.email || "",
+        phone: response.data.data.phone || "",
+      });
       setSaved(true);
       setTimeout(() => setSaved(false), 3000);
     } catch (requestError) {
-      setError(
-        requestError.response?.data?.message || "Failed to save changes.",
-      );
+      setError(requestError.response?.data?.message || "Failed to save changes.");
     } finally {
       setSaving(false);
     }
@@ -89,9 +71,7 @@ const AccountProfilePage = () => {
       toast.success("Profile photo updated successfully.");
       return true;
     } catch (requestError) {
-      const message =
-        requestError.response?.data?.message ||
-        "Failed to upload profile photo.";
+      const message = requestError.response?.data?.message || "Failed to upload profile photo.";
       setAvatarError(message);
       toast.error(message);
       return false;
@@ -109,9 +89,7 @@ const AccountProfilePage = () => {
       toast.success("Profile photo deleted.");
       return true;
     } catch (requestError) {
-      const message =
-        requestError.response?.data?.message ||
-        "Failed to delete profile photo.";
+      const message = requestError.response?.data?.message || "Failed to delete profile photo.";
       setAvatarError(message);
       toast.error(message);
       return false;
@@ -120,94 +98,22 @@ const AccountProfilePage = () => {
     }
   };
 
-  const handleDeleteAddress = async () => {
-    if (!addressToDelete) return;
-    setDeletingAddress(true);
-    try {
-      const response = await api.delete(
-        `/auth/me/addresses/${addressToDelete._id}`,
-      );
-      dispatch(setUser(response.data.data));
-      toast.success("Address removed.");
-    } catch (requestError) {
-      toast.error(
-        requestError.response?.data?.message || "Failed to remove address.",
-      );
-    } finally {
-      setDeletingAddress(false);
-      setAddressToDelete(null);
-    }
-  };
-
   return (
-    <div className="min-h-screen bg-background-soft">
-      <div className="border-b border-border-soft bg-surface">
-        <div className="container mx-auto px-4 py-4">
-          <Breadcrumb
-            crumbs={[
-              { label: "Account", to: "/account" },
-              { label: "Profile" },
-            ]}
-          />
-        </div>
-      </div>
-      <main className="container mx-auto max-w-3xl px-4 py-8">
-        <div className="mb-8">
-          <h1 className="font-heading text-2xl font-bold text-text sm:text-3xl">
-            Profile & Settings
-          </h1>
-          <p className="mt-1 text-sm text-text-muted">
-            Update your personal details and account settings.
+    <AccountShell>
+      <AccountPageHeader
+        icon={User}
+        title="Personal details"
+        description="Update your profile photo, name and contact information."
+      />
+      <div className="grid items-stretch gap-5 lg:grid-cols-2">
+        <section className="account-card">
+          <h2 className="mb-1 font-heading text-lg font-bold text-text">Contact information</h2>
+          <p className="mb-5 text-sm text-text-secondary">
+            Keep your information current so we can reach you about your orders.
           </p>
-        </div>
-        <section className="mb-6 rounded-xl border border-border-soft bg-surface p-6">
-          <div className="flex items-center gap-5">
-            {user?.avatar ? (
-              <img
-                src={user.avatar}
-                alt={user.name}
-                className="h-16 w-16 shrink-0 rounded-full object-cover ring-2 ring-primary/20"
-              />
-            ) : (
-              <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-primary/10">
-                <span className="font-heading text-2xl font-bold text-primary">
-                  {user?.name?.charAt(0)?.toUpperCase() || "U"}
-                </span>
-              </div>
-            )}
-            <div>
-              <h2 className="font-heading text-lg font-bold text-text">
-                {user?.name}
-              </h2>
-              <p className="text-sm text-text-muted">{user?.email}</p>
-            </div>
-          </div>
-        </section>
-        <section className="mb-6 rounded-xl border border-border-soft bg-surface p-6">
-          <h2 className="mb-5 flex items-center gap-2 font-heading font-semibold text-text">
-            <User className="h-5 w-5 text-primary" aria-hidden="true" />
-            Profile photo
-          </h2>
-          <CropAvatar
-            initialSrc={user?.avatar || ""}
-            name={user?.name || ""}
-            onLoadSource={handleAvatarSourceLoad}
-            onCropped={handleAvatarUpload}
-            onDeleted={handleAvatarDelete}
-            isSaving={avatarUploading}
-            isDeleting={avatarDeleting}
-            error={avatarError}
-            onClearError={() => setAvatarError("")}
-          />
-        </section>
-        <section className="rounded-xl border border-border-soft bg-surface p-6">
           <form onSubmit={handleSave} className="space-y-5">
             {error && (
-              <Notice
-                icon={AlertCircle}
-                className="bg-red-50 text-red-600"
-                message={error}
-              />
+              <Notice icon={AlertCircle} className="bg-red-50 text-red-600" message={error} />
             )}
             {saved && (
               <Notice
@@ -229,12 +135,19 @@ const AccountProfilePage = () => {
               label="Email Address"
               name="email"
               type="email"
-              value={form.email}
-              onChange={handleChange}
+              value={user?.email || ""}
+              readOnly
               icon={Mail}
               autoComplete="email"
               required
             />
+            <p className="-mt-2 text-xs leading-5 text-text-secondary">
+              Your email is used for account recovery.{" "}
+              <Link to="/account/email-change" className="font-semibold text-primary underline">
+                Change email address
+              </Link>{" "}
+              securely.
+            </p>
             <ProfileField
               label="Phone Number"
               name="phone"
@@ -244,98 +157,97 @@ const AccountProfilePage = () => {
               icon={Phone}
               autoComplete="tel"
             />
-            <div className="border-t border-border-soft pt-4">
-              <h2 className="mb-3 flex items-center gap-2 font-heading text-sm font-semibold text-text">
-                <Lock className="h-4 w-4 text-primary" aria-hidden="true" />
-                Change password
-              </h2>
-              <Link
-                to="/account/change-password"
-                className="text-sm font-medium text-primary hover:underline"
-              >
-                Update your password
-              </Link>
-            </div>
-            <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:items-center">
+            <div className="flex flex-col gap-3 pt-2 sm:flex-row sm:flex-wrap sm:items-center">
               <button
                 type="submit"
-                disabled={saving}
+                disabled={saving || !dirty}
                 aria-busy={saving}
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-white transition-colors hover:bg-primary/95 disabled:cursor-not-allowed disabled:opacity-50"
+                className="btn-primary w-full sm:w-auto shrink-0"
               >
                 <Save className="h-4 w-4" aria-hidden="true" />
                 {saving ? "Saving..." : "Save Changes"}
               </button>
-              <span className="text-xs text-text-muted">
+              {dirty && (
+                <button
+                  type="button"
+                  disabled={saving}
+                  onClick={() => {
+                    setForm({
+                      name: user?.name || "",
+                      email: user?.email || "",
+                      phone: user?.phone || "",
+                    });
+                    setError("");
+                  }}
+                  className="btn-outline"
+                >
+                  Discard changes
+                </button>
+              )}
+              <span className="text-xs text-text-secondary">
                 {saving
                   ? "Saving..."
-                  : `Last saved: ${formatTimeAgo(user?.updatedAt)}`}
+                  : dirty
+                    ? "Unsaved changes"
+                    : `Last updated: ${formatTimeAgo(user?.updatedAt)}`}
               </span>
             </div>
           </form>
         </section>
-        <section className="mt-6">
-          <div className="mb-4 flex items-center justify-between gap-4">
-            <div>
-              <h2 className="flex items-center gap-2 font-heading text-lg font-bold text-text">
-                <MapPin className="h-5 w-5 text-primary" aria-hidden="true" />
-                Shipping Addresses
-              </h2>
-              <p className="mt-1 text-sm text-text-muted">
-                Manage your saved delivery details.
-              </p>
-            </div>
-            <Link
-              to="/account/addresses"
-              state={{ addAddress: true }}
-              className="inline-flex min-h-10 shrink-0 items-center gap-2 rounded-lg bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary/95"
-            >
-              <Plus className="h-4 w-4" aria-hidden="true" />
-              Add Address
-            </Link>
-          </div>
-          {addresses.length === 0 ? (
-            <div className="rounded-xl border border-dashed border-border-soft bg-surface p-8 text-center">
-              <MapPin
-                className="mx-auto mb-3 h-6 w-6 text-text-muted"
-                aria-hidden="true"
-              />
-              <p className="text-sm font-medium text-text">No addresses yet</p>
-              <p className="mt-1 text-xs text-text-muted">
-                Add your first address to speed up checkout.
-              </p>
-            </div>
-          ) : (
-            <div className="grid gap-4 sm:grid-cols-2">
-              {addresses.map((address) => (
-                <AddressCard
-                  key={address._id}
-                  address={address}
-                  onDelete={setAddressToDelete}
-                />
-              ))}
-            </div>
-          )}
+        <section className="account-card">
+          <h2 className="mb-5 flex items-center gap-2 font-heading font-semibold text-text">
+            <User className="h-5 w-5 text-primary" aria-hidden="true" />
+            Profile photo
+          </h2>
+          <CropAvatar
+            initialSrc={user?.avatar || ""}
+            name={user?.name || ""}
+            onLoadSource={handleAvatarSourceLoad}
+            onCropped={handleAvatarUpload}
+            onDeleted={handleAvatarDelete}
+            isSaving={avatarUploading}
+            isDeleting={avatarDeleting}
+            error={avatarError}
+            onClearError={() => setAvatarError("")}
+          />
         </section>
-      </main>
-      <ConfirmModal
-        open={Boolean(addressToDelete)}
-        title="Remove address?"
-        description="This saved address will be permanently removed from your account."
-        confirmLabel={deletingAddress ? "Removing..." : "Remove address"}
-        variant="destructive"
-        onConfirm={handleDeleteAddress}
-        onCancel={() => !deletingAddress && setAddressToDelete(null)}
-      />
-    </div>
+      </div>
+      <div className="mt-5 grid gap-5 lg:grid-cols-2">
+        <AccountSection
+          className="flex h-full flex-col"
+          icon={MapPin}
+          title="Saved addresses"
+          description={`${addresses.length} saved ${addresses.length === 1 ? "address" : "addresses"}`}
+        >
+          <p className="text-sm leading-6 text-text-secondary">
+            Manage delivery addresses in one dedicated place.
+          </p>
+          <div className="h-4" />
+          <Link to="/account/addresses" className="btn-outline mt-auto w-full">
+            Manage addresses
+          </Link>
+        </AccountSection>
+        <AccountSection
+          className="flex h-full flex-col"
+          icon={Lock}
+          title="Password & security"
+          description="Protect access to your account."
+        >
+          <p className="text-sm leading-6 text-text-secondary">
+            Update your password whenever you need to.
+          </p>
+          <div className="h-4" />
+          <Link to="/account/change-password" className="btn-outline mt-auto w-full">
+            Change password
+          </Link>
+        </AccountSection>
+      </div>
+    </AccountShell>
   );
 };
 
 const Notice = ({ icon: Icon, className, message }) => (
-  <div
-    className={`flex items-center gap-2 rounded-lg p-3 text-sm ${className}`}
-    role="status"
-  >
+  <div className={`flex items-center gap-2 rounded-lg p-3 text-sm ${className}`} role="status">
     <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
     {message}
   </div>
@@ -349,17 +261,20 @@ const ProfileField = ({
   type = "text",
   autoComplete,
   required = false,
+  readOnly = false,
 }) => (
   <div>
-    <label
-      htmlFor={`profile-${name}`}
-      className="mb-2 block text-sm font-medium text-text"
-    >
+    <label htmlFor={`profile-${name}`} className="mb-2 block text-sm font-medium text-text">
       {label}
+      {required && (
+        <span className="ml-1 text-destructive" aria-hidden="true">
+          *
+        </span>
+      )}
     </label>
     <div className="relative">
       <Icon
-        className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted"
+        className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary"
         aria-hidden="true"
       />
       <input
@@ -369,62 +284,11 @@ const ProfileField = ({
         value={value}
         onChange={onChange}
         required={required}
+        readOnly={readOnly}
         autoComplete={autoComplete}
-        className="min-h-10 w-full rounded-lg border border-border-soft bg-background py-2.5 pl-10 pr-4 text-sm text-text focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
+        className={`account-field pl-10 pr-4 ${readOnly ? "cursor-default opacity-80" : ""}`}
       />
     </div>
   </div>
 );
-const AddressCard = ({ address, onDelete }) => {
-  const { Icon, label } = LABELS[address.label] || LABELS.other;
-  return (
-    <article
-      className={`rounded-xl border bg-surface p-4 transition-shadow hover:shadow-sm ${address.isDefault ? "border-primary/30 ring-1 ring-primary/20" : "border-border-soft"}`}
-    >
-      <div className="mb-3 flex items-start justify-between gap-3">
-        <div className="flex items-center gap-2">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-background px-2 py-0.5 text-xs font-medium text-text-muted">
-            <Icon className="h-3 w-3" aria-hidden="true" />
-            {label}
-          </span>
-          {address.isDefault && (
-            <span className="inline-flex items-center gap-1 text-xs font-medium text-primary">
-              <Star className="h-3 w-3 fill-current" aria-hidden="true" />
-              Default
-            </span>
-          )}
-        </div>
-        <div className="flex items-center gap-1">
-          <Link
-            to="/account/addresses"
-            state={{ editAddressId: address._id }}
-            className="rounded-lg p-2 text-text-muted transition-colors hover:bg-background hover:text-primary"
-            aria-label={`Edit ${label} address`}
-          >
-            <Pencil className="h-4 w-4" aria-hidden="true" />
-          </Link>
-          <button
-            type="button"
-            onClick={() => onDelete(address)}
-            className="rounded-lg p-2 text-text-muted transition-colors hover:bg-red-50 hover:text-red-600"
-            aria-label={`Delete ${label} address`}
-          >
-            <Trash2 className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-      </div>
-      <address className="not-italic">
-        <p className="text-sm font-medium text-text">{address.name}</p>
-        <p className="mt-1 text-xs text-text-muted">{address.phone}</p>
-        <p className="mt-2 text-xs text-text-muted">
-          {address.line1}
-          {address.line2 && `, ${address.line2}`}
-          <br />
-          {address.city}, {address.state}
-        </p>
-      </address>
-    </article>
-  );
-};
-
 export default AccountProfilePage;

@@ -1,7 +1,6 @@
 import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useEffect, useRef, useState } from "react";
 import { useAppSelector, useAppDispatch } from "../../store/store";
-import { useQuery } from "@tanstack/react-query";
 import { toggleCartDrawer } from "../../slices/uiSlice";
 import { clearAuth } from "../../slices/authSlice";
 import api from "../../services/api";
@@ -17,13 +16,10 @@ import {
   HelpCircle,
   BookOpen,
   MessageCircle,
-  FolderOpen,
   Truck,
-  Store,
   RotateCcw,
   FileText,
 } from "lucide-react";
-import { getCategoryIcon } from "../../utils/categoryIcons";
 import NotificationBell from "../notifications/NotificationBell";
 
 const Header = () => {
@@ -59,8 +55,18 @@ const Header = () => {
         setHelpOpen(false);
       }
     };
+    const handleEscape = (event) => {
+      if (event.key === "Escape") {
+        setAccountOpen(false);
+        setHelpOpen(false);
+      }
+    };
     document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+      document.removeEventListener("keydown", handleEscape);
+    };
   }, []);
 
   // * Cart items from Redux store
@@ -78,13 +84,6 @@ const Header = () => {
   // * True when user has admin or superAdmin role
   const isAdmin = user?.role === "admin" || user?.role === "superAdmin";
   const isCourier = user?.role === "courier";
-
-  // * Categories data from API
-  const { data: categories } = useQuery({
-    queryKey: ["categories"],
-    queryFn: async () => (await api.get("/categories")).data.data,
-    staleTime: 5 * 60 * 1000,
-  });
 
   // ? Handles search form submission by navigating to shop with search params
   const handleSearchSubmit = (e) => {
@@ -116,9 +115,12 @@ const Header = () => {
   };
 
   return (
-    <header ref={headerRef} className="sticky top-0 z-50 bg-surface border-b border-border">
+    <header
+      ref={headerRef}
+      className="sticky top-0 z-50 border-b border-primary/15 bg-background shadow-sm"
+    >
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 items-center justify-between gap-3 lg:grid lg:h-17 lg:grid-cols-[10rem_minmax(18rem,39rem)_auto]">
+        <div className="flex min-h-16 items-center justify-between gap-3 py-2 lg:grid lg:min-h-20 lg:grid-cols-[10rem_minmax(12rem,1fr)_auto]">
           {/* Logo */}
           <div className="flex items-center">
             <Link to="/" className="flex items-center">
@@ -132,7 +134,7 @@ const Header = () => {
 
           {/* Search */}
           <form onSubmit={handleSearchSubmit} className="hidden min-w-0 items-center lg:flex">
-            <div className="flex h-10 w-full rounded-full overflow-hidden border border-border bg-background p-0.5 mr-3">
+            <div className="flex h-11 w-full rounded-full overflow-hidden border border-border bg-background-soft p-0.5 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
               <div className="flex items-center px-3 text-text-muted">
                 <SearchIcon className="w-4 h-4" />
               </div>
@@ -141,7 +143,7 @@ const Header = () => {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search products ..."
-                className="flex-1 py-2.5 text-sm bg-transparent text-text outline-none placeholder:text-text-muted"
+                className="min-w-0 flex-1 py-2.5 text-sm bg-transparent text-text outline-none placeholder:text-text-muted"
               />
               <button
                 type="submit"
@@ -155,15 +157,32 @@ const Header = () => {
           {/* Actions */}
           <div className="flex shrink-0 justify-end">
             <div className="flex shrink-0 items-center gap-1.5">
-              {/* Account dropdown — click to open */}
+              {/* Account dropdown — hover on desktop, click on touch/keyboard */}
               {loading ? (
-                <div className="w-8 h-8 rounded-full  animate-pulse" />
+                <div className="nr-skeleton h-9 w-9 rounded-full" />
               ) : user ? (
-                <div className="group relative">
+                <div
+                  className="group relative"
+                  onPointerEnter={(event) => {
+                    if (event.pointerType === "mouse") {
+                      setAccountOpen(true);
+                      setHelpOpen(false);
+                    }
+                  }}
+                  onPointerLeave={(event) => {
+                    if (event.pointerType === "mouse") setAccountOpen(false);
+                  }}
+                >
                   <button
                     type="button"
-                    onClick={() => setAccountOpen(!accountOpen)}
-                    className="flex items-center gap-1 p-2 rounded-full md:bg-accent-soft/50 hover:bg-background transition-colors"
+                    aria-expanded={accountOpen}
+                    onClick={(event) => {
+                      setAccountOpen(
+                        event.nativeEvent.pointerType === "mouse" ? true : !accountOpen,
+                      );
+                      setHelpOpen(false);
+                    }}
+                    className="header-action header-account flex min-h-10 gap-1 rounded-full border border-primary/15 px-2 py-1"
                   >
                     {user?.avatar ? (
                       <img
@@ -176,21 +195,19 @@ const Header = () => {
                         {user?.name?.charAt(0).toUpperCase() || "U"}
                       </div>
                     )}
-                    <span className="hidden md:block text-sm text-text font-medium mx-2 ">
+                    <span className="hidden md:block text-sm font-medium mx-2">
                       {user.name?.split(" ")[0]}
                     </span>
                   </button>
 
                   <div
-                    className={`absolute right-0 top-full w-48 bg-surface rounded-lg shadow-soft border border-border py-1 z-50 transition-opacity duration-150 ${
-                      accountOpen
-                        ? "opacity-100 visible"
-                        : "opacity-0 invisible group-hover:opacity-100 group-hover:visible"
+                    className={`absolute right-0 top-full w-56 bg-background rounded-card shadow-soft border border-border-soft p-2 z-50 transition-opacity duration-150 ${
+                      accountOpen ? "opacity-100 visible" : "opacity-0 invisible"
                     }`}
                   >
                     <Link
                       to="/account"
-                      className="px-4 py-2 text-sm text-text hover:bg-background flex items-center gap-2"
+                      className="nr-focus rounded-button px-3 py-2.5 text-sm text-text hover:bg-accent-soft hover:text-primary flex items-center gap-2"
                       onClick={() => setAccountOpen(false)}
                     >
                       <User className="w-4 h-4 text-text-muted" />
@@ -198,7 +215,7 @@ const Header = () => {
                     </Link>
                     <Link
                       to="/account/orders"
-                      className="px-4 py-2 text-sm text-text hover:bg-background flex items-center gap-2"
+                      className="nr-focus rounded-button px-3 py-2.5 text-sm text-text hover:bg-accent-soft hover:text-primary flex items-center gap-2"
                       onClick={() => setAccountOpen(false)}
                     >
                       <Package className="w-4 h-4 text-text-muted" />
@@ -207,7 +224,7 @@ const Header = () => {
                     {isAdmin && (
                       <Link
                         to="/admin"
-                        className="px-4 py-2 text-sm text-text hover:bg-background flex items-center gap-2"
+                        className="nr-focus rounded-button px-3 py-2.5 text-sm text-text hover:bg-accent-soft hover:text-primary flex items-center gap-2"
                         onClick={() => setAccountOpen(false)}
                       >
                         <Shield className="w-4 h-4 text-text-muted" />
@@ -217,17 +234,16 @@ const Header = () => {
                     {user?.role === "pickupStaff" && (
                       <Link
                         to="/pickup"
-                        className="px-4 py-2 text-sm text-text hover:bg-background flex items-center gap-2"
+                        className="nr-focus rounded-button px-3 py-2.5 text-sm text-text hover:bg-accent-soft hover:text-primary flex items-center gap-2"
                         onClick={() => setAccountOpen(false)}
                       >
-                        <Store className="w-4 h-4 text-text-muted" />
                         Pickup portal
                       </Link>
                     )}
                     {isCourier && (
                       <Link
                         to="/courier"
-                        className="px-4 py-2 text-sm text-text hover:bg-background flex items-center gap-2"
+                        className="nr-focus rounded-button px-3 py-2.5 text-sm text-text hover:bg-accent-soft hover:text-primary flex items-center gap-2"
                         onClick={() => setAccountOpen(false)}
                       >
                         <Truck className="w-4 h-4 text-text-muted" />
@@ -239,7 +255,7 @@ const Header = () => {
                         handleLogout();
                         setAccountOpen(false);
                       }}
-                      className="w-full text-left px-4 py-2 text-sm text-primary hover:bg-background flex items-center gap-2"
+                      className="nr-focus w-full rounded-button px-3 py-2.5 text-left text-sm text-destructive hover:bg-error-soft flex items-center gap-2"
                     >
                       <LogOut className="w-4 h-4" />
                       Logout
@@ -250,7 +266,7 @@ const Header = () => {
                 <Link
                   to="/login"
                   state={{ from: location }}
-                  className="px-3 py-1.5 text-sm font-medium text-text rounded-full hover:bg-background transition-colors"
+                  className="header-action inline-flex rounded-full px-3 py-1.5"
                 >
                   Login
                 </Link>
@@ -258,34 +274,47 @@ const Header = () => {
 
               {user && <NotificationBell />}
 
-              {/* Help dropdown — click to open */}
-              <div className="group relative">
+              {/* Help dropdown — hover on desktop, click on touch/keyboard */}
+              <div
+                className="group relative"
+                onPointerEnter={(event) => {
+                  if (event.pointerType === "mouse") {
+                    setHelpOpen(true);
+                    setAccountOpen(false);
+                  }
+                }}
+                onPointerLeave={(event) => {
+                  if (event.pointerType === "mouse") setHelpOpen(false);
+                }}
+              >
                 <button
                   type="button"
-                  onClick={() => setHelpOpen(!helpOpen)}
-                  className="flex items-center gap-1 px-2 py-1.5 rounded-full hover:bg-background text-sm font-medium text-text"
+                  aria-expanded={helpOpen}
+                  onClick={(event) => {
+                    setHelpOpen(event.nativeEvent.pointerType === "mouse" ? true : !helpOpen);
+                    setAccountOpen(false);
+                  }}
+                  className="header-action flex"
                 >
                   <HelpCircle className="w-4 h-4" />
                   <div className="hidden sm:block">Help</div>
                 </button>
                 <div
-                  className={`absolute right-0 top-full w-52 bg-surface rounded-lg shadow-soft border border-border py-1 z-50 transition-opacity duration-150 ${
-                    helpOpen
-                      ? "opacity-100 visible"
-                      : "opacity-0 invisible group-hover:opacity-100 group-hover:visible"
+                  className={`absolute right-0 top-full w-56 bg-background rounded-card shadow-soft border border-border-soft p-2 z-50 transition-opacity duration-150 ${
+                    helpOpen ? "opacity-100 visible" : "opacity-0 invisible"
                   }`}
                 >
                   <Link
-                    to="/about"
-                    className="px-4 py-2 text-sm text-text hover:bg-background flex items-center gap-2"
+                    to="/help"
+                    className="nr-focus rounded-button px-3 py-2.5 text-sm text-text hover:bg-accent-soft hover:text-primary flex items-center gap-2"
                     onClick={() => setHelpOpen(false)}
                   >
                     <BookOpen className="w-4 h-4 text-text-muted" />
-                    About Us
+                    Help centre
                   </Link>
                   <Link
                     to="/delivery"
-                    className="px-4 py-2 text-sm text-text hover:bg-background flex items-center gap-2"
+                    className="nr-focus rounded-button px-3 py-2.5 text-sm text-text hover:bg-accent-soft hover:text-primary flex items-center gap-2"
                     onClick={() => setHelpOpen(false)}
                   >
                     <Truck className="w-4 h-4 text-text-muted" />
@@ -293,7 +322,7 @@ const Header = () => {
                   </Link>
                   <Link
                     to="/returns"
-                    className="px-4 py-2 text-sm text-text hover:bg-background flex items-center gap-2"
+                    className="nr-focus rounded-button px-3 py-2.5 text-sm text-text hover:bg-accent-soft hover:text-primary flex items-center gap-2"
                     onClick={() => setHelpOpen(false)}
                   >
                     <RotateCcw className="w-4 h-4 text-text-muted" />
@@ -301,7 +330,7 @@ const Header = () => {
                   </Link>
                   <Link
                     to="/faq"
-                    className="px-4 py-2 text-sm text-text hover:bg-background flex items-center gap-2"
+                    className="nr-focus rounded-button px-3 py-2.5 text-sm text-text hover:bg-accent-soft hover:text-primary flex items-center gap-2"
                     onClick={() => setHelpOpen(false)}
                   >
                     <HelpCircle className="w-4 h-4 text-text-muted" />
@@ -309,7 +338,7 @@ const Header = () => {
                   </Link>
                   <Link
                     to="/contact"
-                    className="px-4 py-2 text-sm text-text hover:bg-background flex items-center gap-2"
+                    className="nr-focus rounded-button px-3 py-2.5 text-sm text-text hover:bg-accent-soft hover:text-primary flex items-center gap-2"
                     onClick={() => setHelpOpen(false)}
                   >
                     <MessageCircle className="w-4 h-4 text-text-muted" />
@@ -317,7 +346,7 @@ const Header = () => {
                   </Link>
                   <Link
                     to="/privacy"
-                    className="px-4 py-2 text-sm text-text hover:bg-background flex items-center gap-2"
+                    className="nr-focus rounded-button px-3 py-2.5 text-sm text-text hover:bg-accent-soft hover:text-primary flex items-center gap-2"
                     onClick={() => setHelpOpen(false)}
                   >
                     <Shield className="w-4 h-4 text-text-muted" />
@@ -325,69 +354,44 @@ const Header = () => {
                   </Link>
                   <Link
                     to="/terms"
-                    className="px-4 py-2 text-sm text-text hover:bg-background flex items-center gap-2"
+                    className="nr-focus rounded-button px-3 py-2.5 text-sm text-text hover:bg-accent-soft hover:text-primary flex items-center gap-2"
                     onClick={() => setHelpOpen(false)}
                   >
                     <FileText className="w-4 h-4 text-text-muted" />
                     Terms & Conditions
                   </Link>
-                  <div className="px-4 py-1.5 text-xs font-medium uppercase tracking-wide text-text-muted flex items-center gap-2">
-                    <FolderOpen className="w-4 h-4" />
-                    Categories
-                  </div>
-                  {categories?.map((cat) => {
-                    const { Icon, color } = getCategoryIcon(cat.name);
-                    return (
-                      <Link
-                        key={cat._id}
-                        to={`/shop?category=${cat.slug}`}
-                        className="px-4 py-2 text-sm text-text hover:bg-background flex items-center gap-2"
-                        onClick={() => setHelpOpen(false)}
-                      >
-                        <Icon className={`w-4 h-4 ${color}`} />
-                        {cat.name}
-                      </Link>
-                    );
-                  })}
                 </div>
               </div>
 
               {/* Shop - large screens only; mobile covers it via the tab bar */}
-              <Link
-                to="/shop"
-                className="hidden md:flex items-center gap-1.5 px-2 py-1.5 rounded-full hover:bg-background transition-colors text-sm font-medium text-text"
-              >
-                <ShoppingBag className="w-4 h-4 text-text" />
+              <Link to="/shop" className="header-action hidden md:flex">
+                <ShoppingBag className="w-4 h-4" />
                 Shop
               </Link>
 
               {/* Cart */}
               <button
                 onClick={() => dispatch(toggleCartDrawer())}
-                className="hidden md:flex items-center gap-1.5 px-2 py-1.5 rounded-full hover:bg-background transition-colors"
+                className="header-action hidden md:flex"
                 aria-label="Open cart"
               >
-                <span className="relative">
-                  <ShoppingCart className="w-4 h-4 text-text" />
-                  {cartCount > 0 && (
-                    <span className="absolute -top-1 -right-1 w-3 h-3 bg-primary text-on-accent text-[0.5rem] font-medium rounded-full flex items-center justify-center">
-                      {cartCount}
-                    </span>
-                  )}
-                </span>
-                <span className="text-sm font-medium text-text">Cart</span>
+                <ShoppingCart className="w-4 h-4" aria-hidden="true" />
+                <span>Cart</span>
+                {cartCount > 0 && (
+                  <span className="nr-count">{cartCount > 99 ? "99+" : cartCount}</span>
+                )}
               </button>
 
               {/* Cart — mobile only */}
               <button
                 onClick={() => dispatch(toggleCartDrawer())}
-                className="md:hidden relative p-2 rounded-full hover:bg-background transition-colors"
+                className="header-action relative inline-flex rounded-full p-2 md:hidden"
                 aria-label="Open cart"
               >
-                <ShoppingCart className="w-4 h-4 text-text" />
+                <ShoppingCart className="w-4 h-4" />
                 {cartCount > 0 && (
-                  <span className="absolute -top-1 -right-1 w-4 h-4 bg-primary text-on-accent text-xs rounded-full flex items-center justify-center">
-                    {cartCount}
+                  <span className="absolute -top-1 -right-1 nr-count ring-2 ring-background">
+                    {cartCount > 99 ? "99+" : cartCount}
                   </span>
                 )}
               </button>
@@ -396,18 +400,14 @@ const Header = () => {
               <button
                 type="button"
                 onClick={handleWishlistClick}
-                className="hidden md:flex items-center gap-1.5 px-2 py-1.5 rounded-full hover:bg-background transition-colors"
+                className="header-action hidden md:flex"
                 aria-label="Wishlist"
               >
-                <span className="relative">
-                  <Heart className="w-4 h-4 text-text" />
-                  {wishlistCount > 0 && (
-                    <span className="absolute -top-1 -right-1 w-3 h-3 bg-primary text-on-accent text-[0.5rem] font-medium rounded-full flex items-center justify-center">
-                      {wishlistCount}
-                    </span>
-                  )}
-                </span>
-                <span className="text-sm font-medium text-text">Wishlist</span>
+                <Heart className="w-4 h-4" aria-hidden="true" />
+                <span>Wishlist</span>
+                {wishlistCount > 0 && (
+                  <span className="nr-count">{wishlistCount > 99 ? "99+" : wishlistCount}</span>
+                )}
               </button>
             </div>
           </div>

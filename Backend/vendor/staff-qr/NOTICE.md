@@ -1,0 +1,1 @@
+QR Code for JavaScript by Kazuhiko Arase (copyright 2009), MIT licensed; sourced from the vendored QRCode directory of qrcode-terminal 0.12.0 (Apache 2.0 modifications, license included). Original copyright header retained in index.js. Only the local matrix encoder is used; no network or external QR service.

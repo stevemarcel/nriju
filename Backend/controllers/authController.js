@@ -1,15 +1,24 @@
+import bcrypt from "bcryptjs";
+import EmailChangeRequest from "../models/EmailChangeRequest.js";
+import { sendVerification } from "../services/accountVerificationService.js";
+import {
+  clientLink,
+  fail,
+  hashToken,
+  identityFilter,
+  issueSecret,
+  normalizeEmail,
+  validEmail,
+  validPassword,
+  validToken,
+} from "../utils/authSecurity.js";
 import asyncHandler from "express-async-handler";
 import User from "../models/User.js";
 import EmailVerificationToken from "../models/EmailVerificationToken.js";
 import PasswordResetToken from "../models/PasswordResetToken.js";
 import { generateToken, setAuthCookie, clearAuthCookie } from "../utils/token.js";
 import { generateToken as genSecret } from "../utils/crypto.js";
-import {
-  sendEmail,
-  emailVerificationEmail,
-  passwordResetEmail,
-  passwordChangedEmail,
-} from "../services/emailService.js";
+import { sendEmail, passwordResetEmail, passwordChangedEmail } from "../services/emailService.js";
 import { createUserNotification } from "../services/notificationService.js";
 import {
   uploadAvatarToCloudinary,
@@ -21,53 +30,72 @@ import {
 // @ROUTE       POST /api/v1/auth/register
 // @ACCESS      Public
 const register = asyncHandler(async (req, res) => {
-  const { name, email, password, phone } = req.body;
-
-  const exists = await User.findOne({ email });
-  if (exists) {
-    res.status(400);
-    throw new Error("User already exists");
+  const { name, password, phone } = req.body;
+  const email = normalizeEmail(req.body.email);
+  if (!validEmail(email) || !validPassword(password))
+    fail(
+      400,
+      "Enter a valid email and a password of at least 15 characters (maximum 72 UTF-8 bytes).",
+    );
+  const exists = await User.exists({ email });
+  if (exists)
+    fail(
+      409,
+      "Could not create account. Sign in or recover your password if you already have one.",
+    );
+  let user;
+  try {
+    user = await User.create({ name, email, password, phone, passwordConfigured: true });
+  } catch (error) {
+    if (error.code === 11000)
+      fail(409, "Could not create account. Sign in or recover your password.");
+    throw error;
   }
-
-  const user = await User.create({ name, email, password, phone });
-
-  // Separate token schema — never raw token strings on the User document.
-  // TTL index auto-purges after 12h.
-  await EmailVerificationToken.create({
-    user: user._id,
-    token: genSecret(),
-    expiresAt: new Date(Date.now() + 12 * 60 * 60 * 1000),
-  });
-
-  const verifyUrl = `${process.env.CLIENT_URL}/verify-email?token=${user._id}`;
-  await sendEmail({
-    to: user.email,
-    toName: user.name,
-    ...emailVerificationEmail(verifyUrl, user.name),
-  });
-
-  setAuthCookie(res, generateToken(user._id));
-
-  res.status(201).json({
-    success: true,
-    message: "Registered. Check your email to verify.",
-    data: { _id: user._id, name: user.name, email: user.email, role: user.role },
-  });
+  let verificationSent = false;
+  try {
+    await sendVerification(user);
+    verificationSent = true;
+  } catch {
+    /* Account remains unverified; resend is available. */
+  }
+  setAuthCookie(res, generateToken(user._id, user.sessionVersion ?? 0));
+  res
+    .status(201)
+    .json({
+      success: true,
+      message: verificationSent
+        ? "Registered. Check your email to verify."
+        : "Account created. Request another verification email.",
+      verificationSent,
+      data: {
+        _id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        isVerified: false,
+      },
+    });
 });
 
 // @DESCRIPTION Log in with email and password
 // @ROUTE       POST /api/v1/auth/login
 // @ACCESS      Public
 const login = asyncHandler(async (req, res) => {
-  const { email, password } = req.body;
+  const email = normalizeEmail(req.body.email);
+  const { password } = req.body;
 
   const user = await User.findOne({ email }).select("+password");
-  if (!user || !(await user.matchPassword(password))) {
+  if (
+    !user ||
+    !user.isActive ||
+    typeof password !== "string" ||
+    !(await user.matchPassword(password))
+  ) {
     res.status(401);
     throw new Error("Invalid email or password");
   }
 
-  setAuthCookie(res, generateToken(user._id));
+  setAuthCookie(res, generateToken(user._id, user.sessionVersion ?? 0));
 
   res.json({
     success: true,
@@ -78,6 +106,7 @@ const login = asyncHandler(async (req, res) => {
       email: user.email,
       role: user.role,
       avatar: user.avatar,
+      isVerified: user.isVerified,
     },
   });
 });
@@ -95,26 +124,60 @@ const logout = asyncHandler(async (req, res) => {
 // @ACCESS      Public
 const verifyEmail = asyncHandler(async (req, res) => {
   const { token } = req.body;
-  const record = await EmailVerificationToken.findOne({ token });
+  if (!validToken(token)) fail(400, "Invalid or expired verification link.");
+  const record = await EmailVerificationToken.findOneAndDelete({
+    user: req.user._id,
+    email: req.user.email,
+    sessionVersion: req.user.sessionVersion ?? 0,
+    token: hashToken(token),
+    expiresAt: { $gt: new Date() },
+  });
+  if (!record) fail(400, "Invalid or expired verification link. Request another one.");
+  const user = await User.findOneAndUpdate(
+    {
+      ...identityFilter({ _id: record.user }, record.email, record.sessionVersion),
+      isVerified: false,
+    },
+    { $set: { isVerified: true }, $inc: { sessionVersion: 1 } },
+    { new: true },
+  );
+  if (!user) fail(400, "Invalid or expired verification link. Sign in again if already verified.");
+  // Bind every outstanding link to the original security version. Old sessions cannot become verified automatically.
+  await EmailVerificationToken.deleteMany({
+    user: user._id,
+    sessionVersion: record.sessionVersion,
+  });
+  clearAuthCookie(res);
+  res.json({ success: true, message: "Email verified. Sign in again." });
+});
 
-  if (!record) {
-    res.status(400);
-    throw new Error("Invalid or expired verification token");
+const resendVerification = asyncHandler(async (req, res) => {
+  if (req.user.isVerified)
+    return res.json({ success: true, message: "Your email is already verified." });
+  if (
+    await EmailVerificationToken.exists({
+      user: req.user._id,
+      email: req.user.email,
+      sessionVersion: req.user.sessionVersion ?? 0,
+      createdAt: { $gt: new Date(Date.now() - 60_000) },
+    })
+  )
+    fail(429, "Wait one minute before requesting another verification email.");
+  try {
+    await sendVerification(req.user);
+  } catch {
+    fail(502, "Could not send verification email. Please try again later.");
   }
-
-  await User.findByIdAndUpdate(record.user, { isVerified: true });
-  await record.deleteOne(); // one-time use
-
-  res.json({ success: true, message: "Email verified" });
+  res.json({ success: true, message: "Verification email sent." });
 });
 
 // @DESCRIPTION Request a password reset link
 // @ROUTE       POST /api/v1/auth/forgot-password
 // @ACCESS      Public
 const forgotPassword = asyncHandler(async (req, res) => {
-  const { email } = req.body;
-  const user = await User.findOne({ email });
-  if (!user) {
+  const email = typeof req.body.email === "string" ? req.body.email.trim().toLowerCase() : "";
+  const user = email ? await User.findOne({ email }) : null;
+  if (!user || !user.isActive) {
     // Don't reveal whether the email exists
     return res.json({
       success: true,
@@ -122,19 +185,41 @@ const forgotPassword = asyncHandler(async (req, res) => {
     });
   }
 
-  await PasswordResetToken.deleteMany({ user: user._id }); // invalidate old tokens
-  await PasswordResetToken.create({
-    user: user._id,
-    token: genSecret(),
-    expiresAt: new Date(Date.now() + 30 * 60 * 1000), // 30 minutes
-  });
-
-  const resetUrl = `${process.env.CLIENT_URL}/reset-password?token=${user._id}`;
-  await sendEmail({
-    to: user.email,
-    toName: user.name,
-    ...passwordResetEmail(resetUrl, user.name),
-  });
+  try {
+    if (
+      await PasswordResetToken.exists({
+        user: user._id,
+        email: user.email,
+        sessionVersion: user.sessionVersion ?? 0,
+        createdAt: { $gt: new Date(Date.now() - 60_000) },
+      })
+    )
+      return res.json({
+        success: true,
+        message: "If that email exists, a reset link has been sent.",
+      });
+    if (!process.env.BREVO_API_KEY) throw new Error("Email delivery unavailable");
+    const { raw, hash } = issueSecret();
+    const record = await PasswordResetToken.create({
+      user: user._id,
+      email: user.email,
+      sessionVersion: user.sessionVersion ?? 0,
+      token: hash,
+      expiresAt: new Date(Date.now() + 30 * 60 * 1000),
+    });
+    try {
+      await sendEmail({
+        to: user.email,
+        toName: user.name,
+        ...passwordResetEmail(clientLink("/reset-password", raw), user.name),
+      });
+    } catch {
+      await record.deleteOne();
+      throw new Error("Email delivery failed");
+    }
+  } catch {
+    console.error("Password reset email delivery failed");
+  }
 
   res.json({ success: true, message: "If that email exists, a reset link has been sent." });
 });
@@ -144,23 +229,45 @@ const forgotPassword = asyncHandler(async (req, res) => {
 // @ACCESS      Public
 const resetPassword = asyncHandler(async (req, res) => {
   const { token, newPassword } = req.body;
-  const record = await PasswordResetToken.findOne({ token });
-
-  if (!record) {
-    res.status(400);
-    throw new Error("Invalid or expired reset token");
-  }
-  if (record.used) {
-    res.status(400);
-    throw new Error("Reset token already used");
-  }
-
-  const user = await User.findById(record.user).select("+password");
-  user.password = newPassword;
-  await user.save();
-
-  record.used = true;
-  await record.save();
+  if (!validToken(token) || !validPassword(newPassword))
+    fail(
+      400,
+      "Invalid reset link or password. Use at least 15 characters and at most 72 UTF-8 bytes.",
+    );
+  const record = await PasswordResetToken.findOneAndUpdate(
+    {
+      token: hashToken(token),
+      used: false,
+      expiresAt: { $gt: new Date() },
+      email: { $type: "string" },
+      sessionVersion: { $type: "number" },
+    },
+    { $set: { used: true } },
+    { new: true },
+  );
+  if (!record) fail(400, "Invalid or expired reset link. Request a new one.");
+  const password = await bcrypt.hash(newPassword, Number(process.env.SALT) || 10);
+  // CAS prevents an old recovery link from resetting a password after an email or password change.
+  const filter = identityFilter({ _id: record.user }, record.email, record.sessionVersion);
+  // An unverified federated signup may have been created by someone who no longer controls
+  // the mailbox. Recovery proves mailbox ownership, not ownership of that Google identity.
+  // Revoke an unverified Google binding before allowing recovery to activate the account.
+  const existing = await User.findOne(filter).select("isVerified");
+  if (!existing) fail(400, "Invalid or expired reset link. Request a new one.");
+  const update = {
+    $set: { password, passwordConfigured: true, isVerified: true },
+    $inc: { sessionVersion: 1 },
+    ...(!existing.isVerified ? { $unset: { googleId: 1 } } : {}),
+  };
+  const user = await User.findOneAndUpdate({ ...filter, isVerified: existing.isVerified }, update, {
+    new: true,
+  });
+  if (!user) fail(400, "Invalid or expired reset link. Request a new one.");
+  await Promise.all([
+    PasswordResetToken.deleteMany({ user: user._id, sessionVersion: record.sessionVersion }),
+    EmailVerificationToken.deleteMany({ user: user._id, sessionVersion: record.sessionVersion }),
+    EmailChangeRequest.deleteMany({ user: user._id, sessionVersion: record.sessionVersion }),
+  ]);
 
   try {
     await createUserNotification({
@@ -183,6 +290,7 @@ const resetPassword = asyncHandler(async (req, res) => {
     console.error("Could not queue password-reset alert:", error.message);
   }
 
+  clearAuthCookie(res);
   res.json({ success: true, message: "Password reset" });
 });
 
@@ -191,15 +299,34 @@ const resetPassword = asyncHandler(async (req, res) => {
 // @ACCESS      Authenticated
 const changePassword = asyncHandler(async (req, res) => {
   const { currentPassword, newPassword } = req.body;
+  if (
+    typeof currentPassword !== "string" ||
+    typeof newPassword !== "string" ||
+    newPassword.length < 15 ||
+    Buffer.byteLength(newPassword, "utf8") > 72
+  ) {
+    res.status(400);
+    throw new Error("Use at least 15 characters and at most 72 UTF-8 bytes.");
+  }
   const user = await User.findById(req.user._id).select("+password");
 
-  if (!(await user.matchPassword(currentPassword))) {
+  if (!user || !user.password || !(await user.matchPassword(currentPassword))) {
     res.status(400);
     throw new Error("Current password is incorrect");
   }
 
-  user.password = newPassword;
-  await user.save();
+  const password = await bcrypt.hash(newPassword, Number(process.env.SALT) || 10);
+  const updated = await User.findOneAndUpdate(
+    { ...identityFilter(user), isVerified: true },
+    { $set: { password, passwordConfigured: true }, $inc: { sessionVersion: 1 } },
+    { new: true },
+  );
+  if (!updated) fail(409, "Your account changed. Sign in again.");
+  await Promise.all([
+    PasswordResetToken.deleteMany({ user: user._id, sessionVersion: user.sessionVersion ?? 0 }),
+    EmailVerificationToken.deleteMany({ user: user._id, sessionVersion: user.sessionVersion ?? 0 }),
+    EmailChangeRequest.deleteMany({ user: user._id, sessionVersion: user.sessionVersion ?? 0 }),
+  ]);
 
   try {
     await createUserNotification({
@@ -230,6 +357,7 @@ const changePassword = asyncHandler(async (req, res) => {
     description: `${user.name} changed their password`,
   };
 
+  setAuthCookie(res, generateToken(updated._id, updated.sessionVersion ?? 0));
   res.json({ success: true, message: "Password changed" });
 });
 
@@ -238,9 +366,17 @@ const changePassword = asyncHandler(async (req, res) => {
 // @ACCESS      Public
 const googleCallback = asyncHandler(async (req, res) => {
   const user = req.user;
-  setAuthCookie(res, generateToken(user._id));
-  // Redirect to root — the SPA's fetchMe thunk will bootstrap the session
-  // from the cookie and the app will resolve to the correct destination.
+  if (!user?.isActive)
+    return res.redirect(`${process.env.CLIENT_URL.replace(/\/$/, "")}/login?google=failed`);
+  setAuthCookie(res, generateToken(user._id, user.sessionVersion ?? 0));
+  if (!user.isVerified) {
+    try {
+      await sendVerification(user);
+    } catch {
+      /* Resend is available. */
+    }
+    return res.redirect(`${process.env.CLIENT_URL.replace(/\/$/, "")}/verify-email`);
+  }
   res.redirect(process.env.CLIENT_URL);
 });
 
@@ -326,8 +462,17 @@ const updateMe = asyncHandler(async (req, res) => {
     throw new Error("User not found");
   }
 
+  // Email is the recovery credential. Do not let a session replace it without
+  // proof of control of the existing address. A verified change flow is separate.
+  if (
+    email !== undefined &&
+    (typeof email !== "string" || email.trim().toLowerCase() !== user.email)
+  ) {
+    res.status(400);
+    throw new Error("Email changes require verification. Contact support for assistance.");
+  }
   const changes = [];
-  const fields = { name, email, phone };
+  const fields = { name, phone };
   Object.keys(fields).forEach((key) => {
     if (fields[key] !== undefined && user[key] !== fields[key]) {
       changes.push({
@@ -536,6 +681,7 @@ export {
   login,
   logout,
   verifyEmail,
+  resendVerification,
   forgotPassword,
   resetPassword,
   changePassword,

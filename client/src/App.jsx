@@ -1,5 +1,5 @@
 import { useEffect, lazy, Suspense } from "react";
-import { Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "./store/store";
 import { fetchMe, clearAuth } from "./slices/authSlice";
 import { fetchCart } from "./slices/cartSlice";
@@ -22,10 +22,22 @@ const LoginPage = lazy(() => import("./pages/public/LoginPage"));
 const RegisterPage = lazy(() => import("./pages/public/RegisterPage"));
 const ForgotPasswordPage = lazy(() => import("./pages/public/ForgotPasswordPage"));
 const ResetPasswordPage = lazy(() => import("./pages/public/ResetPasswordPage"));
+const VerifyEmailPage = lazy(() => import("./pages/public/VerifyEmailPage"));
+const ConfirmEmailChangePage = lazy(() => import("./pages/public/ConfirmEmailChangePage"));
+const EmailChangePage = lazy(() => import("./pages/account/EmailChangePage"));
 
 const AboutPage = lazy(() => import("./pages/public/AboutPage"));
 const ContactPage = lazy(() => import("./pages/public/ContactPage"));
 const FAQPage = lazy(() => import("./pages/public/FAQPage"));
+const AccountRecoveryPage = lazy(() => import("./pages/public/AccountRecoveryPage"));
+const AccountRecoveryStatusPage = lazy(() => import("./pages/public/AccountRecoveryStatusPage"));
+const AccountRecoveryDisputePage = lazy(() => import("./pages/public/AccountRecoveryDisputePage"));
+const StaffAuthenticatorPage = lazy(() => import("./pages/admin/StaffAuthenticatorPage"));
+const AdminAccountRecoveryPage = lazy(() => import("./pages/admin/AdminAccountRecoveryPage"));
+const AdminAccountRecoveryDetailPage = lazy(
+  () => import("./pages/admin/AdminAccountRecoveryDetailPage"),
+);
+const HelpPage = lazy(() => import("./pages/public/HelpPage"));
 const DeliveryPage = lazy(() => import("./pages/public/DeliveryPage"));
 const ReturnsPage = lazy(() => import("./pages/public/ReturnsPage"));
 const PrivacyPage = lazy(() => import("./pages/public/PrivacyPage"));
@@ -72,7 +84,7 @@ const App = () => {
 
   // After auth is resolved, fetch the server cart if logged in.
   useEffect(() => {
-    if (!loading && user) {
+    if (!loading && user?.isVerified) {
       dispatch(fetchCart());
     }
   }, [dispatch, user, loading]);
@@ -94,7 +106,20 @@ const App = () => {
 
   return (
     <ErrorBoundary>
-      <Suspense fallback={<div className="min-h-screen bg-background" />}>
+      <Suspense
+        fallback={
+          <div
+            role="status"
+            className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background-soft text-sm font-semibold text-primary"
+          >
+            <span
+              aria-hidden="true"
+              className="h-9 w-9 animate-spin rounded-full border-4 border-primary/20 border-t-primary motion-reduce:animate-none"
+            />{" "}
+            Loading page…
+          </div>
+        }
+      >
         <Routes>
           {/* ── Public storefront ──────────────────────────────── */}
           <Route element={<MainLayout />}>
@@ -105,6 +130,7 @@ const App = () => {
             <Route path="/about" element={<AboutPage />} />
             <Route path="/contact" element={<ContactPage />} />
             <Route path="/faq" element={<FAQPage />} />
+            <Route path="/help" element={<HelpPage />} />
             <Route path="/delivery" element={<DeliveryPage />} />
             <Route path="/returns" element={<ReturnsPage />} />
             <Route path="/privacy" element={<PrivacyPage />} />
@@ -116,6 +142,19 @@ const App = () => {
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />
           <Route path="/reset-password" element={<ResetPasswordPage />} />
+          <Route path="/account-recovery" element={<AccountRecoveryPage />} />
+          <Route path="/account-recovery/status" element={<AccountRecoveryStatusPage />} />
+          <Route path="/account-recovery/dispute" element={<AccountRecoveryDisputePage />} />
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
+          <Route path="/confirm-email-change" element={<ConfirmEmailChangePage />} />
+          <Route
+            path="/account/email-change"
+            element={
+              <ProtectedRoute>
+                <EmailChangePage />
+              </ProtectedRoute>
+            }
+          />
 
           {/* ── Account area (authenticated) ────────────────────── */}
           <Route
@@ -209,11 +248,27 @@ const App = () => {
             <Route index element={<CourierOrdersPage />} />
           </Route>
 
-          <Route path="/pickup" element={<PickupRoute><PickupLayout /></PickupRoute>}>
+          <Route
+            path="/pickup"
+            element={
+              <PickupRoute>
+                <PickupLayout />
+              </PickupRoute>
+            }
+          >
             <Route index element={<PickupOperationsPage />} />
-            <Route path="orders" element={<Navigate to="/pickup" replace />} />
-            <Route path="history" element={<Navigate to="/pickup?tab=collected" replace />} />
+            <Route path="orders" element={<PickupOperationsPage />} />
+            <Route path="history" element={<PickupOperationsPage />} />
           </Route>
+
+          <Route
+            path="/admin/staff-authenticator"
+            element={
+              <AdminRoute allowEnrollment>
+                <StaffAuthenticatorPage />
+              </AdminRoute>
+            }
+          />
 
           {/* ── Admin area ──────────────────────────────────────── */}
           <Route
@@ -230,6 +285,8 @@ const App = () => {
             <Route path="pickup" element={<PickupOperationsPage admin />} />
             <Route path="pickup-locations" element={<AdminPickupLocationsPage />} />
             {/* <Route path="customers" element={<AdminCustomersPage />} /> */}
+            <Route path="account-recovery" element={<AdminAccountRecoveryPage />} />
+            <Route path="account-recovery/:id" element={<AdminAccountRecoveryDetailPage />} />
             <Route path="users/:id" element={<AdminUserDetailPage />} />
             <Route path="users" element={<AdminUsersPage />} />
             <Route path="reviews" element={<AdminReviewsPage />} />

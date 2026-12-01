@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import api from "../../services/api";
-import { Mail, ArrowLeft, ArrowRight, CheckCircle, AlertCircle } from "lucide-react";
+import { Mail, ChevronLeft, ChevronRight, CheckCircle, AlertCircle } from "lucide-react";
 
 const ForgotPasswordPage = () => {
   const [email, setEmail] = useState("");
@@ -28,15 +28,15 @@ const ForgotPasswordPage = () => {
     <div className="container mx-auto px-4 py-16 max-w-md">
       <div className="text-center mb-8">
         <h1 className="font-heading text-3xl font-bold text-text">Reset Your Password</h1>
-        <p className="text-text-muted mt-1">We'll send a reset link to your email</p>
+        <p className="text-text-secondary mt-1">We'll send a reset link to your email</p>
       </div>
 
-      <div className="bg-surface rounded-2xl border border-border p-8">
+      <div className="bg-background rounded-card border border-border-soft p-6 shadow-soft sm:p-8">
         {sent ? (
           <div className="text-center py-6">
             <CheckCircle className="w-16 h-16 text-emerald-500 mx-auto mb-4" />
             <h2 className="font-heading text-xl font-bold mb-2">Check Your Email</h2>
-            <p className="text-text-muted text-sm mb-6">
+            <p className="text-text-secondary text-sm mb-6">
               If <strong>{email}</strong> is registered, you'll receive a password reset link
               shortly.
             </p>
@@ -57,7 +57,7 @@ const ForgotPasswordPage = () => {
               <div>
                 <label className="block text-sm font-medium text-text mb-2">Email Address</label>
                 <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
+                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary" />
                   <input
                     type="email"
                     value={email}
@@ -75,20 +75,26 @@ const ForgotPasswordPage = () => {
                 className="w-full py-3 bg-primary text-white font-medium rounded-lg flex items-center justify-center gap-2 hover:bg-primary/95 disabled:opacity-50 transition-colors"
               >
                 {loading ? "Sending..." : "Send Reset Link"}
-                {!loading && <ArrowRight className="w-4 h-4" />}
+                {!loading && <ChevronRight className="w-4 h-4" />}
               </button>
             </form>
 
             <div className="mt-6 text-center text-sm">
               <Link
                 to="/login"
-                className="inline-flex items-center gap-1 text-text-muted hover:text-primary"
+                className="inline-flex items-center gap-1 text-text-secondary hover:text-primary"
               >
-                <ArrowLeft className="w-4 h-4" /> Back to Login
+                <ChevronLeft className="w-4 h-4" /> Back to Login
               </Link>
             </div>
           </>
         )}
+        <Link
+          to="/account-recovery"
+          className="mt-5 block text-center text-sm font-semibold text-primary hover:underline"
+        >
+          No longer have access to your email?
+        </Link>
       </div>
     </div>
   );

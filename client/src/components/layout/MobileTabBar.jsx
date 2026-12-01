@@ -50,11 +50,18 @@ const MobileTabBar = () => {
   if (hideTabs) return null;
 
   return (
-    <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-surface border-t border-border z-40">
-      <div className="flex items-center justify-around py-2">
+    <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-primary/15 bg-background shadow-[0_-4px_20px_rgba(39,10,10,0.07)] pb-[env(safe-area-inset-bottom)]">
+      <div className="grid grid-cols-5 gap-1 px-2 py-2">
         {tabs.map((tab) => {
           const Icon = tab.icon;
-          const isActive = location.pathname === tab.to;
+          const isActive =
+            tab.to !== "/login" &&
+            (tab.label === "Account"
+              ? location.pathname.startsWith("/account") &&
+                location.pathname !== "/account/wishlist"
+              : tab.label === "Shop"
+                ? location.pathname === "/shop" || location.pathname.startsWith("/product/")
+                : location.pathname === tab.to);
           // Signed-out tabs point at /login but carry the page they wanted,
           // so the auth page can resume the original intent.
           const linkState = tab.loginTo ? { from: { pathname: tab.loginTo } } : null;
@@ -63,23 +70,24 @@ const MobileTabBar = () => {
               key={tab.label}
               to={tab.to}
               state={linkState}
-              className="relative flex flex-col items-center gap-1 px-3 py-1"
+              aria-current={isActive ? "page" : undefined}
+              className={`nr-focus relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 transition-colors ${isActive ? "bg-accent-soft text-primary" : "text-text-secondary hover:bg-background-soft"}`}
             >
               <Icon
                 className={`w-5 h-5 transition-colors ${
-                  isActive ? "text-primary" : "text-text-muted"
+                  isActive ? "text-primary" : "text-text-secondary"
                 }`}
               />
               <span
-                className={`text-xs transition-colors ${
-                  isActive ? "text-primary" : "text-text-muted"
+                className={`text-[11px] font-semibold transition-colors ${
+                  isActive ? "text-primary" : "text-text-secondary"
                 }`}
               >
                 {tab.label}
               </span>
               {tab.badge > 0 && (
-                <span className="absolute -top-1 right-2 w-4 h-4 bg-primary text-white text-[10px] rounded-full flex items-center justify-center">
-                  {tab.badge}
+                <span className="absolute -top-1 right-1 nr-count">
+                  {tab.badge > 99 ? "99+" : tab.badge}
                 </span>
               )}
             </Link>

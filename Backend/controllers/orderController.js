@@ -1,6 +1,7 @@
 import asyncHandler from "express-async-handler";
 import mongoose from "mongoose";
 import Order from "../models/Order.js";
+import Review from "../models/Review.js";
 import Product from "../models/Product.js";
 import Coupon from "../models/Coupon.js";
 import Setting from "../models/Setting.js";
@@ -255,7 +256,32 @@ const getMyOrders = asyncHandler(async (req, res) => {
     Order.countDocuments(query),
   ]);
 
-  res.json({ success: true, data: orders, meta: { page, limit, total } });
+  // One lookup per page, not a request per completed order. Reviews belong to
+  // a user/product pair, so one review suppresses eligibility in repeat orders.
+  const completedOrders = orders.filter((order) => COMPLETED_STATUSES.includes(order.status));
+  const productIds = [
+    ...new Set(
+      completedOrders.flatMap((order) =>
+        order.items
+          .map((item) => item.product?._id)
+          .filter(Boolean)
+          .map(String),
+      ),
+    ),
+  ];
+  const reviews = productIds.length
+    ? await Review.find({ user: req.user._id, product: { $in: productIds } })
+        .select("product")
+        .lean()
+    : [];
+  const reviewedIds = new Set(reviews.map((review) => String(review.product)));
+  const data = orders.map((order) => ({
+    ...order.toJSON(),
+    hasReviewableProducts:
+      COMPLETED_STATUSES.includes(order.status) &&
+      order.items.some((item) => item.product?._id && !reviewedIds.has(String(item.product._id))),
+  }));
+  res.json({ success: true, data, meta: { page, limit, total } });
 });
 
 // @DESCRIPTION Get one order for its owner or an administrator.
@@ -270,6 +296,14 @@ const getOrderById = asyncHandler(async (req, res) => {
   const isAdmin = ["admin", "superAdmin"].includes(req.user.role);
   const isOwner = order.user && String(order.user._id) === String(req.user._id);
   if (!isAdmin && !isOwner) fail("Not authorized to view this order.", 403);
+  if (!isOwner && isAdmin && req.user.staffAuthenticatorReady !== true)
+    return res
+      .status(403)
+      .json({
+        success: false,
+        code: "STAFF_AUTHENTICATOR_REQUIRED",
+        message: "Set up your staff authenticator to continue.",
+      });
 
   res.json({ success: true, data: order });
 });

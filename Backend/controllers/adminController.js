@@ -85,6 +85,10 @@ const getPagination = (req, res, defaultLimit = 20) => {
 const getPublicUser = (user) => {
   const result = user.toObject ? user.toObject() : { ...user };
   delete result.password;
+  delete result.staffAuthenticator;
+  delete result.staffAuthenticatorLegacyBlocked;
+  delete result.staffVerificationSerial;
+  delete result.passwordConfigured;
   return result;
 };
 
@@ -452,6 +456,27 @@ const updateUser = asyncHandler(async (req, res) => {
     if (req.body[field] !== undefined) updates[field] = req.body[field];
   }
 
+  // Account identity may only change through the verified customer workflow.
+  if (
+    updates.email !== undefined &&
+    (typeof updates.email !== "string" || updates.email.trim().toLowerCase() !== user.email)
+  ) {
+    res.status(400);
+    throw new Error(
+      "Email changes require confirmation of both inboxes in the customer's account.",
+    );
+  }
+  delete updates.email;
+  if (updates.isVerified === true && !user.isVerified) {
+    res.status(400);
+    throw new Error("Only the account owner can verify their email using the verification flow.");
+  }
+  if (
+    (updates.isVerified === false && user.isVerified) ||
+    (updates.isActive === false && user.isActive)
+  )
+    user.$inc("sessionVersion", 1);
+
   if (updates.role !== undefined) {
     if (!USER_ROLES.includes(updates.role)) {
       res.status(400);
@@ -506,6 +531,15 @@ const updateUser = asyncHandler(async (req, res) => {
 
   // Assign first so Mongoose casts address subdocuments and creates their _ids.
   Object.assign(user, updates);
+  if (
+    previous.role !== user.role &&
+    [previous.role, user.role].some((role) => role === "admin" || role === "superAdmin")
+  ) {
+    user.staffAuthenticatorReady = false;
+    user.staffAuthenticator = null;
+    user.staffAuthenticatorLegacyBlocked = true;
+    user.$inc("sessionVersion", 1);
+  }
 
   const changes = [];
 

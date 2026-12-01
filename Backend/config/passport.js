@@ -2,11 +2,8 @@ import crypto from "crypto";
 import passport from "passport";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20";
 import User from "../models/User.js";
-import {
-  downloadBufferFromUrl,
-  uploadAvatarToCloudinary,
-  deleteFromCloudinary,
-} from "../utils/cloudinaryUtils.js";
+import { normalizeEmail, validEmail } from "../utils/authSecurity.js";
+import { downloadBufferFromUrl, uploadAvatarToCloudinary } from "../utils/cloudinaryUtils.js";
 
 // Google users authenticate via OAuth, not a password. A random value keeps
 // the required password field satisfied without exposing a usable credential;
@@ -17,48 +14,32 @@ const randomPassword = () => crypto.randomBytes(32).toString("hex");
 passport.use(
   new GoogleStrategy(
     {
+      state: true,
       clientID: process.env.GOOGLE_CLIENT_ID,
       clientSecret: process.env.GOOGLE_CLIENT_SECRET,
       callbackURL: `${process.env.CLIENT_URL?.replace(/\/$/, "")}/api/v1/auth/google/callback`,
     },
     async (_accessToken, _refreshToken, profile, done) => {
       try {
-        const email = profile.emails[0].value;
-
-        // Case 1: user already linked to this Google account
+        const email = normalizeEmail(profile.emails?.[0]?.value);
+        const claims = profile._json || {};
+        // Passport obtains this profile directly from Google's authenticated UserInfo endpoint.
+        const verified = claims.email_verified === true || claims.verified_email === true;
+        if (!profile.id || !validEmail(email) || !verified) return done(null, false);
+        const authoritative =
+          email.endsWith("@gmail.com") ||
+          (typeof claims.hd === "string" && claims.hd.toLowerCase() === email.split("@")[1]);
         let user = await User.findOne({ googleId: profile.id });
-        if (user) {
-          return done(null, user);
-        }
-
-        // Case 2: user registered via email/password — link their Google account
-        user = await User.findOne({ email });
-        if (user && !user.googleId) {
-          user.googleId = profile.id;
-          // Migrate any Google-sourced avatar into Cloudinary so cropping works.
-          if (profile.photos[0]?.value) {
-            let prevPublicId = user.avatarPublicId;
-            try {
-              const { buffer } = await downloadBufferFromUrl(profile.photos[0].value);
-              const uploaded = await uploadAvatarToCloudinary(buffer);
-              user.avatar = uploaded.url;
-              user.avatarPublicId = uploaded.publicId;
-              // Clean up any pre-existing Cloudinary asset.
-              if (prevPublicId) await deleteFromCloudinary(prevPublicId);
-            } catch (uploadError) {
-              console.warn("Could not migrate Google avatar to Cloudinary:", uploadError.message);
-            }
-          }
-          await user.save();
-          return done(null, user);
-        }
+        if (user) return done(null, user.isActive ? user : false);
+        // Never silently link an existing local account, even when Google says the email is verified.
+        if (await User.exists({ email })) return done(null, false);
 
         // Case 3: brand-new Google signup
         // Download and upload the Google photo server-side so it lands in
         // Cloudinary with a proper publicId — required for the crop editor.
         let avatarPublicId = "";
         let avatarUrl = "";
-        if (profile.photos[0]?.value) {
+        if (profile.photos?.[0]?.value) {
           try {
             const { buffer } = await downloadBufferFromUrl(profile.photos[0].value);
             const uploaded = await uploadAvatarToCloudinary(buffer);
@@ -79,12 +60,14 @@ passport.use(
           email,
           avatar: avatarUrl,
           avatarPublicId,
-          isVerified: true,
+          isVerified: authoritative,
           password: randomPassword(),
+          passwordConfigured: false,
         });
 
         done(null, user);
       } catch (error) {
+        if (error.code === 11000) return done(null, false);
         done(error, null);
       }
     },

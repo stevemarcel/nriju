@@ -42,13 +42,13 @@ const send = async ({ to, toName, subject, html, text }) => {
 // Email templates
 const emailVerificationEmail = (verifyUrl, name) => ({
   subject: "Verify your Nriju account",
-  html: `<h2>Hi ${name},</h2><p>Click the link below to verify your email:</p><a href="${verifyUrl}">Verify Email</a>`,
+  html: `<h2>Hi ${escapeHtml(name)},</h2><p>Confirm your Nriju account only if you created it. This link expires in 12 hours. If you did not request this, ignore this email.</p><a href="${escapeHtml(verifyUrl)}">Verify Email</a>`,
   text: `Verify your email: ${verifyUrl}`,
 });
 
 const passwordResetEmail = (resetUrl, name) => ({
   subject: "Reset your Nriju password",
-  html: `<h2>Hi ${name},</h2><p>Click the link below to reset your password:</p><a href="${resetUrl}">Reset Password</a>`,
+  html: `<h2>Hi ${escapeHtml(name)},</h2><p>Use this single-use link within 30 minutes to reset your password. If you did not request this, ignore it.</p><a href="${escapeHtml(resetUrl)}">Reset Password</a>`,
   text: `Reset your password: ${resetUrl}`,
 });
 

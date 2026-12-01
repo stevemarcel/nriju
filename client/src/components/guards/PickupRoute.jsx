@@ -12,6 +12,7 @@ const PickupRoute = ({ children }) => {
   }
   if (!user) return <Navigate to="/login" replace />;
   if (user.role !== "pickupStaff") return <Navigate to="/" replace />;
+  if (user?.isVerified === false) return <Navigate to="/verify-email" replace />;
   return children;
 };
 

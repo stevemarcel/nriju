@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { auth } from "../middleware/auth.js";
+import { auth, requireStaffEnrollment } from "../middleware/auth.js";
 import {
   listLocations,
   listOrders,
@@ -12,6 +12,7 @@ router.use(auth, (req, res, next) =>
     ? next()
     : res.status(403).json({ success: false, message: "Pickup access denied." }),
 );
+router.use(requireStaffEnrollment);
 router.get("/locations", listLocations);
 router.get("/orders", listOrders);
 router.post("/orders/:id/handoff-code/reissue", reissuePickupCode);

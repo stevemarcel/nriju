@@ -36,6 +36,13 @@ const processPendingEmails = async ({ limit = MAX_EMAILS_PER_RUN } = {}) => {
 
     let sendError = null;
     try {
+      if (
+        email.eventKey?.startsWith("email:security:") ||
+        email.eventKey?.startsWith("email:email-change-new:")
+      ) {
+        if (!process.env.BREVO_API_KEY)
+          throw new Error("Security email delivery is not configured");
+      }
       await sendEmail({
         to: email.to,
         toName: email.toName,

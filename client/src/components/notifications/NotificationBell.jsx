@@ -96,7 +96,7 @@ const NotificationBell = () => {
               <CountBadge count={unread} />
             </span>
           }
-          color="surface"
+          color="header"
           noChevron
           noBorder
           open={desktopOpen}
@@ -114,7 +114,7 @@ const NotificationBell = () => {
       <button
         type="button"
         onClick={() => setMobileOpen(true)}
-        className="relative inline-flex h-10 w-10 items-center justify-center rounded-full text-text outline-none transition-colors hover:bg-background focus-visible:ring-2 focus-visible:ring-primary md:hidden"
+        className="header-action relative inline-flex h-10 w-10 rounded-full md:hidden"
         aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
       >
         <Bell className="h-4 w-4" aria-hidden="true" />

@@ -8,6 +8,7 @@ import cookieParser from "cookie-parser";
 import passport from "passport";
 import { fileURLToPath } from "url";
 
+import { trustedClientOrigins, requireTrustedOrigin } from "./utils/trustedOrigins.js";
 import connectDB from "./config/db.js";
 import "./config/passport.js";
 import { notFound, errorHandler } from "./middleware/error.js";
@@ -18,9 +19,20 @@ import { startNotificationWorkers } from "./services/notificationWorker.js";
 import Notification from "./models/Notification.js";
 import EmailOutbox from "./models/EmailOutbox.js";
 import ActivityLog from "./models/ActivityLog.js";
+import EmailChangeRequest from "./models/EmailChangeRequest.js";
+import AccountRecoveryRequest from "./models/AccountRecoveryRequest.js";
+import AccountRecoveryAudit from "./models/AccountRecoveryAudit.js";
+import AccountRecoveryLimit from "./models/AccountRecoveryLimit.js";
+import { startAccountRecoveryWorker } from "./services/accountRecoveryService.js";
+import { recoveryEnabled, recoveryConfig } from "./utils/accountRecoveryPolicy.js";
 
 // Routes
+import StaffVerification from "./models/StaffVerification.js";
+import StaffAuthenticatorAudit from "./models/StaffAuthenticatorAudit.js";
+import { keyBytes } from "./utils/staffAuthenticatorCrypto.js";
+import staffAuthenticatorRoutes from "./routes/staffAuthenticatorRoutes.js";
 import authRoutes from "./routes/authRoutes.js";
+import accountRecoveryRoutes from "./routes/accountRecoveryRoutes.js";
 import productRoutes from "./routes/productRoutes.js";
 import categoryRoutes from "./routes/categoryRoutes.js";
 import cartRoutes from "./routes/cartRoutes.js";
@@ -42,6 +54,14 @@ import courierRoutes from "./routes/courierRoutes.js";
 const port = process.env.PORT || 5000;
 
 const app = express();
+trustedClientOrigins(); // Fail fast on invalid origin configuration.
+if (process.env.TRUST_PROXY === "1") app.set("trust proxy", 1);
+
+if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
+  throw new Error(
+    "Set SESSION_SECRET to a random secret of at least 32 characters for OAuth state protection.",
+  );
+}
 
 app.use(
   express.json({
@@ -58,12 +78,12 @@ app.use(activityLog);
 // Session support is required by Passport for the OAuth handshake.
 app.use(
   expressSession({
-    secret: process.env.SESSION_SECRET || "nriju-session-secret",
+    secret: process.env.SESSION_SECRET,
     resave: false,
     saveUninitialized: false,
     cookie: {
       secure: process.env.NODE_ENV === "production",
-      sameSite: process.env.NODE_ENV === "production" ? "none" : "lax",
+      sameSite: "lax",
       maxAge: 24 * 60 * 60 * 1000,
     },
   }),
@@ -71,16 +91,22 @@ app.use(
 
 // Passport for Google OAuth
 app.use(passport.initialize());
-app.use(passport.session());
+// Passport session persistence is disabled; express-session holds OAuth state only.
 
 // API rate limiting. Auth endpoints are limited per-route inside
 // authRoutes.js (login/register/forgot-password only) — NOT at the
 // router level, otherwise GET /auth/me (called on every app mount to
 // rehydrate the session) would trip the limit and lock out users.
 app.use("/api/v1", apiLimiter);
+// The Vite proxy and production storefront use same-origin APIs, not permissive CORS.
+app.use("/api/v1", (req, res, next) =>
+  ["GET", "HEAD", "OPTIONS"].includes(req.method) ? next() : requireTrustedOrigin(req, res, next),
+);
 
 // API Routes
 app.use("/api/v1/auth", authRoutes);
+app.use("/api/v1/staff-authenticator", staffAuthenticatorRoutes);
+app.use("/api/v1/recovery", accountRecoveryRoutes);
 app.use("/api/v1/products", productRoutes);
 app.use("/api/v1/categories", categoryRoutes);
 app.use("/api/v1/cart", cartRoutes);
@@ -114,14 +140,27 @@ app.use(notFound);
 app.use(errorHandler);
 
 const startServer = async () => {
+  keyBytes();
+  if (recoveryEnabled()) recoveryConfig();
   await connectDB();
   // Create the notification collections and their idempotency indexes before
   // order transactions attempt to write to them for the first time.
-  await Promise.all([Notification.init(), EmailOutbox.init(), ActivityLog.init()]);
+  await Promise.all([
+    Notification.init(),
+    EmailOutbox.init(),
+    ActivityLog.init(),
+    EmailChangeRequest.init(),
+    AccountRecoveryRequest.init(),
+    AccountRecoveryAudit.init(),
+    AccountRecoveryLimit.init(),
+    StaffVerification.init(),
+    StaffAuthenticatorAudit.init(),
+  ]);
 
   app.listen(port, () => {
     console.log(`Nriju server started on port ${port}`.yellow.bold);
     startNotificationWorkers();
+    startAccountRecoveryWorker();
 
     const releaseExpiredOrders = () =>
       expirePendingPaymentOrders().catch((error) =>

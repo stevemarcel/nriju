@@ -52,6 +52,7 @@ const authSlice = createSlice({
       .addCase(fetchMe.rejected, (state) => {
         state.loading = false;
         state.user = null;
+        localStorage.removeItem("nriju_user");
       });
   },
 });

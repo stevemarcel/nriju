@@ -1,21 +1,13 @@
 import { useState } from "react";
-import { Link, useNavigate, useLocation } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useAppDispatch } from "../../store/store";
 import { setUser } from "../../slices/authSlice";
-import { mergeGuestCart } from "../../slices/cartSlice";
 import api from "../../services/api";
 import { User, Mail, Lock, Phone, ChevronRight, AlertCircle, Eye, EyeOff } from "lucide-react";
 
 const RegisterPage = () => {
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
-  const location = useLocation();
-
-  // Where the user was headed before being bounced here by a route guard.
-  // ProtectedRoute / the auth:unauthorized handler both stash it in
-  // location.state.from; resume that flow instead of always sending them
-  // to the account dashboard.
-  const from = location.state?.from?.pathname || "/";
 
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -32,15 +24,20 @@ const RegisterPage = () => {
       setError("Passwords do not match");
       return;
     }
+    if (password.length < 15 || new TextEncoder().encode(password).length > 72) {
+      setError("Use at least 15 characters and no more than 72 UTF-8 bytes.");
+      return;
+    }
     setError("");
     setLoading(true);
 
     try {
       const res = await api.post("/auth/register", { name, email, password, phone });
       dispatch(setUser(res.data.data));
-      // Merge guest cart into server cart
-      dispatch(mergeGuestCart());
-      navigate(from, { replace: true });
+      navigate("/verify-email", {
+        replace: true,
+        state: { verificationSent: res.data.verificationSent },
+      });
     } catch (err) {
       setError(err.response?.data?.message || "Registration failed. Please try again.");
     } finally {
@@ -166,9 +163,9 @@ const RegisterPage = () => {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                minLength={6}
+                minLength={15}
                 className="w-full pl-10 pr-10 py-2.5 bg-background border border-border rounded-lg focus:outline-none focus:border-primary transition-colors"
-                placeholder="••••••••"
+                placeholder="At least 15 characters"
               />
               <button
                 type="button"
@@ -190,7 +187,7 @@ const RegisterPage = () => {
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 required
-                minLength={6}
+                minLength={15}
                 className={`w-full pl-10 pr-10 py-2.5 bg-background border rounded-lg focus:outline-none focus:border-primary transition-colors ${
                   confirmPassword && password !== confirmPassword
                     ? "border-red-500"

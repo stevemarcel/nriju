@@ -8,12 +8,10 @@ export const ADMIN_FIELD_CLASS =
 export const ADMIN_LABEL_CLASS = "mb-1.5 block text-sm font-semibold text-text";
 
 // * Secondary button style — muted border/background; used for cancel/close actions.
-export const ADMIN_SECONDARY_BUTTON_CLASS =
-  "min-h-10 rounded-xl border border-border bg-background px-4 py-2 text-sm font-semibold text-text-secondary transition-colors hover:bg-background-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50";
+export const ADMIN_SECONDARY_BUTTON_CLASS = `btn-neutral min-h-10 rounded-xl`;
 
 // * Primary button style — filled with primary colour; used for submit/save actions.
-export const ADMIN_PRIMARY_BUTTON_CLASS =
-  "inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-primary px-5 py-2 text-sm font-semibold text-on-accent shadow-sm transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-60";
+export const ADMIN_PRIMARY_BUTTON_CLASS = `btn-primary min-h-10 rounded-xl`;
 
 // ? Renders the top strip of every admin modal: optional icon + eyebrow/title text + X close button.
 // Used by CouponFormModal, StockActionModal, and all create/update modal variants.

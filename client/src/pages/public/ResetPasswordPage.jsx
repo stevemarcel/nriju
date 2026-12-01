@@ -1,10 +1,22 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { useAppDispatch } from "../../store/store";
+import { clearAuth } from "../../slices/authSlice";
+import useEmailLinkToken from "../../hooks/useEmailLinkToken";
 import api from "../../services/api";
-import { Lock, ArrowLeft, ArrowRight, CheckCircle, AlertCircle, Eye, EyeOff } from "lucide-react";
+import {
+  Lock,
+  ChevronLeft,
+  ChevronRight,
+  CheckCircle,
+  AlertCircle,
+  Eye,
+  EyeOff,
+} from "lucide-react";
 
 const ResetPasswordPage = () => {
-  const [token, setToken] = useState("");
+  const dispatch = useAppDispatch();
+  const token = useEmailLinkToken();
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -20,14 +32,19 @@ const ResetPasswordPage = () => {
       setError("Passwords do not match");
       return;
     }
-    if (newPassword.length < 6) {
-      setError("Password must be at least 6 characters");
+    if (!token) {
+      setError("Request a new password link first.");
+      return;
+    }
+    if (newPassword.length < 15 || new TextEncoder().encode(newPassword).length > 72) {
+      setError("Use at least 15 characters and no more than 72 UTF-8 bytes.");
       return;
     }
 
     setLoading(true);
     try {
       await api.post("/auth/reset-password", { token, newPassword });
+      dispatch(clearAuth());
       setDone(true);
     } catch (err) {
       setError(err.response?.data?.message || "Reset failed. Please try again.");
@@ -39,16 +56,16 @@ const ResetPasswordPage = () => {
   return (
     <div className="container mx-auto px-4 py-16 max-w-md">
       <div className="text-center mb-8">
-        <h1 className="font-heading text-3xl font-bold text-text">Reset Your Password</h1>
-        <p className="text-text-muted mt-1">Enter your new password below</p>
+        <h1 className="font-heading text-3xl font-bold text-text">Set a new password</h1>
+        <p className="text-text-secondary mt-1">Enter your new password below</p>
       </div>
 
-      <div className="bg-surface rounded-2xl border border-border p-8">
+      <div className="bg-background rounded-card border border-border-soft p-6 shadow-soft sm:p-8">
         {done ? (
           <div className="text-center py-6">
             <CheckCircle className="w-16 h-16 text-emerald-500 mx-auto mb-4" />
-            <h2 className="font-heading text-xl font-bold mb-2">Password Reset!</h2>
-            <p className="text-text-muted text-sm mb-6">
+            <h2 className="font-heading text-xl font-bold mb-2">Password updated</h2>
+            <p className="text-text-secondary text-sm mb-6">
               Your password has been updated. You can now sign in.
             </p>
             <Link
@@ -67,36 +84,37 @@ const ResetPasswordPage = () => {
               </div>
             )}
 
-            <form onSubmit={handleSubmit} className="space-y-5">
-              <div>
-                <label className="block text-sm font-medium text-text mb-2">Reset Token</label>
-                <input
-                  type="text"
-                  value={token}
-                  onChange={(e) => setToken(e.target.value)}
-                  required
-                  className="w-full px-4 py-2.5 bg-background border border-border rounded-lg focus:outline-none focus:border-primary transition-colors text-sm"
-                  placeholder="Paste your reset token"
-                />
+            {!token && (
+              <div
+                role="alert"
+                className="mb-4 rounded-xl bg-error-soft p-3 text-sm text-destructive"
+              >
+                This link is missing its verification token.{" "}
+                <Link to="/forgot-password" className="underline">
+                  Request a new link
+                </Link>
+                .
               </div>
-
+            )}
+            <form onSubmit={handleSubmit} className="space-y-5">
               <div>
                 <label className="block text-sm font-medium text-text mb-2">New Password</label>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary" />
                   <input
                     type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
                     value={newPassword}
                     onChange={(e) => setNewPassword(e.target.value)}
                     required
-                    minLength={6}
+                    minLength={15}
                     className="w-full pl-10 pr-10 py-2.5 bg-background border border-border rounded-lg focus:outline-none focus:border-primary transition-colors"
                     placeholder="••••••••"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -107,9 +125,10 @@ const ResetPasswordPage = () => {
               <div>
                 <label className="block text-sm font-medium text-text mb-2">Confirm Password</label>
                 <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
+                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary" />
                   <input
                     type={showPassword ? "text" : "password"}
+                    autoComplete="new-password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
                     required
@@ -123,7 +142,7 @@ const ResetPasswordPage = () => {
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text"
                     aria-label={showPassword ? "Hide password" : "Show password"}
                   >
                     {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -134,22 +153,34 @@ const ResetPasswordPage = () => {
                 )}
               </div>
 
+              <p className="text-xs text-text-secondary">
+                Use at least 15 characters. Choose a unique passphrase (up to 72 UTF-8 bytes).
+              </p>
               <button
                 type="submit"
-                disabled={loading}
+                disabled={
+                  loading ||
+                  !token ||
+                  newPassword.length < 15 ||
+                  newPassword !== confirmPassword ||
+                  new TextEncoder().encode(newPassword).length > 72
+                }
                 className="w-full py-3 bg-primary text-white font-medium rounded-lg flex items-center justify-center gap-2 hover:bg-primary/95 disabled:opacity-50 transition-colors"
               >
-                {loading ? "Resetting..." : "Reset Password"}
-                {!loading && <ArrowRight className="w-4 h-4" />}
+                {loading ? "Resetting..." : "Save password"}
+                {!loading && <ChevronRight className="w-4 h-4" />}
               </button>
             </form>
 
             <div className="mt-6 text-center text-sm">
+              <Link to="/forgot-password" className="mb-3 block text-primary hover:underline">
+                Request a new link
+              </Link>
               <Link
                 to="/login"
-                className="inline-flex items-center gap-1 text-text-muted hover:text-primary"
+                className="inline-flex items-center gap-1 text-text-secondary hover:text-primary"
               >
-                <ArrowLeft className="w-4 h-4" /> Back to Login
+                <ChevronLeft className="w-4 h-4" /> Back to Login
               </Link>
             </div>
           </>

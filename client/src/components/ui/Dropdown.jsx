@@ -177,13 +177,15 @@ const Dropdown = ({
   }, [portal, open, direction, align, fullWidth]);
 
   const triggerClass =
-    color === "surface"
-      ? `bg-surface hover:bg-background ${noBorder ? "" : "border border-border"}`
-      : color === "table"
-        ? `bg-surface hover:bg-amber-100 text-text-muted hover:text-amber-500 ${noBorder ? "" : "border border-border"}`
-        : color === "muted"
-          ? `bg-primary/5 hover:bg-primary/10 ${noBorder ? "" : "border border-border"}`
-          : "bg-primary text-white hover:bg-primary/90";
+    color === "header"
+      ? "header-action"
+      : color === "surface"
+        ? `bg-surface hover:bg-background ${noBorder ? "" : "border border-border"}`
+        : color === "table"
+          ? `bg-surface hover:bg-amber-100 text-text-muted hover:text-amber-500 ${noBorder ? "" : "border border-border"}`
+          : color === "muted"
+            ? `bg-primary/5 hover:bg-primary/10 ${noBorder ? "" : "border border-border"}`
+            : "bg-primary text-white hover:bg-primary/90";
 
   const menu = (
     <div

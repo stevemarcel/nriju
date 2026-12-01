@@ -1,12 +1,33 @@
 import { Link, useSearchParams } from "react-router-dom";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation } from "@tanstack/react-query";
+import useAccountOrders from "../../hooks/useAccountOrders";
 import api from "../../services/api";
-import { Breadcrumb } from "../../components/ui/Navigation";
-import { CircleAlert, KeyRound, Package, RefreshCw, Star } from "lucide-react";
+import AccountShell, { AccountPageHeader } from "../../components/account/AccountShell";
+import { CircleAlert, KeyRound, Package, RefreshCw, Star, Search, ChevronDown } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { formatNaira } from "../../utils/formatMoney";
 import { useAppSelector } from "../../store/store";
 import AccountOrderReviewModal from "../../components/account/AccountOrderReviewModal";
+
+const ACTIVE_ORDER_STATUSES = [
+  "pending",
+  "confirmed",
+  "preparing",
+  "ready_for_pickup",
+  "on_the_way",
+];
+const COMPLETED_ORDER_STATUSES = ["delivered", "picked_up"];
+const CLOSED_ORDER_STATUSES = ["cancelled", "refunded"];
+const DELIVERY_HANDOFF_PAYMENT_METHODS = ["pay_on_delivery", "paystack"];
+const ORDER_SKELETON_ITEMS = [0, 1, 2];
+
+const ORDER_FILTERS = [
+  { value: "all", label: "All orders" },
+  { value: "active", label: "In progress" },
+  { value: "ready_for_pickup", label: "Ready for pickup" },
+  { value: "completed", label: "Completed" },
+  { value: "closed", label: "Cancelled / refunded" },
+];
 
 const STATUS_MAP = {
   pending: { label: "Pending", cls: "bg-amber-100 text-amber-700" },
@@ -55,9 +76,10 @@ const HandoffCode = ({ orderId }) => {
           {codeMutation.data.code}
         </p>
         <p className="mt-1 text-xs leading-5 text-text-secondary">
-          Show this only after you have received the order and completed payment.
+          Share this code with pickup staff or the courier only when your order is ready for
+          immediate handover and any outstanding payment has been confirmed.
         </p>
-        <p className="mt-1 text-xs text-text-muted">
+        <p className="mt-1 text-xs text-text-secondary">
           Expires {new Date(codeMutation.data.expiresAt).toLocaleString("en-NG")}.
         </p>
         <button
@@ -92,7 +114,10 @@ const HandoffCode = ({ orderId }) => {
       ) : null}
       <button
         type="button"
-        onClick={() => codeMutation.mutate()}
+        onClick={() => {
+          setNow(Date.now());
+          codeMutation.mutate();
+        }}
         disabled={codeMutation.isPending}
         aria-busy={codeMutation.isPending}
         className="inline-flex min-h-10 items-center gap-2 rounded-button border border-primary px-3 text-sm font-semibold text-primary outline-none hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
@@ -117,18 +142,47 @@ const HandoffCode = ({ orderId }) => {
 
 const AccountOrdersPage = () => {
   const userId = useAppSelector((state) => state.auth.user?._id);
-  const [filter, setFilter] = useState("all");
   const [searchParams, setSearchParams] = useSearchParams();
-  const { data: ordersData, isPending } = useQuery({
-    queryKey: ["orders", "mine", userId],
-    enabled: Boolean(userId),
-    queryFn: async () => (await api.get("/orders")).data,
-    refetchInterval: 15000,
-    refetchOnWindowFocus: true,
-  });
+  const filter = searchParams.get("status") || "all";
+  const setFilter = (value) => {
+    setVisibleCount(8);
+    const next = new URLSearchParams(searchParams);
+    next.delete("order");
+    next.delete("action");
+    if (value === "all") next.delete("status");
+    else next.set("status", value);
+    setSearchParams(next, { replace: true });
+  };
+  const [search, setSearch] = useState("");
+  const [expanded, setExpanded] = useState({});
+  const {
+    data: ordersData,
+    isPending,
+    isError,
+    refetch,
+    isFetching,
+  } = useAccountOrders(userId, { live: true });
+  const [visibleCount, setVisibleCount] = useState(8);
 
   const orders = ordersData?.data || [];
-  const filtered = filter === "all" ? orders : orders.filter((o) => o.status === filter);
+  const matches = (o, value) =>
+    value === "all" ||
+    (value === "active"
+      ? ACTIVE_ORDER_STATUSES.includes(o.status)
+      : value === "completed"
+        ? COMPLETED_ORDER_STATUSES.includes(o.status)
+        : value === "closed"
+          ? CLOSED_ORDER_STATUSES.includes(o.status)
+          : o.status === value);
+  const filtered = orders.filter(
+    (o) =>
+      matches(o, filter) &&
+      `${o.orderNumber} ${(o.items || []).map((item) => item.name).join(" ")}`
+        .toLowerCase()
+        .includes(search.trim().toLowerCase()),
+  );
+  const targetIndex = filtered.findIndex((o) => o._id === searchParams.get("order"));
+  const displayed = filtered.slice(0, Math.max(visibleCount, targetIndex + 1));
   const reviewOrderId = searchParams.get("action") === "review" ? searchParams.get("order") : null;
 
   const closeReview = useCallback(() => {
@@ -150,175 +204,242 @@ const AccountOrdersPage = () => {
     if (!orderId || searchParams.get("action") === "review" || isPending) return;
     document
       .getElementById(`order-${orderId}`)
-      ?.scrollIntoView({ behavior: "smooth", block: "center" });
-  }, [isPending, searchParams]);
-
-  const filters = [
-    { value: "all", label: "All" },
-    { value: "pending", label: "Pending" },
-    { value: "confirmed", label: "Confirmed" },
-    { value: "preparing", label: "Preparing" },
-    { value: "on_the_way", label: "On the Way" },
-    { value: "delivered", label: "Delivered" },
-    { value: "cancelled", label: "Cancelled" },
-  ];
+      ?.scrollIntoView({
+        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+        block: "center",
+      });
+  }, [isPending, searchParams, targetIndex]);
 
   return (
-    <div className="min-h-screen bg-background">
-      {/* Top bar */}
-      <div className="bg-surface border-b border-border-soft">
-        <div className="container mx-auto px-4 py-4">
-          <Breadcrumb crumbs={[{ label: "Account", to: "/account" }, { label: "Orders" }]} />
-        </div>
-      </div>
-
-      <div className="container mx-auto px-4 py-8">
-        {/* Page title */}
-        <div className="mb-6">
-          <h1 className="font-heading text-2xl font-bold text-text sm:text-3xl">My Orders</h1>
-          <p className="text-text-muted mt-1 text-sm">Track and manage your Nriju orders.</p>
-        </div>
-
+    <AccountShell>
+      <AccountPageHeader
+        icon={Package}
+        title="My orders"
+        description="Track your purchases, check collection codes and review completed orders."
+        actions={
+          <button
+            type="button"
+            disabled={isFetching}
+            onClick={() => refetch()}
+            className="btn-outline"
+          >
+            <RefreshCw
+              className={`h-4 w-4 ${isFetching ? "animate-spin motion-reduce:animate-none" : ""}`}
+              aria-hidden="true"
+            />{" "}
+            Refresh
+          </button>
+        }
+      />
+      <div className="account-card mb-5 !p-4">
+        <label className="relative block">
+          <span className="sr-only">Search orders</span>
+          <Search
+            className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary"
+            aria-hidden="true"
+          />
+          <input
+            value={search}
+            onChange={(event) => {
+              setSearch(event.target.value);
+              setVisibleCount(8);
+            }}
+            placeholder="Search by order number or product"
+            className="account-field pl-10"
+          />
+        </label>
+        <p className="mt-3 text-xs text-text-secondary">
+          {isPending ? (
+            <span className="nr-skeleton h-4 w-28" role="status" aria-label="Loading order count" />
+          ) : isError ? (
+            "Order count unavailable"
+          ) : (
+            `${filtered.length} of ${orders.length} orders`
+          )}
+        </p>
         {/* Filter bar */}
-        <div className="flex items-center gap-2 mb-6 overflow-x-auto pb-2 no-scrollbar">
-          {filters.map((f) => (
+        <div className="mt-3 flex flex-wrap items-center gap-2">
+          {ORDER_FILTERS.map((f) => (
             <button
               key={f.value}
+              type="button"
+              aria-pressed={filter === f.value}
               onClick={() => setFilter(f.value)}
               className={`whitespace-nowrap px-4 py-2 rounded-full text-sm font-medium border transition-colors ${
                 filter === f.value
-                  ? "bg-primary text-white border-primary shadow-sm"
-                  : "bg-surface border-border-soft text-text hover:border-primary"
+                  ? "bg-primary text-on-accent border-primary"
+                  : "bg-background border-border text-text-secondary hover:border-primary hover:text-primary"
               }`}
             >
               {f.label}
               {f.value !== "all" && (
                 <span className="ml-1.5 text-xs opacity-70">
-                  ({orders.filter((o) => o.status === f.value).length})
+                  ({orders.filter((o) => matches(o, f.value)).length})
                 </span>
               )}
             </button>
           ))}
         </div>
-
-        {/* Orders list */}
-        {isPending ? (
-          <div className="space-y-4">
-            {[...Array(3)].map((_, i) => (
-              <div
-                key={i}
-                className="h-32 bg-surface rounded-xl border border-border-soft animate-pulse"
-              />
-            ))}
+      </div>
+      {/* Orders list */}
+      {isPending ? (
+        <div className="space-y-4">
+          {ORDER_SKELETON_ITEMS.map((i) => (
+            <div
+              key={i}
+              className="nr-skeleton block h-32 w-full rounded-xl border border-border-soft"
+            />
+          ))}
+        </div>
+      ) : isError ? (
+        <div role="alert" className="account-card text-center">
+          <CircleAlert className="mx-auto h-8 w-8 text-primary" aria-hidden="true" />
+          <h2 className="mt-3 font-heading text-lg font-bold">Orders could not be loaded</h2>
+          <p className="mt-2 text-sm text-text-secondary">
+            Please try again to view your order history.
+          </p>
+          <button type="button" onClick={() => refetch()} className="btn-outline mt-4">
+            Try again
+          </button>
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="text-center px-5 py-14 bg-background rounded-card border border-border-soft shadow-sm">
+          <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-accent-soft flex items-center justify-center">
+            <Package className="w-7 h-7 text-primary" />
           </div>
-        ) : filtered.length === 0 ? (
-          <div className="text-center py-16 bg-surface rounded-xl border border-dashed border-border-soft">
-            <div className="w-14 h-14 mx-auto mb-4 rounded-full bg-background flex items-center justify-center">
-              <Package className="w-7 h-7 text-text-muted opacity-50" />
-            </div>
-            <h3 className="font-heading text-lg font-semibold text-text">No orders found</h3>
-            <p className="text-text-muted text-sm mt-1 max-w-sm mx-auto">
-              {filter === "all"
-                ? "You haven't placed any orders yet."
-                : `No orders with status "${filter}".`}
-            </p>
-            <Link
-              to="/shop"
-              className="inline-flex items-center gap-2 mt-4 px-5 py-2.5 bg-primary text-white text-sm font-medium rounded-lg hover:bg-primary/95 transition-colors"
+          <h3 className="font-heading text-lg font-semibold text-text">No orders found</h3>
+          <p className="text-text-secondary text-sm mt-1 max-w-sm mx-auto">
+            {orders.length === 0
+              ? "You haven’t placed any orders yet."
+              : "No orders match these filters."}
+          </p>
+          {orders.length ? (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch("");
+                setFilter("all");
+              }}
+              className="btn-outline mt-4"
             >
-              Browse Menu
+              Clear filters
+            </button>
+          ) : (
+            <Link to="/shop" className="btn-primary mt-4">
+              Explore the shop
             </Link>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {filtered.map((o) => (
-              <div
-                key={o._id}
-                id={`order-${o._id}`}
-                className="bg-surface rounded-xl border border-border-soft p-5 hover:shadow-sm transition-shadow"
-              >
-                <div className="flex items-start justify-between mb-4">
-                  <div>
-                    <div className="font-heading font-semibold text-text text-sm">
-                      {o.orderNumber}
-                    </div>
-                    <div className="text-xs text-text-muted mt-0.5">
-                      Ordered{" "}
-                      {new Date(o.createdAt).toLocaleDateString("en-NG", {
-                        year: "numeric",
-                        month: "short",
-                        day: "numeric",
-                      })}
-                    </div>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {displayed.map((o) => (
+            <div
+              key={o._id}
+              id={`order-${o._id}`}
+              className="group scroll-mt-24 rounded-card border border-border-soft bg-background p-4 shadow-sm transition-[border-color,box-shadow] hover:border-primary/25 hover:shadow-soft sm:p-5"
+            >
+              <div className="mb-4 flex flex-wrap items-start justify-between gap-3 rounded-xl bg-background-soft p-4">
+                <div>
+                  <div className="font-heading font-bold text-text text-base">{o.orderNumber}</div>
+                  <div className="text-xs text-text-secondary mt-0.5">
+                    Ordered{" "}
+                    {new Date(o.createdAt).toLocaleDateString("en-NG", {
+                      year: "numeric",
+                      month: "short",
+                      day: "numeric",
+                    })}
                   </div>
-                  <span
-                    className={`text-xs font-medium px-2.5 py-1 rounded-full ${
-                      STATUS_MAP[o.status]?.cls || "bg-background text-text-muted"
-                    }`}
-                  >
-                    {STATUS_MAP[o.status]?.label || o.status}
-                  </span>
                 </div>
+                <span
+                  className={`text-xs font-medium px-2.5 py-1 rounded-full ${
+                    STATUS_MAP[o.status]?.cls || "bg-background text-text-secondary"
+                  }`}
+                >
+                  {STATUS_MAP[o.status]?.label || o.status}
+                </span>
+              </div>
 
-                <div className="space-y-2 mb-4">
-                  {o.items.slice(0, 3).map((item, i) => (
-                    <div key={i} className="flex items-center gap-3 text-sm">
-                      <div className="w-8 h-8 rounded bg-background flex items-center justify-center text-xs font-medium text-text-muted border border-border-soft">
-                        {item.quantity}×
-                      </div>
-                      <span className="text-text truncate">{item.name}</span>
-                      <span className="text-xs text-text-muted ml-auto">
-                        {formatNaira(item.price * item.quantity)}
-                      </span>
+              <div className="space-y-2 mb-4">
+                {o.items.slice(0, expanded[o._id] ? o.items.length : 3).map((item, i) => (
+                  <div key={i} className="flex items-center gap-3 text-sm">
+                    <div className="w-8 h-8 rounded bg-accent-soft flex items-center justify-center text-xs font-medium text-text-secondary border border-border-soft">
+                      {item.quantity}×
                     </div>
-                  ))}
-                  {o.items.length > 3 && (
-                    <div className="text-xs text-text-muted">
-                      +{o.items.length - 3} more item(s)
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex items-center justify-between pt-4 border-t border-border-soft">
-                  <div>
-                    <div className="font-heading font-bold text-text">{formatNaira(o.total)}</div>
-                    <div className="text-xs text-text-muted capitalize">
-                      {o.deliveryMethod} delivery
-                    </div>
-                  </div>
-                  <div className="flex items-center gap-3">
-                    <span className="text-xs text-text-muted">
-                      {o.items.length} item{o.items.length !== 1 ? "s" : ""}
+                    <span className="text-text truncate">{item.name}</span>
+                    <span className="text-xs text-text-secondary ml-auto">
+                      {formatNaira(item.price * item.quantity)}
                     </span>
-                    {["delivered", "picked_up"].includes(o.status) && (
+                  </div>
+                ))}
+                {o.items.length > 3 && (
+                  <button
+                    type="button"
+                    aria-expanded={Boolean(expanded[o._id])}
+                    onClick={() => setExpanded((prev) => ({ ...prev, [o._id]: !prev[o._id] }))}
+                    className="flex min-h-9 items-center gap-1 text-xs font-semibold text-primary hover:underline nr-focus"
+                  >
+                    {expanded[o._id] ? "Show fewer items" : `Show all ${o.items.length} products`}
+                    <ChevronDown
+                      className={`h-4 w-4 ${expanded[o._id] ? "rotate-180" : ""}`}
+                      aria-hidden="true"
+                    />
+                  </button>
+                )}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-soft pt-4">
+                <div>
+                  <div className="font-heading text-xl font-bold text-primary">
+                    {formatNaira(o.total)}
+                  </div>
+                  <div className="text-xs text-text-secondary capitalize">
+                    {o.deliveryMethod === "pickup" ? "Pickup" : "Delivery"}
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <span className="text-xs text-text-secondary">
+                    {o.items.reduce((sum, item) => sum + item.quantity, 0)} items
+                  </span>
+                  {COMPLETED_ORDER_STATUSES.includes(o.status) &&
+                    o.hasReviewableProducts === true && (
                       <button
                         type="button"
                         onClick={() => openReview(o._id)}
-                        className="inline-flex min-h-10 items-center gap-1.5 rounded-button px-2.5 text-sm font-semibold text-primary outline-none transition-colors hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-primary"
+                        className="btn-outline"
                       >
                         <Star className="h-4 w-4" aria-hidden="true" />
                         Review products
                       </button>
                     )}
-                  </div>
                 </div>
-                {(o.status === "on_the_way" &&
-                  ["pay_on_delivery", "paystack"].includes(o.paymentMethod)) ||
-                (o.status === "ready_for_pickup" && o.deliveryMethod === "pickup") ? (
-                  <div className="mt-4 border-t border-border-soft pt-4">
-                    <HandoffCode
-                      key={`${o._id}-${o.handoffOtpGeneratedAt || "initial"}`}
-                      orderId={o._id}
-                    />
-                  </div>
-                ) : null}
               </div>
-            ))}
-          </div>
-        )}
-      </div>
+              {(o.status === "on_the_way" &&
+                DELIVERY_HANDOFF_PAYMENT_METHODS.includes(o.paymentMethod)) ||
+              (o.status === "ready_for_pickup" && o.deliveryMethod === "pickup") ? (
+                <div className="mt-4 border-t border-border-soft pt-4">
+                  <HandoffCode
+                    key={`${o._id}-${o.handoffOtpGeneratedAt || "initial"}`}
+                    orderId={o._id}
+                  />
+                </div>
+              ) : null}
+            </div>
+          ))}
+          {displayed.length < filtered.length && (
+            <div className="flex justify-center pt-3">
+              <button
+                type="button"
+                onClick={() => setVisibleCount((count) => Math.max(count, displayed.length) + 8)}
+                className="btn-outline"
+              >
+                Show more orders ({filtered.length - displayed.length} remaining)
+              </button>
+            </div>
+          )}
+        </div>
+      )}
       <AccountOrderReviewModal orderId={reviewOrderId} onClose={closeReview} />
-    </div>
+    </AccountShell>
   );
 };
 

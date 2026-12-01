@@ -7,6 +7,7 @@ import {
   Package,
   ShoppingCart,
   UserCog,
+  ShieldCheck,
   Star,
   Ticket,
   Settings,
@@ -30,10 +31,12 @@ const nav = [
   { to: "/admin/pickup", label: "Pickup operations", icon: MapPinned },
   { to: "/admin/pickup-locations", label: "Pickup locations", icon: MapPinned },
   { to: "/admin/users", label: "Staff & Users", icon: UserCog },
+  { to: "/admin/account-recovery", label: "Account recovery", icon: ShieldCheck },
   { to: "/admin/reviews", label: "Reviews", icon: Star },
   { to: "/admin/coupons", label: "Coupons", icon: Ticket },
   { to: "/admin/newsletter", label: "Newsletter", icon: Mail },
   { to: "/admin/activities", label: "Activities", icon: Clock },
+  { to: "/admin/staff-authenticator", label: "Staff authenticator", icon: ShieldCheck },
   { to: "/admin/settings", label: "Settings", icon: Settings },
 ];
 

@@ -16,7 +16,11 @@ const LoginPage = () => {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState("");
+  const [error, setError] = useState(
+    new URLSearchParams(location.search).get("google") === "failed"
+      ? "Google sign-in could not be completed. If you already have a Nriju account, sign in with its existing method or recover your password."
+      : "",
+  );
 
   // Where the user was headed before being bounced here by a route guard.
   // ProtectedRoute / the auth:unauthorized handler both stash it in
@@ -24,14 +28,16 @@ const LoginPage = () => {
   // to the account dashboard.
   const requestedFrom = location.state?.from?.pathname;
   const destinationFor = (account) =>
-    requestedFrom ||
-    (account?.role === "courier"
-      ? "/courier"
-      : account?.role === "pickupStaff"
-        ? "/pickup"
-        : ["admin", "superAdmin"].includes(account?.role)
-          ? "/admin"
-          : "/");
+    account?.isVerified === false
+      ? "/verify-email"
+      : (requestedFrom === "/verify-email" ? "/account" : requestedFrom) ||
+        (account?.role === "courier"
+          ? "/courier"
+          : account?.role === "pickupStaff"
+            ? "/pickup"
+            : ["admin", "superAdmin"].includes(account?.role)
+              ? "/admin"
+              : "/");
 
   // Redirect if already logged in
   useEffect(() => {
@@ -48,7 +54,7 @@ const LoginPage = () => {
       const account = res.data.data;
       dispatch(setUser(account));
       // Merge guest cart into server cart
-      dispatch(mergeGuestCart());
+      if (account.isVerified) dispatch(mergeGuestCart());
       navigate(destinationFor(account), { replace: true });
     } catch (err) {
       setError(err.response?.data?.message || "Login failed. Please try again.");
@@ -181,6 +187,12 @@ const LoginPage = () => {
           </button>
         </form>
 
+        <Link
+          to="/account-recovery"
+          className="mt-5 block text-center text-sm font-semibold text-primary hover:underline"
+        >
+          Lost access to your email? Recover your account
+        </Link>
         <div className="mt-6 text-center text-sm text-text-muted">
           Don't have an account?{" "}
           <Link

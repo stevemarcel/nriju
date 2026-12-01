@@ -1,3 +1,4 @@
+import { ConfirmModal } from "./ConfirmModal";
 import { useEffect, useRef, useState } from "react";
 import ReactCrop from "react-image-crop";
 import "react-image-crop/dist/ReactCrop.css";
@@ -67,32 +68,62 @@ const CropAvatar = ({
   const [localError, setLocalError] = useState("");
   const [displayImageFailed, setDisplayImageFailed] = useState(false);
   const imgRef = useRef(null);
+  const dialogRef = useRef(null);
+  const previousFocusRef = useRef(null);
   const fileInputRef = useRef(null);
   const sourceRequestRef = useRef(0);
 
   const busy = processing || isSaving || isDeleting;
   const visibleError = error || localError;
 
-  usePageScrollLock(editOpen || deleteOpen);
+  usePageScrollLock(editOpen);
 
   useEffect(() => {
     setDisplayImageFailed(false);
   }, [initialSrc]);
 
   useEffect(() => {
-    if (!editOpen && !deleteOpen) return undefined;
+    if (!editOpen) return undefined;
 
     const handleKeyDown = (event) => {
-      if (event.key !== "Escape" || busy) return;
-      if (editOpen) closeEditor();
-      if (deleteOpen) setDeleteOpen(false);
+      if (event.key === "Escape" && !busy) closeEditor();
+      if (event.key !== "Tab") return;
+      const focusable = dialogRef.current?.querySelectorAll(
+        'button:not([disabled]), input:not([disabled]):not([type="hidden"]):not(.hidden), [tabindex="0"]',
+      );
+      if (!focusable?.length) {
+        event.preventDefault();
+        return;
+      }
+      const first = focusable[0],
+        last = focusable[focusable.length - 1];
+      if (
+        event.shiftKey &&
+        (document.activeElement === first || !dialogRef.current.contains(document.activeElement))
+      ) {
+        event.preventDefault();
+        last.focus();
+      } else if (
+        !event.shiftKey &&
+        (document.activeElement === last || !dialogRef.current.contains(document.activeElement))
+      ) {
+        event.preventDefault();
+        first.focus();
+      }
     };
 
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
     // closeEditor is intentionally a local state reset used only while the modal is open.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [editOpen, deleteOpen, busy]);
+  }, [editOpen, busy]);
+
+  useEffect(() => {
+    if (!editOpen) return undefined;
+    previousFocusRef.current = document.activeElement;
+    dialogRef.current?.focus();
+    return () => previousFocusRef.current?.focus?.();
+  }, [editOpen]);
 
   function clearMessages() {
     setLocalError("");
@@ -136,7 +167,8 @@ const CropAvatar = ({
       if (!(blob instanceof Blob) || !blob.type.startsWith("image/")) {
         throw new Error("The server did not return a valid image.");
       }
-      setSrc(await blobToDataUrl(blob));
+      const dataUrl = await blobToDataUrl(blob);
+      if (requestId === sourceRequestRef.current) setSrc(dataUrl);
     } catch (err) {
       if (requestId === sourceRequestRef.current) {
         setLocalError(err?.message || "Could not load your current picture for editing.");
@@ -206,6 +238,7 @@ const CropAvatar = ({
 
   async function handleConfirmDelete() {
     clearMessages();
+    setDeleteOpen(false);
     try {
       const success = await onDeleted();
       if (success !== false) setDeleteOpen(false);
@@ -225,8 +258,8 @@ const CropAvatar = ({
 
   return (
     <>
-      <div className="flex flex-col items-center gap-4">
-        <div className="h-32 w-32 overflow-hidden rounded-full border-2 border-primary/20 bg-primary/10 shadow-sm">
+      <div className="flex flex-col items-center gap-4 rounded-card border border-border-soft bg-background-soft p-5 sm:p-7">
+        <div className="h-32 w-32 overflow-hidden rounded-full border-4 border-background bg-accent-soft shadow-soft ring-2 ring-primary/20">
           {initialSrc && !displayImageFailed ? (
             <img
               src={initialSrc}
@@ -241,15 +274,15 @@ const CropAvatar = ({
           )}
         </div>
 
-        <div className="flex flex-wrap items-center justify-center gap-3">
+        <div className="flex w-full flex-wrap items-center justify-center gap-3">
           <button
             type="button"
             onClick={handleOpenEditor}
             disabled={busy}
-            className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+            className="btn-primary min-w-0"
           >
             <Pencil className="h-4 w-4" />
-            Edit
+            {initialSrc ? "Edit photo" : "Upload photo"}
           </button>
           <button
             type="button"
@@ -258,32 +291,39 @@ const CropAvatar = ({
               setDeleteOpen(true);
             }}
             disabled={!initialSrc || busy}
-            className="inline-flex items-center gap-2 rounded-lg border border-red-200 bg-surface px-5 py-2.5 text-sm font-semibold text-red-600 transition-colors hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-40"
+            className="btn-danger"
           >
             <Trash2 className="h-4 w-4" />
-            Delete
+            {isDeleting ? "Removing…" : "Remove photo"}
           </button>
         </div>
-        <p className="text-center text-xs text-text-muted">JPG, PNG, or WebP · Maximum 5 MB</p>
+        <p className="text-center text-xs text-text-secondary">JPG, PNG, or WebP · Maximum 5 MB</p>
+        {!editOpen && visibleError && (
+          <p role="alert" className="text-sm text-destructive">
+            {visibleError}
+          </p>
+        )}
       </div>
 
       {editOpen && (
         <div
-          className="fixed inset-0 z-100 flex items-center justify-center overflow-y-auto overscroll-contain bg-black/60 p-4"
+          className="fixed inset-0 z-100 flex items-center justify-center overflow-y-auto overscroll-contain bg-text/50 backdrop-blur-sm p-4"
           role="presentation"
         >
           <section
+            ref={dialogRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby="edit-avatar-title"
-            className="my-auto w-full max-w-xl rounded-2xl bg-surface p-5 shadow-2xl sm:p-7"
+            className="my-auto w-full max-w-xl rounded-card border border-border-soft bg-background p-5 shadow-2xl sm:p-7"
           >
-            <div className="mb-5 flex items-start justify-between gap-4">
+            <div className="mb-5 flex items-start justify-between gap-4 border-b border-border-soft pb-4">
               <div>
                 <h2 id="edit-avatar-title" className="font-heading text-xl font-bold text-text">
                   Edit profile photo
                 </h2>
-                <p className="mt-1 text-sm text-text-muted">
+                <p className="mt-1 text-sm text-text-secondary">
                   Drag the image and adjust the handles to frame your photo.
                 </p>
               </div>
@@ -300,7 +340,7 @@ const CropAvatar = ({
 
             <div className="flex min-h-62.5 flex-col items-center justify-center rounded-xl border border-border-soft bg-background-soft p-4">
               {loadingSource ? (
-                <div className="flex flex-col items-center gap-3 py-12 text-sm text-text-muted">
+                <div className="flex flex-col items-center gap-3 py-12 text-sm text-text-secondary">
                   <LoaderCircle className="h-6 w-6 animate-spin text-primary" />
                   Loading your current photo…
                 </div>
@@ -329,7 +369,7 @@ const CropAvatar = ({
                     <ImagePlus className="h-8 w-8" />
                   </div>
                   <p className="font-medium text-text">Choose a photo to get started</p>
-                  <p className="text-sm text-text-muted">
+                  <p className="text-sm text-text-secondary">
                     You can crop and preview it before saving.
                   </p>
                 </div>
@@ -358,16 +398,16 @@ const CropAvatar = ({
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={busy || loadingSource}
-                className="inline-flex items-center gap-2 rounded-lg border border-border-soft bg-surface px-4 py-2.5 text-sm font-semibold text-text transition-colors hover:bg-background-soft disabled:cursor-not-allowed disabled:opacity-50"
+                className="btn-outline"
               >
                 <Upload className="h-4 w-4" />
-                Change
+                Choose photo
               </button>
               <button
                 type="button"
                 onClick={closeEditor}
                 disabled={busy || loadingSource}
-                className="inline-flex items-center gap-2 rounded-lg border border-border-soft bg-surface px-4 py-2.5 text-sm font-semibold text-text transition-colors hover:bg-background-soft disabled:cursor-not-allowed disabled:opacity-50"
+                className="btn-outline"
               >
                 Cancel
               </button>
@@ -375,83 +415,29 @@ const CropAvatar = ({
                 type="button"
                 onClick={handleSaveCrop}
                 disabled={busy || loadingSource || !src || !imageLoaded || !completedCrop?.width}
-                className="inline-flex items-center gap-2 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+                className="btn-primary"
               >
                 {busy ? (
                   <LoaderCircle className="h-4 w-4 animate-spin" />
                 ) : (
                   <Check className="h-4 w-4" />
                 )}
-                {processing || isSaving ? "Saving…" : "Save"}
+                {processing || isSaving ? "Saving…" : "Apply & upload"}
               </button>
             </div>
           </section>
         </div>
       )}
 
-      {deleteOpen && (
-        <div
-          className="fixed inset-0 z-100 flex items-center justify-center overflow-hidden overscroll-none bg-black/60 p-4"
-          role="presentation"
-        >
-          <section
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="delete-avatar-title"
-            className="w-full max-w-md rounded-2xl bg-surface p-6 shadow-2xl"
-          >
-            <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-red-50 text-red-600">
-              <Trash2 className="h-6 w-6" />
-            </div>
-            <h2
-              id="delete-avatar-title"
-              className="text-center font-heading text-xl font-bold text-text"
-            >
-              Remove profile photo?
-            </h2>
-            <p className="mt-2 text-center text-sm leading-6 text-text-muted">
-              Your profile will show your initials instead of your photo. You can upload a new photo
-              anytime.
-            </p>
-
-            {visibleError && (
-              <div
-                className="mt-4 flex items-start gap-2 rounded-lg bg-red-50 p-3 text-sm text-red-700"
-                role="alert"
-              >
-                <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
-                <span>{visibleError}</span>
-              </div>
-            )}
-
-            <div className="mt-6 flex flex-col-reverse gap-2 sm:flex-row sm:justify-center">
-              <button
-                type="button"
-                onClick={() => {
-                  if (!busy) setDeleteOpen(false);
-                }}
-                disabled={busy}
-                className="rounded-lg border border-border-soft bg-surface px-5 py-2.5 text-sm font-semibold text-text transition-colors hover:bg-background-soft disabled:opacity-50"
-              >
-                Keep photo
-              </button>
-              <button
-                type="button"
-                onClick={handleConfirmDelete}
-                disabled={busy}
-                className="inline-flex items-center justify-center gap-2 rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-red-700 disabled:opacity-50"
-              >
-                {isDeleting ? (
-                  <LoaderCircle className="h-4 w-4 animate-spin" />
-                ) : (
-                  <Trash2 className="h-4 w-4" />
-                )}
-                {isDeleting ? "Removing..." : "Remove photo"}
-              </button>
-            </div>
-          </section>
-        </div>
-      )}
+      <ConfirmModal
+        open={deleteOpen}
+        title="Remove profile photo?"
+        description="Your profile will show your initials instead. You can upload a new photo anytime."
+        confirmLabel="Remove photo"
+        variant="destructive"
+        onCancel={() => setDeleteOpen(false)}
+        onConfirm={handleConfirmDelete}
+      />
     </>
   );
 };

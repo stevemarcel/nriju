@@ -1,231 +1,108 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
-import { useAppSelector, useAppDispatch } from "../../store/store";
-import { setUser } from "../../slices/authSlice";
+import { Link } from "react-router-dom";
+import { Lock, Mail, ShieldCheck, CheckCircle2, LoaderCircle, ChevronRight } from "lucide-react";
+import { useAppSelector } from "../../store/store";
 import api from "../../services/api";
-import { Breadcrumb } from "../../components/ui/Navigation";
-import {
-  Lock,
-  Eye,
-  EyeOff,
-  Save,
-  CheckCircle,
-  AlertCircle,
-} from "lucide-react";
+import AccountShell, {
+  AccountPageHeader,
+  AccountSection,
+} from "../../components/account/AccountShell";
 
 const ChangePasswordPage = () => {
-  const navigate = useNavigate();
-  const dispatch = useAppDispatch();
-  const { user } = useAppSelector((s) => s.auth);
-
-  const [form, setForm] = useState({
-    currentPassword: "",
-    newPassword: "",
-    confirmPassword: "",
-  });
-  const [showCurrent, setShowCurrent] = useState(false);
-  const [showNew, setShowNew] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [saved, setSaved] = useState(false);
+  const user = useAppSelector((s) => s.auth.user);
+  const [sending, setSending] = useState(false);
+  const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
-
-  const handleChange = (e) => {
-    setForm({ ...form, [e.target.name]: e.target.value });
-  };
-
-  const handleSave = async (e) => {
-    e.preventDefault();
+  const sendLink = async () => {
+    if (sending || sent || !user?.email) return;
+    setSending(true);
     setError("");
-
-    if (form.newPassword !== form.confirmPassword) {
-      setError("New passwords do not match");
-      return;
-    }
-    if (form.newPassword.length < 6) {
-      setError("Password must be at least 6 characters");
-      return;
-    }
-
-    setSaving(true);
     try {
-      const res = await api.put("/auth/change-password", {
-        currentPassword: form.currentPassword,
-        newPassword: form.newPassword,
-      });
-      dispatch(setUser(res.data.data));
-      setSaved(true);
-      setForm({ currentPassword: "", newPassword: "", confirmPassword: "" });
-      setTimeout(() => setSaved(false), 3000);
+      await api.post(
+        "/auth/forgot-password",
+        { email: user.email },
+        { skipGlobalErrorToast: true },
+      );
+      setSent(true);
     } catch (err) {
-      setError(err.response?.data?.message || "Failed to change password.");
+      setError(err.response?.data?.message || "Could not send the link. Please try again.");
     } finally {
-      setSaving(false);
+      setSending(false);
     }
   };
-
   return (
-    <div className="min-h-screen bg-background-soft">
-      {/* Top bar */}
-      <div className="bg-surface border-b border-border-soft">
-        <div className="container mx-auto px-4 py-4">
-          <Breadcrumb
-            crumbs={[
-              { label: "Account", to: "/account" },
-              { label: "Profile", to: "/account/profile" },
-              { label: "Change Password" },
-            ]}
-          />
-        </div>
-      </div>
-
-      <div className="container mx-auto px-4 py-8 max-w-lg">
-        {/* Page title */}
-        <div className="mb-8">
-          <h1 className="font-heading text-2xl font-bold text-text">
-            Change Password
-          </h1>
-          <p className="text-text-muted mt-1 text-sm">
-            Update your account password.
+    <AccountShell>
+      <AccountPageHeader
+        icon={Lock}
+        title="Password & security"
+        description="Manage access to your Nriju account, regardless of how you originally signed up."
+      />
+      <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_16rem]">
+        <AccountSection
+          icon={Mail}
+          title="Set or change your password"
+          description="Verify your email before creating or replacing a password."
+        >
+          <div className="rounded-xl border border-border-soft bg-background-soft p-4">
+            <p className="text-xs font-semibold text-text-secondary">Verification email</p>
+            <p className="mt-1 break-all font-semibold text-text">{user?.email}</p>
+          </div>
+          <p className="my-4 text-sm leading-6 text-text-secondary">
+            We'll send a single-use link to your account email. You can use it to create a Nriju
+            password or replace an existing one. Your Google sign-in will continue to work.
           </p>
-        </div>
-
-        <div className="bg-surface rounded-xl border border-border-soft p-6">
-          <form onSubmit={handleSave} className="space-y-5">
-            {error && (
-              <div className="flex items-center gap-2 p-3 bg-red-50 text-red-600 rounded-lg text-sm">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                {error}
+          {error && (
+            <p role="alert" className="mb-4 rounded-xl bg-error-soft p-3 text-sm text-destructive">
+              {error}
+            </p>
+          )}
+          {sent ? (
+            <div
+              role="status"
+              className="rounded-xl border border-success/20 bg-success-soft p-4 text-sm text-success"
+            >
+              <div className="flex items-center gap-2 font-semibold">
+                <CheckCircle2 className="h-5 w-5" /> Check your inbox
               </div>
-            )}
-            {saved && (
-              <div className="flex items-center gap-2 p-3 bg-emerald-50 text-emerald-600 rounded-lg text-sm">
-                <CheckCircle className="w-4 h-4 shrink-0" />
-                Password changed successfully.
-              </div>
-            )}
-
-            {/* Current Password */}
-            <div>
-              <label className="block text-sm font-medium text-text mb-2">
-                Current Password
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
-                <input
-                  type={showCurrent ? "text" : "password"}
-                  name="currentPassword"
-                  value={form.currentPassword}
-                  onChange={handleChange}
-                  required
-                  className="w-full pl-10 pr-10 py-2.5 bg-background border border-border-soft rounded-lg focus:outline-none focus:border-primary transition-colors text-sm"
-                  placeholder="••••••••"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowCurrent(!showCurrent)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text"
-                  aria-label={showCurrent ? "Hide password" : "Show password"}
-                >
-                  {showCurrent ? (
-                    <EyeOff className="w-4 h-4" />
-                  ) : (
-                    <Eye className="w-4 h-4" />
-                  )}
-                </button>
-              </div>
+              <p className="mt-2">
+                If your account can receive a reset link, it will arrive shortly. The link expires
+                after 30 minutes. Check spam or request another link later from the password
+                recovery page.
+              </p>
+              <Link to="/forgot-password" className="mt-3 inline-block font-semibold underline">
+                Request another link
+              </Link>
             </div>
-
-            {/* New Password */}
-            <div>
-              <label className="block text-sm font-medium text-text mb-2">
-                New Password
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
-                <input
-                  type={showNew ? "text" : "password"}
-                  name="newPassword"
-                  value={form.newPassword}
-                  onChange={handleChange}
-                  required
-                  minLength={6}
-                  className="w-full pl-10 pr-10 py-2.5 bg-background border border-border-soft rounded-lg focus:outline-none focus:border-primary transition-colors text-sm"
-                  placeholder="••••••••"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowNew(!showNew)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text"
-                  aria-label={showNew ? "Hide password" : "Show password"}
-                >
-                  {showNew ? (
-                    <EyeOff className="w-4 h-4" />
-                  ) : (
-                    <Eye className="w-4 h-4" />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {/* Confirm New Password */}
-            <div>
-              <label className="block text-sm font-medium text-text mb-2">
-                Confirm New Password
-              </label>
-              <div className="relative">
-                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-muted" />
-                <input
-                  type={showConfirm ? "text" : "password"}
-                  name="confirmPassword"
-                  value={form.confirmPassword}
-                  onChange={handleChange}
-                  required
-                  minLength={6}
-                  className={`w-full pl-10 pr-10 py-2.5 bg-background border rounded-lg focus:outline-none focus:border-primary transition-colors text-sm ${
-                    form.confirmPassword &&
-                    form.newPassword !== form.confirmPassword
-                      ? "border-red-400"
-                      : "border-border-soft"
-                  }`}
-                  placeholder="••••••••"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowConfirm(!showConfirm)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text"
-                  aria-label={showConfirm ? "Hide password" : "Show password"}
-                >
-                  {showConfirm ? (
-                    <EyeOff className="w-4 h-4" />
-                  ) : (
-                    <Eye className="w-4 h-4" />
-                  )}
-                </button>
-              </div>
-              {form.confirmPassword &&
-                form.newPassword !== form.confirmPassword && (
-                  <p className="text-red-500 text-xs mt-1">
-                    Passwords do not match
-                  </p>
-                )}
-            </div>
-
-            <div className="pt-2 flex items-center gap-3">
-              <button
-                type="submit"
-                disabled={saving}
-                className="px-5 py-2.5 bg-primary text-white text-sm font-medium rounded-lg flex items-center gap-2 hover:bg-primary/95 disabled:opacity-50 transition-colors"
-              >
-                <Save className="w-4 h-4" />
-                {saving ? "Changing..." : "Change Password"}
-              </button>
-            </div>
-          </form>
-        </div>
+          ) : (
+            <button
+              type="button"
+              disabled={sending || !user?.email}
+              onClick={sendLink}
+              className="btn-primary w-full"
+            >
+              {sending ? (
+                <LoaderCircle className="h-4 w-4 animate-spin" />
+              ) : (
+                <Mail className="h-4 w-4" />
+              )}
+              {sending ? "Sending…" : "Send secure link"}
+            </button>
+          )}
+        </AccountSection>
+        <AccountSection icon={ShieldCheck} title="Stay secure">
+          <p className="text-sm leading-6 text-text-secondary">
+            Use a long, unique password. Never share a verification link or password with anyone,
+            including support staff.
+          </p>
+          <Link to="/account/email-change" className="btn-outline mt-5 w-full">
+            Change email <ChevronRight className="h-4 w-4" />
+          </Link>
+          <Link to="/help" className="btn-outline mt-5 w-full">
+            Get help <ChevronRight className="h-4 w-4" />
+          </Link>
+        </AccountSection>
       </div>
-    </div>
+    </AccountShell>
   );
 };
-
 export default ChangePasswordPage;

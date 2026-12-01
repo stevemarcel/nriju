@@ -33,6 +33,18 @@ const userSchema = new mongoose.Schema(
     },
     name: { type: String, required: [true, "Name is required"], trim: true },
     phone: { type: String, default: "" },
+    sessionVersion: { type: Number, default: 0, min: 0 },
+    passwordConfigured: { type: Boolean, select: false },
+    staffVerificationSerial: { type: Number, default: 0, select: false },
+    staffAuthenticatorReady: { type: Boolean, default: false },
+    staffAuthenticatorLegacyBlocked: { type: Boolean, default: false, select: false },
+    staffAuthenticator: {
+      type: new mongoose.Schema(
+        { encryptedSecret: String, recoveryHashes: [String], lastStep: Number },
+        { _id: false },
+      ),
+      select: false,
+    },
     googleId: { type: String, unique: true, sparse: true, index: true },
     avatar: { type: String, default: "" },
     avatarPublicId: { type: String, default: "" },

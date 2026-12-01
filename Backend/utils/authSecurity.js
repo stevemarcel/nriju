@@ -1,0 +1,32 @@
+import { createHash } from "node:crypto";
+import { generateToken } from "./crypto.js";
+
+export const normalizeEmail = (value) =>
+  typeof value === "string" ? value.trim().toLowerCase() : "";
+export const validEmail = (value) =>
+  value.length <= 254 && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(value);
+export const validPassword = (value) =>
+  typeof value === "string" && value.length >= 15 && Buffer.byteLength(value, "utf8") <= 72;
+export const validToken = (value) => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
+export const hashToken = (value) => createHash("sha256").update(value).digest("hex");
+export const issueSecret = () => {
+  const raw = generateToken();
+  return { raw, hash: hashToken(raw) };
+};
+export const versionFilter = (version) =>
+  version === 0
+    ? { $or: [{ sessionVersion: 0 }, { sessionVersion: { $exists: false } }] }
+    : { sessionVersion: version };
+export const identityFilter = (user, email = user.email, version = user.sessionVersion ?? 0) => ({
+  _id: user._id,
+  email,
+  isActive: true,
+  ...versionFilter(version),
+});
+export const clientLink = (path, token) =>
+  `${process.env.CLIENT_URL.replace(/\/$/, "")}${path}#token=${encodeURIComponent(token)}`;
+export const fail = (status, message) => {
+  const error = new Error(message);
+  error.status = status;
+  throw error;
+};

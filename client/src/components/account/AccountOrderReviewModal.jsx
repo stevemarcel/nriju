@@ -6,6 +6,9 @@ import usePageScrollLock from "../../hooks/usePageScrollLock";
 import { notificationKeys } from "../../hooks/useNotifications";
 import api from "../../services/api";
 
+const RATING_VALUES = [1, 2, 3, 4, 5];
+const REVIEW_SKELETON_ITEMS = [0, 1];
+
 const ProductReviewForm = ({ item, orderId }) => {
   const queryClient = useQueryClient();
   const [rating, setRating] = useState(0);
@@ -23,9 +26,10 @@ const ProductReviewForm = ({ item, orderId }) => {
       toast.success("Review submitted. Thank you.");
       await Promise.all([
         queryClient.invalidateQueries({
-          queryKey: ["reviews", "order", orderId],
+          queryKey: ["reviews", "order"],
         }),
         queryClient.invalidateQueries({ queryKey: notificationKeys.all }),
+        queryClient.invalidateQueries({ queryKey: ["orders", "mine"] }),
       ]);
     },
     onError: (requestError) => {
@@ -74,7 +78,7 @@ const ProductReviewForm = ({ item, orderId }) => {
               role="radiogroup"
               aria-label={`Rating for ${item.name}`}
             >
-              {[1, 2, 3, 4, 5].map((value) => (
+              {RATING_VALUES.map((value) => (
                 <button
                   key={value}
                   type="button"
@@ -222,7 +226,7 @@ const AccountOrderReviewModal = ({ orderId, onClose }) => {
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 overscroll-contain sm:px-6 sm:py-5">
           {reviewQuery.isPending ? (
             <div className="space-y-3" aria-label="Loading reviewable products">
-              {[0, 1].map((item) => (
+              {REVIEW_SKELETON_ITEMS.map((item) => (
                 <div key={item} className="h-36 animate-pulse rounded-card bg-background" />
               ))}
             </div>

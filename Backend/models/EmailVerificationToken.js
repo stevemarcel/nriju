@@ -10,6 +10,8 @@ const emailVerificationTokenSchema = new mongoose.Schema(
       required: true,
       index: true,
     },
+    email: { type: String, required: true, lowercase: true, trim: true },
+    sessionVersion: { type: Number, required: true },
     token: {
       type: String,
       required: true,
