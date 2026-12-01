@@ -22,6 +22,8 @@ import {
   TableSkeleton,
   EmptyState,
 } from "../../components/admin/AdminPrimitives";
+import StaffIdentityVerification from "../../components/admin/StaffIdentityVerification";
+import { useAppSelector } from "../../store/store";
 import Dropdown from "../../components/ui/Dropdown";
 import api from "../../services/api";
 import { formatNaira } from "../../utils/formatMoney";
@@ -49,6 +51,43 @@ const readable = (value) => String(value || "Not checked").replaceAll("_", " ");
 const PaymentRow = ({ payment, onRefresh }) => {
   // * Keep transaction details open during verification and refresh.
   const [expanded, setExpanded] = useState(false);
+  // * Only the Super Admin may authorize a new refund or resume an uncertain submission.
+  const isSuperAdmin = useAppSelector((state) => state.auth.user?.role === "superAdmin");
+  const [intent, setIntent] = useState(null);
+  const [grant, setGrant] = useState("");
+  const [acknowledged, setAcknowledged] = useState(false);
+  const refund = payment.refund;
+  const kind = refund?.kind || payment.refundKind;
+  const refundAmount = refund?.amount ?? payment.chargedAmount;
+  const domain = refund?.domain || payment.gatewayDomain;
+  const canAuthorize =
+    isSuperAdmin &&
+    Boolean(kind) &&
+    (!refund || refund.state === "authorized") &&
+    ["test", "live"].includes(domain);
+  const intentMatches =
+    intent && intent.amount === refundAmount && intent.kind === kind && intent.domain === domain;
+  // * Refresh even after a timeout: authorization may have committed before the response failed.
+  const submit = useMutation({
+    mutationFn: async () =>
+      api.post(
+        `/payments/admin/${payment._id}/refund`,
+        { ...intent, grant },
+        { skipGlobalErrorToast: true },
+      ),
+    onSuccess: () => toast.info("Refund request checked. Review its status below."),
+    onError: (error) =>
+      toast.error(
+        error?.response?.data?.message ||
+          "Refund outcome uncertain. Check its status before retrying.",
+      ),
+    onSettled: async () => {
+      setIntent(null);
+      setGrant("");
+      setAcknowledged(false);
+      await onRefresh();
+    },
+  });
   // * Gateway verification remains attached to this transaction, not the selected filter.
   const verify = useMutation({
     mutationFn: async () =>
@@ -56,12 +95,17 @@ const PaymentRow = ({ payment, onRefresh }) => {
         .data.data,
     onSuccess: async (data) => {
       await onRefresh();
+      const updatedRefund = data.order?.refunds?.find(
+        (entry) => entry.reference === refund?.reference,
+      );
       toast.info(
-        data.status === "success"
-          ? "Payment verified."
-          : data.status === "review"
-            ? "Payment requires reconciliation. Do not fulfil or charge again."
-            : "Gateway status refreshed.",
+        updatedRefund
+          ? `Refund status: ${readable(updatedRefund.state)}.`
+          : data.status === "success"
+            ? "Payment verified."
+            : data.status === "review"
+              ? "Payment requires reconciliation. Do not fulfil or charge again."
+              : "Gateway status refreshed.",
       );
     },
     onError: (error) => toast.error(error?.response?.data?.message || "Unable to verify payment."),
@@ -70,6 +114,12 @@ const PaymentRow = ({ payment, onRefresh }) => {
   const order = payment.order;
   const status = payment.reviewReason ? "review" : payment.status;
   const detailId = `payment-details-${payment._id}`;
+  // ? Close the authorization panel and discard its local confirmation.
+  const closeRefund = () => {
+    setIntent(null);
+    setGrant("");
+    setAcknowledged(false);
+  };
 
   return (
     <>
@@ -95,7 +145,11 @@ const PaymentRow = ({ payment, onRefresh }) => {
             className="btn-ghost btn-compact whitespace-nowrap"
             aria-expanded={expanded}
             aria-controls={detailId}
-            onClick={() => setExpanded((value) => !value)}
+            onClick={() => {
+              if (expanded) closeRefund();
+              setExpanded((value) => !value);
+            }}
+            disabled={submit.isPending}
           >
             <Eye className="h-4 w-4" aria-hidden="true" /> Details
             <ChevronDown
@@ -133,15 +187,66 @@ const PaymentRow = ({ payment, onRefresh }) => {
                 </div>
               ))}
             </dl>
-            {payment.reviewReason && (
+            {/* Durable refund history */}
+            {refund && (
+              <section className="admin-panel p-4 space-y-2" aria-label="Refund record">
+                <h3 className="font-heading font-bold">Refund record</h3>
+                <dl className="grid gap-3 text-sm sm:grid-cols-3">
+                  {[
+                    ["Reference", refund.reference],
+                    ["Amount", money(refund.amount)],
+                    ["Status", readable(refund.state)],
+                    ["Type", readable(refund.kind)],
+                    ["Environment", refund.domain],
+                    [
+                      "Completion verified",
+                      refund.processedAt
+                        ? new Date(refund.processedAt).toLocaleString("en-NG")
+                        : "Not yet verified",
+                    ],
+                  ].map(([label, value]) => (
+                    <div key={label}>
+                      <dt className="text-xs text-text-secondary">{label}</dt>
+                      <dd className="font-semibold wrap-break-word">{value}</dd>
+                    </div>
+                  ))}
+                </dl>
+                {refund.kind === "primary" && (
+                  <p className="text-sm text-text-secondary">
+                    Stock is not automatically returned to inventory. Inspect and reconcile it
+                    separately.
+                  </p>
+                )}
+                {refund.state === "needs-attention" && (
+                  <p className="text-sm text-text-secondary">
+                    Resolve this existing refund in Paystack and recheck it here. Do not create
+                    another refund.
+                  </p>
+                )}
+                {refund.state === "failed" && (
+                  <p className="text-sm text-text-secondary">
+                    Refund failed. Keep this transaction under review and contact Paystack support
+                    before any further financial action.
+                  </p>
+                )}
+                {refund.state === "processed" && (
+                  <p className="text-sm text-text-secondary">
+                    Paystack has processed this refund. The customer's bank may take additional time
+                    to credit the account.
+                  </p>
+                )}
+              </section>
+            )}
+            {/* Unresolved payment review */}
+            {payment.reviewReason && !refund && (
               <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
                 <ShieldAlert className="h-5 w-5 shrink-0" />
                 <div>
                   <strong className="capitalize">{readable(payment.reviewReason)}</strong>
                   <p>
-                    Re-verify the transaction. If the conflict remains, use Paystack's dashboard and
-                    follow your documented refund or reconciliation procedure. Do not manually mark
-                    the order paid.
+                    Re-verify the transaction. If an eligible late or duplicate charge remains, the
+                    Super Admin can authorize its refund below. Other conflicts require manual
+                    reconciliation. Do not manually mark the order paid.
                   </p>
                 </div>
               </div>
@@ -149,12 +254,90 @@ const PaymentRow = ({ payment, onRefresh }) => {
             <button
               type="button"
               className="btn-outline"
-              disabled={verify.isPending}
+              disabled={verify.isPending || submit.isPending}
               onClick={() => verify.mutate()}
             >
               <RefreshCw className={`h-4 w-4 ${verify.isPending ? "animate-spin" : ""}`} />
-              {verify.isPending ? "Verifying…" : "Verify with Paystack"}
+              {verify.isPending
+                ? "Verifying…"
+                : refund
+                  ? "Check refund with Paystack"
+                  : "Verify with Paystack"}
             </button>
+            {/* Explicit financial authorization */}
+            {canAuthorize && expanded && (
+              <section className="admin-panel p-4 space-y-3">
+                {!intent ? (
+                  <button
+                    type="button"
+                    className="btn-outline"
+                    disabled={verify.isPending || submit.isPending}
+                    onClick={() => setIntent({ amount: refundAmount, kind, domain })}
+                  >
+                    {refund ? "Resume authorized refund" : "Authorize full refund"}
+                  </button>
+                ) : (
+                  <>
+                    <h3 className="font-heading font-bold">
+                      {refund ? "Resume the same refund" : "Authorize a full refund"}
+                    </h3>
+                    <p className="text-sm text-text-secondary">
+                      Refund {money(intent.amount)} to the original payment through Paystack (
+                      {intent.domain}).{" "}
+                      {intent.kind === "primary"
+                        ? "This stops fulfilment; once verified, the order is marked refunded. Stock remains excluded from saleable inventory until separately inspected."
+                        : "Only this exceptional charge is refunded; the original order and its stock are not changed."}
+                    </p>
+                    <label className="flex gap-2 items-start text-sm">
+                      <input
+                        type="checkbox"
+                        className="mt-1 accent-primary"
+                        checked={acknowledged}
+                        onChange={(event) => setAcknowledged(event.target.checked)}
+                        disabled={submit.isPending}
+                      />
+                      <span>I confirm the amount, environment and order implications.</span>
+                    </label>
+                    {!intentMatches && (
+                      <p className="text-sm text-destructive">
+                        Payment details changed. Cancel and review the new amount before
+                        authorizing.
+                      </p>
+                    )}
+                    <StaffIdentityVerification
+                      purpose="payment:refund"
+                      resource={payment._id}
+                      onVerified={setGrant}
+                      disabled={submit.isPending}
+                    />
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        className="btn-danger-solid"
+                        disabled={
+                          !intentMatches ||
+                          !grant ||
+                          !acknowledged ||
+                          submit.isPending ||
+                          verify.isPending
+                        }
+                        onClick={() => submit.mutate()}
+                      >
+                        {submit.isPending ? "Checking refund…" : "Submit refund"}
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-outline"
+                        disabled={submit.isPending}
+                        onClick={closeRefund}
+                      >
+                        Cancel
+                      </button>
+                    </div>
+                  </>
+                )}
+              </section>
+            )}
           </div>
         </td>
       </tr>

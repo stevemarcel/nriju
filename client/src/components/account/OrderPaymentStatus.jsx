@@ -2,6 +2,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { CreditCard, RefreshCw, ShieldCheck } from "lucide-react";
 import api from "../../services/api";
+import { formatNaira } from "../../utils/formatMoney";
 import { toast } from "sonner";
 
 export const paymentLabel = (order) => {
@@ -118,6 +119,34 @@ export default function OrderPaymentStatus({ order, onRefresh }) {
           {info.label}
         </span>
       </div>
+      {/* Refund history is separate from the original payment receipt. */}
+      {order.refunds?.length > 0 && (
+        <div className="mt-3 space-y-2 border-t border-border pt-3">
+          <h3 className="text-sm font-semibold">Refunds</h3>
+          {order.refunds.map((refund) => (
+            <div key={refund.reference} className="rounded-xl bg-background-soft p-3 text-sm">
+              <div className="flex flex-wrap justify-between gap-2 font-semibold">
+                <span>{formatNaira(refund.amount)}</span>
+                <span className="capitalize">
+                  {refund.state === "authorized"
+                    ? "Awaiting submission"
+                    : refund.state.replaceAll("-", " ")}
+                </span>
+              </div>
+              <p className="mt-1 text-xs text-text-secondary break-all">
+                {refund.reference}
+                {refund.domain === "test" ? " (test mode)" : ""}
+              </p>
+              {refund.state === "processed" && (
+                <p className="mt-1 text-xs text-text-secondary">
+                  Paystack has processed the refund. Your bank may take additional time to credit
+                  your account.
+                </p>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
       {info.message && <p className="mt-2 text-sm text-text-secondary">{info.message}</p>}
       {online &&
         (active ||

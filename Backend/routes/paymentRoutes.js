@@ -6,8 +6,9 @@ import {
   checkOrderPayment,
   listPayments,
   adminVerify,
+  adminRefund,
 } from "../controllers/paymentController.js";
-import { auth, admin } from "../middleware/auth.js";
+import { auth, admin, superAdmin } from "../middleware/auth.js";
 
 const router = Router();
 
@@ -16,6 +17,7 @@ router.post("/verify/:reference", auth, verifyPayment);
 router.post("/orders/:id/check", auth, checkOrderPayment);
 router.get("/admin", auth, admin, listPayments);
 router.post("/admin/:id/verify", auth, admin, adminVerify);
+router.post("/admin/:id/refund", auth, superAdmin, adminRefund);
 router.post("/webhook", handleWebhook);
 
 export default router;

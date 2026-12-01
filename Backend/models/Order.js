@@ -83,6 +83,21 @@ const orderSchema = new mongoose.Schema(
       index: true,
     },
     paymentRef: { type: String, index: true },
+    // Customer-safe refund history, synchronized with the payment ledger.
+    refunds: {
+      type: [
+        {
+          _id: false,
+          reference: String,
+          amount: Number,
+          kind: String,
+          state: String,
+          domain: String,
+          processedAt: Date,
+        },
+      ],
+      default: [],
+    },
     paymentAttemptRef: { type: String },
     paymentReviewRequired: { type: Boolean, default: false, index: true },
     paymentNextCheckAt: { type: Date, default: null },

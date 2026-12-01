@@ -1,4 +1,5 @@
-import https from "node:https";
+import { paystackRequest } from "./paystackGateway.js";
+import { refreshRefund, flagExternalRefund } from "./refundService.js";
 import mongoose from "mongoose";
 import Coupon from "../models/Coupon.js";
 import Order from "../models/Order.js";
@@ -6,41 +7,13 @@ import Payment from "../models/Payment.js";
 import ActivityLog from "../models/ActivityLog.js";
 import { issuePaymentReceipt } from "./paymentReceiptService.js";
 import { createOrderStatusNotification, createUserNotification } from "./notificationService.js";
-import { assessCharge, successfulDisposition, terminalUnpaid } from "../utils/paystackPolicy.js";
+import {
+  assessCharge,
+  expectedDomain,
+  successfulDisposition,
+  terminalUnpaid,
+} from "../utils/paystackPolicy.js";
 
-export const paystackRequest = ({ path, method = "GET", body }) =>
-  new Promise((resolve, reject) => {
-    const secret = process.env.PAYSTACK_SECRET_KEY;
-    if (!secret) return reject(new Error("Paystack is not configured."));
-    const request = https.request(
-      {
-        hostname: "api.paystack.co",
-        port: 443,
-        path,
-        method,
-        headers: { Authorization: `Bearer ${secret}`, "Content-Type": "application/json" },
-      },
-      (response) => {
-        let data = "";
-        response.setEncoding("utf8");
-        response.on("data", (chunk) => {
-          data += chunk;
-          if (data.length > 2_000_000) request.destroy(new Error("Paystack response too large"));
-        });
-        response.on("error", reject);
-        response.on("end", () => {
-          try {
-            resolve(JSON.parse(data));
-          } catch {
-            reject(new Error("Invalid Paystack response"));
-          }
-        });
-      },
-    );
-    request.setTimeout(12_000, () => request.destroy(new Error("Paystack verification timed out")));
-    request.on("error", reject);
-    request.end(body ? JSON.stringify(body) : undefined);
-  });
 const activity = (order, action, description, changes = []) => ({
   actorRole: "system",
   action,
@@ -77,6 +50,12 @@ export async function applyGatewayResult(paymentId, data) {
       if (!p) throw new Error("Payment not found");
       const order = await Order.findById(p.order).session(session);
       if (!order) throw new Error("Payment order not found");
+      // Refund lifecycle owns the payment from authorization onward. A delayed charge
+      // success must not recreate a receipt or reopen the review after refund completion.
+      if (p.refund || p.reviewReason === "external_refund_review") {
+        result = order;
+        return;
+      }
       const assessment = assessCharge(p, order, data);
       const disposition = successfulDisposition(p, order);
       // Don't downgrade a previously accepted payment on a delayed or inconsistent response.
@@ -112,7 +91,10 @@ export async function applyGatewayResult(paymentId, data) {
       } else if (assessment.status === "review") {
         p.status = "review";
         p.reviewReason = assessment.reason;
-      } else if (p.status !== "review" && p.status !== "success" && p.status !== "refunded") {
+      } else if (
+        (p.status !== "review" && p.status !== "success" && p.status !== "refunded") ||
+        (p.reviewReason === "gateway_outcome_unresolved" && terminalUnpaid(assessment.status))
+      ) {
         p.status = assessment.status;
         p.reviewReason = "";
       }
@@ -220,10 +202,20 @@ export async function applyGatewayResult(paymentId, data) {
   }
 }
 export async function verifyReference(payment) {
+  if (payment.refund) return refreshRefund(payment._id);
   const response = await paystackRequest({
     path: `/transaction/verify/${encodeURIComponent(payment.paystackRef)}`,
   });
   if (!response.status || !response.data) throw new Error("Paystack verification is unavailable");
+  if (
+    response.data.reference === payment.paystackRef &&
+    expectedDomain() &&
+    response.data.domain === expectedDomain() &&
+    ["reversed", "reversal pending", "reversal_pending"].includes(response.data.status)
+  ) {
+    await flagExternalRefund(payment._id);
+    return Order.findById(payment.order);
+  }
   return applyGatewayResult(payment._id, response.data);
 }
 export async function refreshOrderPayments(orderId) {
@@ -248,4 +240,35 @@ export async function refreshOrderPayments(orderId) {
   )
     throw new Error("Some payment references could not be verified");
   return order;
+}
+
+// Escalation is a hold, not abandonment. Continue bounded read-only checks for
+// these unresolved attempts, without allowing a fresh charge or releasing stock.
+let escalatedChecksRunning = false;
+export async function refreshEscalatedPayments() {
+  if (escalatedChecksRunning || !expectedDomain()) return;
+  escalatedChecksRunning = true;
+  try {
+    const payments = await Payment.find({
+      provider: "paystack",
+      status: "review",
+      reviewReason: "gateway_outcome_unresolved",
+    })
+      .sort({ checkedAt: 1 })
+      .limit(25);
+    for (const payment of payments) {
+      try {
+        await verifyReference(payment);
+      } catch (error) {
+        console.warn("Escalated payment verification deferred:", error.code || error.name);
+      } finally {
+        await Payment.updateOne(
+          { _id: payment._id, reviewReason: "gateway_outcome_unresolved" },
+          { $set: { checkedAt: new Date() } },
+        );
+      }
+    }
+  } finally {
+    escalatedChecksRunning = false;
+  }
 }

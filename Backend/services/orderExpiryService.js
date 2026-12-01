@@ -6,7 +6,7 @@ import Order from "../models/Order.js";
 import Product from "../models/Product.js";
 import ActivityLog from "../models/ActivityLog.js";
 import { restoreStockAllocations } from "./inventoryService.js";
-import { createOrderStatusNotification } from "./notificationService.js";
+import { createOrderStatusNotification, createUserNotification } from "./notificationService.js";
 
 const expireOrder = async (orderId) => {
   const session = await mongoose.startSession();
@@ -80,6 +80,64 @@ const expireOrder = async (orderId) => {
   return expiredOrder;
 };
 
+// A stale unknown attempt is not proof of failure. Escalate after a bounded
+// interval without returning stock or permitting another gateway reference.
+export const escalateExpiredPayment = async (orderId, now = new Date()) => {
+  const session = await mongoose.startSession();
+  try {
+    await session.withTransaction(async () => {
+      const order = await Order.findOne({
+        _id: orderId,
+        status: "pending",
+        paymentMethod: "paystack",
+        paymentStatus: { $in: ["pending", "failed"] },
+        paymentReviewRequired: { $ne: true },
+        paymentExpiresAt: { $lte: new Date(now.getTime() - 30 * 60_000) },
+      }).session(session);
+      if (!order) return;
+      const updated = await Payment.updateMany(
+        { order: order._id, provider: "paystack", status: "pending", refund: { $exists: false } },
+        { $set: { status: "review", reviewReason: "gateway_outcome_unresolved" } },
+        { session },
+      );
+      if (!updated.modifiedCount) return;
+      order.paymentReviewRequired = true;
+      await order.save({ session });
+      await ActivityLog.create(
+        [
+          {
+            actorRole: "system",
+            action: "payment.verification_escalated",
+            entity: "order",
+            entityId: order._id,
+            entityName: `Order #${order.orderNumber}`,
+            actionType: "status_toggle",
+            description:
+              "Payment remains unresolved after its expiry window. Stock remains reserved pending gateway verification.",
+          },
+        ],
+        { session },
+      );
+      if (order.user)
+        await createUserNotification(
+          {
+            user: order.user,
+            type: "payment",
+            eventKey: `payment:${order._id}:expiry_review`,
+            title: "Payment needs verification",
+            message: `We could not establish the payment outcome for order ${order.orderNumber}. Please do not pay again. Contact support if this persists.`,
+            link: `/account/orders?order=${order._id}`,
+            entityType: "order",
+            entityId: order._id,
+          },
+          { session },
+        );
+    });
+  } finally {
+    await session.endSession();
+  }
+};
+
 let expiryRunning = false;
 const expirePendingPaymentOrders = async ({ limit = 50 } = {}) => {
   if (expiryRunning) return 0;
@@ -108,6 +166,7 @@ const expirePendingPaymentOrders = async ({ limit = 50 } = {}) => {
       } catch (error) {
         console.warn("Payment expiry verification deferred:", error.code || error.name);
       } finally {
+        await escalateExpiredPayment(order._id);
         await Order.updateOne(
           { _id: order._id, status: "pending" },
           { $set: { paymentNextCheckAt: new Date(Date.now() + 5 * 60_000) } },

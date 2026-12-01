@@ -33,6 +33,7 @@ const PURPOSES = [
   "enroll",
   "replace",
   "codes",
+  "payment:refund",
   "recovery:recommend",
   "recovery:approve",
   "recovery:reject",
@@ -73,6 +74,10 @@ const allowed = (user, purpose, resource) => {
       (purpose === "recovery:approve" && user.role !== "superAdmin")
     )
       fail(403, "This operation is not available to your role.");
+  } else if (purpose === "payment:refund") {
+    if (user.role !== "superAdmin") fail(403, "Only the Super Admin can authorize refunds.");
+    if (typeof resource !== "string" || !/^[a-f0-9]{24}$/i.test(resource))
+      fail(400, "Invalid payment resource.");
   } else if (resource !== "account") fail(400, "Invalid verification resource.");
   if ((purpose === "enroll") === Boolean(user.staffAuthenticatorReady))
     fail(409, "Authenticator status changed. Refresh and try again.");

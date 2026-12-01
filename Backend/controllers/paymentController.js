@@ -4,14 +4,20 @@ import mongoose from "mongoose";
 import Order from "../models/Order.js";
 import Payment from "../models/Payment.js";
 import { orderPublicView } from "../utils/orderPublicView.js";
-import { recordActivity } from "../utils/activityUtils.js";
+import { recordActivity, skipActivityLog } from "../utils/activityUtils.js";
 import { trustedClientOrigins } from "../utils/trustedOrigins.js";
-import { mayReleaseStock, paymentState, terminalUnpaid } from "../utils/paystackPolicy.js";
 import {
-  paystackRequest,
-  verifyReference,
-  refreshOrderPayments,
-} from "../services/paystackService.js";
+  expectedDomain,
+  mayReleaseStock,
+  paymentState,
+  terminalUnpaid,
+} from "../utils/paystackPolicy.js";
+import { verifyReference, refreshOrderPayments } from "../services/paystackService.js";
+import { paystackRequest } from "../services/paystackGateway.js";
+
+import { authorizeRefund, flagExternalRefund, refreshRefund } from "../services/refundService.js";
+import { staffContext } from "../services/staffAuthenticatorService.js";
+import { refundKind } from "../utils/refundPolicy.js";
 
 const fail = (message, status = 400) => {
   throw Object.assign(new Error(message), { status, statusCode: status });
@@ -241,18 +247,25 @@ const listPayments = asyncHandler(async (req, res) => {
     query.$or = [{ paystackRef: regex }, { order: { $in: orders.map((o) => o._id) } }];
   }
   const fields =
-    "order paystackRef amount chargedAmount requestedAmount customerFee gatewayFee gatewayStatus gatewayDomain status reviewReason paidAt checkedAt createdAt";
+    "order provider paystackRef amount chargedAmount requestedAmount customerFee gatewayFee gatewayStatus gatewayDomain status reviewReason paidAt checkedAt createdAt refund";
   const [data, total] = await Promise.all([
     Payment.find(query)
       .select(fields)
-      .populate("order", "orderNumber total status paymentStatus paymentReviewRequired")
+      .populate(
+        "order",
+        "orderNumber total status paymentStatus paymentReviewRequired paymentMethod paymentRef assignedCourier completedAt handoffOtpVerifiedAt stockRestoredAt salesCountedAt",
+      )
       .sort({ createdAt: -1, _id: -1 })
       .skip((page - 1) * 25)
       .limit(25)
       .lean(),
     Payment.countDocuments(query),
   ]);
-  res.json({ success: true, data, meta: { page, limit: 25, total } });
+  res.json({
+    success: true,
+    data: data.map((payment) => ({ ...payment, refundKind: refundKind(payment, payment.order) })),
+    meta: { page, limit: 25, total },
+  });
 });
 const adminVerify = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) fail("Invalid payment ID.");
@@ -274,6 +287,15 @@ const adminVerify = asyncHandler(async (req, res) => {
     description: `Re-verified Paystack transaction for order #${order.orderNumber}.`,
   });
   res.json({ success: true, data: { status: paymentState(order), order } });
+});
+// @DESCRIPTION Authorize or resume a full verified Paystack refund.
+// @ROUTE       POST /api/v1/payments/admin/:id/refund
+// @ACCESS      Super Admin with fresh staff verification
+const adminRefund = asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) fail("Invalid payment ID.");
+  skipActivityLog(req);
+  const order = await authorizeRefund(staffContext(req), req.params.id, req.body || {});
+  res.json({ success: true, data: result(order) });
 });
 const handleWebhook = asyncHandler(async (req, res) => {
   const secret = process.env.PAYSTACK_SECRET_KEY;
@@ -300,6 +322,29 @@ const handleWebhook = asyncHandler(async (req, res) => {
         "Paystack successful webhook has no local payment reference; inspect Paystack dashboard.",
       );
   }
+  if (
+    [
+      "refund.pending",
+      "refund.processing",
+      "refund.needs-attention",
+      "refund.failed",
+      "refund.processed",
+    ].includes(req.body.event)
+  ) {
+    const event = req.body.data;
+    if (
+      typeof event?.transaction_reference === "string" &&
+      expectedDomain() &&
+      event.domain === expectedDomain()
+    ) {
+      const payment = await Payment.findOne({
+        paystackRef: event.transaction_reference,
+        provider: "paystack",
+      });
+      if (payment?.refund) await refreshRefund(payment._id);
+      else if (payment) await flagExternalRefund(payment._id);
+    }
+  }
   res.status(200).json({ received: true });
 });
 export {
@@ -308,5 +353,6 @@ export {
   checkOrderPayment,
   listPayments,
   adminVerify,
+  adminRefund,
   handleWebhook,
 };

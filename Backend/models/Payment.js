@@ -1,4 +1,22 @@
 import mongoose from "mongoose";
+import { REFUND_STATES } from "../utils/refundPolicy.js";
+
+const refundSchema = new mongoose.Schema(
+  {
+    reference: { type: String, required: true },
+    transactionId: { type: Number, required: true },
+    domain: { type: String, enum: ["test", "live"], required: true },
+    amount: { type: Number, required: true, validate: Number.isSafeInteger, min: 1 },
+    kind: { type: String, enum: ["primary", "duplicate", "late"], required: true },
+    state: { type: String, enum: REFUND_STATES, required: true },
+    authorizedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true },
+    authorizedAt: { type: Date, required: true },
+    gatewayId: Number,
+    checkedAt: Date,
+    processedAt: Date,
+  },
+  { _id: false },
+);
 
 const paymentSchema = new mongoose.Schema(
   {
@@ -58,6 +76,7 @@ const paymentSchema = new mongoose.Schema(
     gatewayDomain: String,
     checkedAt: Date,
     reviewReason: { type: String, default: "", index: true },
+    refund: { type: refundSchema, default: undefined },
     authorizationUrl: { type: String, select: false },
     collectedAmount: {
       type: Number,
@@ -83,5 +102,7 @@ const paymentSchema = new mongoose.Schema(
   },
   { timestamps: true },
 );
+
+paymentSchema.index({ "refund.state": 1, "refund.checkedAt": 1 });
 
 export default mongoose.model("Payment", paymentSchema);

@@ -20,6 +20,8 @@ import "./config/passport.js";
 import { notFound, errorHandler } from "./middleware/error.js";
 import { apiLimiter } from "./middleware/rateLimit.js";
 import activityLog from "./middleware/activityLog.js";
+import { refreshEscalatedPayments } from "./services/paystackService.js";
+import { refreshOpenRefunds } from "./services/refundService.js";
 import { expirePendingPaymentOrders } from "./services/orderExpiryService.js";
 import { startNotificationWorkers } from "./services/notificationWorker.js";
 import Notification from "./models/Notification.js";
@@ -186,6 +188,18 @@ const startServer = async () => {
       expirePendingPaymentOrders().catch((error) =>
         console.error("Could not release expired payment orders:", error.message),
       );
+    const checkRefunds = () =>
+      refreshOpenRefunds().catch((error) =>
+        console.error("Refund check failed:", error.code || error.name),
+      );
+    const checkEscalatedPayments = () =>
+      refreshEscalatedPayments().catch((error) =>
+        console.error("Escalated payment check failed:", error.code || error.name),
+      );
+    setTimeout(checkEscalatedPayments, 20_000).unref();
+    setInterval(checkEscalatedPayments, 5 * 60 * 1000).unref();
+    setTimeout(checkRefunds, 15_000).unref();
+    setInterval(checkRefunds, 5 * 60 * 1000).unref();
     setTimeout(releaseExpiredOrders, 10_000);
     setInterval(releaseExpiredOrders, 5 * 60 * 1000).unref();
   });
