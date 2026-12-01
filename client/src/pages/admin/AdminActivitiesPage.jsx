@@ -76,6 +76,20 @@ const ENTITY_TYPE_OPTIONS = [
   },
   { value: "user", label: "User", icon: Users, color: "text-purple-600" },
   { value: "coupon", label: "Coupon", icon: Ticket, color: "text-amber-600" },
+  { value: "account_security", label: "Account security", icon: Shield, color: "text-primary" },
+  {
+    value: "account_recovery",
+    label: "Account recovery",
+    icon: ShieldCheck,
+    color: "text-primary",
+  },
+  {
+    value: "staff_authenticator",
+    label: "Staff authenticator",
+    icon: ShieldCheck,
+    color: "text-primary",
+  },
+  { value: "payment_receipt", label: "Payment receipt", icon: Ticket, color: "text-green-600" },
   {
     value: "inventory",
     label: "Inventory",
@@ -267,16 +281,16 @@ const AdminActivitiesPage = () => {
                           {a.user?.name || (a.actorRole === "system" ? "Nriju system" : "Unknown")}
                         </span>
 
-                        {(a.user?.role || a.actorRole) && (
+                        {(a.actorRole || a.user?.role) && (
                           <div className="flex items-center gap-1 mt-0.5">
                             <div className="w-3 h-3 flex items-center">
-                              {ROLE_ICON_MAP[a.user?.role || a.actorRole] || (
+                              {ROLE_ICON_MAP[a.actorRole || a.user?.role] || (
                                 <User className="text-text-muted" />
                               )}
                             </div>
 
                             <span className="text-xs text-text-muted capitalize w-fit">
-                              {(a.user?.role || a.actorRole)
+                              {(a.actorRole || a.user?.role)
                                 .replace(/([A-Z])/g, " $1")
                                 .trim()
                                 .replace(/^\w/, (c) => c.toUpperCase())}

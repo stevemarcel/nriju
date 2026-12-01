@@ -19,6 +19,7 @@ test("account recovery MongoDB transaction, security hold and staff step-up", { 
   const { encryptSeed, recoveryHash, newRecoveryCodes } = await import("../utils/staffAuthenticatorCrypto.js");
   const { default: Challenge } = await import("../models/StaffVerification.js");
   const { default: StaffAudit } = await import("../models/StaffAuthenticatorAudit.js");
+  const { default: ActivityLog } = await import("../models/ActivityLog.js");
   const { totpAt } = await import("../utils/accountRecoveryPolicy.js");
   const { issueSecret } = await import("../utils/authSecurity.js");
   const dbName = `nriju_recovery_test_${randomBytes(8).toString("hex")}`;
@@ -29,7 +30,7 @@ test("account recovery MongoDB transaction, security hold and staff step-up", { 
   process.env.STAFF_AUTHENTICATOR_ENCRYPTION_KEY = randomBytes(32).toString("hex");
   await mongoose.connect(uri, { dbName });
   try {
-    await Promise.all([User, Recovery, Audit, Limit, Outbox, ResetToken, VerifyToken, EmailChange, Challenge, StaffAudit].map(model => model.init()));
+    await Promise.all([User, Recovery, Audit, Limit, Outbox, ResetToken, VerifyToken, EmailChange, Challenge, StaffAudit, ActivityLog].map(model => model.init()));
     const password = "integration-test-password";
     const makeUser = (email, role = "customer", extra = {}) => User.create({ email, role, name: email, password, isVerified: true, ...extra });
     const reviewer = await makeUser("reviewer@example.test", "admin");
@@ -47,6 +48,7 @@ test("account recovery MongoDB transaction, security hold and staff step-up", { 
       email.status = "sent"; email.sentAt = new Date(); await email.save();
       await processAccountRecoveries(); const updated = await Recovery.findById(record._id);
       assert.equal(updated.status, "security_hold"); assert.ok(updated.holdUntil.getTime() - updated.noticeSentAt.getTime() >= 48 * 3600000);
+      assert.equal(await ActivityLog.countDocuments({ entityId: record._id, action: "recovery.hold_started", actorRole: "system" }), 1);
     });
     await t.test("completion preserves user ID, revokes password, Google, sessions and tokens, queues notices", async () => {
       const { record, user } = await recordFor("complete", "security_hold");
@@ -58,6 +60,7 @@ test("account recovery MongoDB transaction, security hold and staff step-up", { 
       assert.equal(await ResetToken.countDocuments({ user: user._id }), 0); assert.equal(await VerifyToken.countDocuments({ user: user._id }), 0); assert.equal(await EmailChange.countDocuments({ user: user._id }), 0);
       assert.equal((await Recovery.findById(record._id)).status, "completed"); assert.equal(await Outbox.countDocuments({ user: user._id }), 2); assert.equal(await Audit.countDocuments({ request: record._id, action: "completed" }), 1);
       await processAccountRecoveries(); assert.equal(await Outbox.countDocuments({ user: user._id }), 2);
+      assert.equal(await ActivityLog.countDocuments({ entityId: record._id, action: "recovery.completed", actorRole: "system" }), 1);
     });
     await t.test("disputed and stale-version requests cannot change email", async () => {
       const disputed = await recordFor("disputed", "disputed"); const stale = await recordFor("stale", "security_hold");
@@ -80,6 +83,7 @@ test("account recovery MongoDB transaction, security hold and staff step-up", { 
       await assert.rejects(factor(code), /already used/);
       await assert.rejects(factor(codes[0]), /Invalid or expired/);
       assert.equal(await factor(codes[0], true), "recovery");
+      assert.equal(await ActivityLog.countDocuments({ user: reviewer._id, action: "staff.emergency_code_used", actorRole: "admin" }), 1);
       await assert.rejects(factor(codes[0], true), /Invalid or expired/);
       const grant = await Challenge.create({ user: reviewer._id, kind: "step", sid: ctx.sid, version: 0, purpose: "recovery:recommend", resource, primaryAt: new Date(), factorAt: new Date(), factorMethod: "totp", expiresAt: new Date(Date.now() + 60000) });
       const consume = (context, purpose = "recovery:recommend", target = resource) => transaction(session => consumeStaffGrant(context, grant._id, purpose, target, session));

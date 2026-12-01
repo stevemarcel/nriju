@@ -1,3 +1,4 @@
+import { recipientName } from "../utils/securityActivity.js";
 import { BrevoClient } from "@getbrevo/brevo";
 import { ensureBrandedHtml } from "./emailTemplates.js";
 
@@ -23,7 +24,7 @@ const send = async ({ to, toName, subject, html, text }) => {
         email: process.env.EMAIL_FROM || "orders@nriju.com",
         name: process.env.EMAIL_FROM_NAME || "Nriju Store",
       },
-      to: [{ email: to, name: toName }],
+      to: [{ email: to, name: recipientName(toName) }],
       subject,
       htmlContent: ensureBrandedHtml({ subject, html, text }),
       ...(text ? { textContent: text } : {}),

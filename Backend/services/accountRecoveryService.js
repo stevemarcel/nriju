@@ -1,3 +1,5 @@
+import ActivityLog from "../models/ActivityLog.js";
+import { recoveryActivity } from "../utils/securityActivity.js";
 import mongoose from "mongoose";
 import { renderEmail } from "./emailTemplates.js";
 import bcrypt from "bcryptjs";
@@ -50,8 +52,8 @@ export const transaction = async (work) => {
     await session.endSession();
   }
 };
-export const recordEvent = (record, action, actor, fromStatus, session) =>
-  Audit.create(
+export const recordEvent = async (record, action, actor, fromStatus, session) => {
+  await Audit.create(
     [
       {
         request: record._id,
@@ -64,6 +66,31 @@ export const recordEvent = (record, action, actor, fromStatus, session) =>
     ],
     { session },
   );
+  const performer = actor
+    ? await User.findById(actor).select("role").session(session).lean()
+    : null;
+  const systemEvent = [
+    "verification_delivery_failed",
+    "expired",
+    "insufficient_hold_time",
+    "hold_started",
+    "identity_or_approval_changed",
+    "new_email_unavailable",
+    "completed",
+  ].includes(action);
+  await ActivityLog.create(
+    [
+      recoveryActivity(
+        record,
+        action,
+        actor,
+        performer?.role || (systemEvent ? "system" : undefined),
+        fromStatus,
+      ),
+    ],
+    { session },
+  );
+};
 export const transition = async (record, status, action, actor, session) => {
   const before = record.status;
   record.status = status;

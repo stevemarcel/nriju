@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useId, useState } from "react";
 import {
   CheckCircle2,
   ChevronRight,
@@ -6,6 +6,8 @@ import {
   LockKeyhole,
   ShieldCheck,
   RefreshCw,
+  Eye,
+  EyeOff,
 } from "lucide-react";
 import { RecoveryError, RecoveryField, errorMessage } from "../account/RecoveryPrimitives";
 import api from "../../services/api";
@@ -23,6 +25,8 @@ export default function StaffIdentityVerification({
     [method, setMethod] = useState("password"),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const passwordId = useId();
   const run = async (fn) => {
     setBusy(true);
     setError("");
@@ -41,6 +45,7 @@ export default function StaffIdentityVerification({
   };
   const reset = () => {
     setStep(null);
+    setShowPassword(false);
     setPassword("");
     setCode("");
     setError("");
@@ -56,6 +61,7 @@ export default function StaffIdentityVerification({
   const verifyPassword = () =>
     run(async () => {
       const value = password;
+      setShowPassword(false);
       setPassword("");
       const { data } = await api.post(
         `${BASE}/step/${step.id}/password`,
@@ -128,7 +134,11 @@ export default function StaffIdentityVerification({
                     type="button"
                     disabled={locked}
                     className={method === "google" ? "btn-primary" : "btn-outline"}
-                    onClick={() => setMethod("google")}
+                    onClick={() => {
+                      setMethod("google");
+                      setPassword("");
+                      setShowPassword(false);
+                    }}
                   >
                     Linked Google account
                   </button>
@@ -136,16 +146,33 @@ export default function StaffIdentityVerification({
               </div>
               {method === "password" && step.methods.password ? (
                 <>
-                  <RecoveryField label="Current Nriju password" required>
-                    <input
-                      type="password"
-                      autoComplete="current-password"
-                      className="account-field min-h-12 rounded-xl py-3 hover:border-primary/40"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      disabled={locked}
-                    />
-                  </RecoveryField>
+                  <div className="space-y-2">
+                    <label htmlFor={passwordId} className="block text-sm font-semibold text-text">
+                      Current Nriju password <span className="text-destructive">*</span>
+                    </label>
+                    <div className="relative">
+                      <input
+                        id={passwordId}
+                        type={showPassword ? "text" : "password"}
+                        autoComplete="current-password"
+                        className="account-field min-h-12 rounded-xl py-3 pr-12 hover:border-primary/40"
+                        value={password}
+                        onChange={(e) => setPassword(e.target.value)}
+                        disabled={locked}
+                        required
+                      />
+                      <button
+                        type="button"
+                        className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex size-10 items-center justify-center rounded-md text-text-secondary hover:bg-primary/10 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+                        aria-label={showPassword ? "Hide password" : "Show password"}
+                        aria-controls={passwordId}
+                        onClick={() => setShowPassword((v) => !v)}
+                        disabled={locked}
+                      >
+                        {showPassword ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
+                      </button>
+                    </div>
+                  </div>
                   <button
                     type="button"
                     className="btn-outline"
@@ -246,14 +273,11 @@ export default function StaffIdentityVerification({
               minutes.
             </p>
           )}
-          <button
-            type="button"
-            className="text-sm font-semibold text-primary underline"
-            onClick={reset}
-            disabled={locked}
-          >
-            Start verification again
-          </button>
+          <div className="pt-1">
+            <button type="button" className="btn-ghost text-sm" onClick={reset} disabled={locked}>
+              <RefreshCw className="size-4" /> Start verification again
+            </button>
+          </div>
         </>
       )}
       {busy && step && (

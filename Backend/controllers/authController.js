@@ -1,3 +1,5 @@
+import ActivityLog from "../models/ActivityLog.js";
+import { accountActivity } from "../utils/securityActivity.js";
 import bcrypt from "bcryptjs";
 import EmailChangeRequest from "../models/EmailChangeRequest.js";
 import { sendVerification } from "../services/accountVerificationService.js";
@@ -145,6 +147,9 @@ const verifyEmail = asyncHandler(async (req, res) => {
     user: user._id,
     sessionVersion: record.sessionVersion,
   });
+  await ActivityLog.create(
+    accountActivity(user, "email.verified", "Account email verified."),
+  ).catch((error) => console.error("Activity log write failed:", error.name));
   clearAuthCookie(res);
   res.json({ success: true, message: "Email verified. Sign in again." });
 });
@@ -285,6 +290,13 @@ const resetPassword = asyncHandler(async (req, res) => {
     console.error("Could not queue password-reset alert:", error.message);
   }
 
+  await ActivityLog.create(
+    accountActivity(
+      user,
+      "password.reset",
+      "Account password set or reset through a verified link.",
+    ),
+  ).catch((error) => console.error("Activity log write failed:", error.name));
   clearAuthCookie(res);
   res.json({ success: true, message: "Password reset" });
 });

@@ -1,3 +1,5 @@
+import ActivityLog from "../models/ActivityLog.js";
+import { receiptActivity } from "../utils/securityActivity.js";
 import PaymentReceipt from "../models/PaymentReceipt.js";
 import Payment from "../models/Payment.js";
 import User from "../models/User.js";
@@ -18,6 +20,7 @@ export const issuePaymentReceipt = async (order, payment, session) => {
     [{ order: order._id, payment: payment._id, snapshot }],
     { session },
   );
+  await ActivityLog.create([receiptActivity(receipt, order)], { session });
   const to = user?.email || order.guestEmail;
   if (to)
     await EmailOutbox.updateOne(

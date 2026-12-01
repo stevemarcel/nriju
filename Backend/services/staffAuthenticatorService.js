@@ -1,3 +1,5 @@
+import ActivityLog from "../models/ActivityLog.js";
+import { staffActivity } from "../utils/securityActivity.js";
 import mongoose from "mongoose";
 import { renderEmail } from "./emailTemplates.js";
 import bcrypt from "bcryptjs";
@@ -62,8 +64,11 @@ export const checkPassword = async (ctx, password) => {
   )
     fail(400, "Identity verification failed.");
 };
-export const audit = (user, event, session, fields = {}) =>
-  Audit.create([{ user: user._id, event, ...fields }], { session });
+export const audit = async (user, event, session, fields = {}) => {
+  await Audit.create([{ user: user._id, event, ...fields }], { session });
+  const entry = staffActivity(user, event);
+  if (entry) await ActivityLog.create([entry], { session });
+};
 export const notice = (user, message, session) =>
   EmailOutbox.create(
     [

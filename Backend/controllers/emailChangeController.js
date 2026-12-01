@@ -1,3 +1,6 @@
+import ActivityLog from "../models/ActivityLog.js";
+import { accountActivity } from "../utils/securityActivity.js";
+import { recordActivity } from "../utils/activityUtils.js";
 import mongoose from "mongoose";
 import asyncHandler from "express-async-handler";
 import User from "../models/User.js";
@@ -112,11 +115,28 @@ export const requestEmailChange = asyncHandler(async (req, res) => {
       "Could not send both confirmation emails. Check the request status and try again if necessary.",
     );
   }
+  recordActivity(req, {
+    action: "email_change.requested",
+    entity: "account_security",
+    entityId: user._id,
+    entityName: "Account security",
+    actionType: "update",
+    description: "requested an email address change",
+  });
   res.json({ success: true, message: "Confirmation links sent to both addresses." });
 });
 
 export const cancelEmailChange = asyncHandler(async (req, res) => {
-  await EmailChangeRequest.deleteOne(pendingFor(req.user));
+  const result = await EmailChangeRequest.deleteOne(pendingFor(req.user));
+  if (result.deletedCount)
+    recordActivity(req, {
+      action: "email_change.cancelled",
+      entity: "account_security",
+      entityId: req.user._id,
+      entityName: "Account security",
+      actionType: "update",
+      description: "cancelled an email address change",
+    });
   res.json({ success: true, message: "Email change cancelled." });
 });
 
@@ -219,6 +239,16 @@ export const confirmEmailChange = asyncHandler(async (req, res) => {
             toName: user.name,
             ...email,
           },
+        ],
+        { session },
+      );
+      await ActivityLog.create(
+        [
+          accountActivity(
+            user,
+            "email_change.completed",
+            "Account email changed after both inboxes confirmed.",
+          ),
         ],
         { session },
       );
