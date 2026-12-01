@@ -90,7 +90,7 @@ const ReceiptDownloadButton = ({ order }) => {
   return (
     <button
       type="button"
-      className="btn-outline"
+      className="btn-outline w-full sm:w-auto"
       disabled={download.isPending}
       onClick={() => download.mutate()}
       aria-busy={download.isPending}
@@ -476,7 +476,7 @@ const AccountOrdersPage = () => {
               {o.hasReceipt === true && (
                 <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border-soft pt-4">
                   <a
-                    className="btn-outline"
+                    className="btn-outline w-full sm:w-auto"
                     href={`/api/v1/orders/${o._id}/receipt`}
                     target="_blank"
                     rel="noopener noreferrer"
