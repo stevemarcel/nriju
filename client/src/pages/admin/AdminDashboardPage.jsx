@@ -264,7 +264,7 @@ const SalesChart = ({ data }) => {
 const PanelLink = ({ to, children }) => (
   <Link
     to={to}
-    className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+    className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-primary transition-colors nr-hover-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
   >
     {children}
     <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -433,7 +433,7 @@ const AdminDashboardPage = () => {
                 </thead>
                 <tbody className="admin-table divide-y divide-border">
                   {stats.recentOrders.map((order) => (
-                    <tr key={order._id} className="hover:bg-background-soft/30">
+                    <tr key={order._id} className="nr-hover-tint">
                       <td className="whitespace-nowrap px-4 py-3 font-medium text-text">
                         {order.orderNumber}
                       </td>
@@ -483,7 +483,7 @@ const AdminDashboardPage = () => {
                 </thead>
                 <tbody className="admin-table divide-y divide-border">
                   {stats.inventory.lowStockProducts.map((product) => (
-                    <tr key={product._id} className="hover:bg-background-soft/30">
+                    <tr key={product._id} className="nr-hover-tint">
                       <td className="px-4 py-2.5">
                         <div className="flex min-w-0 items-center gap-3">
                           {product.images?.[0] ? (
@@ -547,7 +547,7 @@ const AdminDashboardPage = () => {
                 </thead>
                 <tbody className="admin-table divide-y divide-border">
                   {stats.recentActivity.map((entry) => (
-                    <tr key={entry._id} className="hover:bg-background-soft/30">
+                    <tr key={entry._id} className="nr-hover-tint">
                       <td className="whitespace-nowrap px-4 py-3 text-text-muted">
                         {formatDate(entry.createdAt)}
                       </td>
@@ -653,11 +653,7 @@ const AdminDashboardPage = () => {
             <Link
               key={label}
               to={to}
-              className={`flex min-h-11 items-center gap-3 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
-                primary
-                  ? "border-primary bg-primary text-on-accent hover:bg-primary/90"
-                  : "border-border bg-background text-text hover:border-primary/30 hover:bg-primary/5 hover:text-primary"
-              }`}
+              className={`justify-start gap-3 ${primary ? "btn-primary" : "btn-neutral"}`}
             >
               <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
               <span className="min-w-0 flex-1 truncate">{label}</span>

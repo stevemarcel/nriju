@@ -172,7 +172,7 @@ const FAQPage = () => {
                   type="button"
                   onClick={() => setQuery("")}
                   aria-label="Clear search"
-                  className="absolute right-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-text-muted transition-colors hover:bg-accent-soft hover:text-text"
+                  className="absolute right-3 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-text-muted transition-colors nr-hover-tint nr-hover-ink"
                 >
                   <X className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -188,7 +188,7 @@ const FAQPage = () => {
                 key={term}
                 type="button"
                 onClick={() => runPopularSearch(term)}
-                className="rounded-chip border border-on-accent/25 px-3 py-1 font-medium text-on-accent transition-colors hover:border-on-accent/60 hover:bg-on-accent/10"
+                className="rounded-chip border border-on-accent/25 px-3 py-1 font-medium text-on-accent transition-colors nr-hover-inverse-border nr-hover-inverse"
               >
                 {term}
               </button>
@@ -220,7 +220,7 @@ const FAQPage = () => {
                   className={`flex items-center gap-3 rounded-card border p-4 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
                     isActive
                       ? "border-primary bg-primary/5 text-primary"
-                      : "border-border bg-surface text-text hover:border-primary/30 hover:bg-primary/5"
+                      : "border-border bg-surface text-text nr-hover-border nr-hover-tint"
                   }`}
                 >
                   <span
@@ -256,7 +256,7 @@ const FAQPage = () => {
                     className={`flex items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${
                       activeCategory === "popular" && !isSearching
                         ? "bg-primary/10 text-primary"
-                        : "text-text-secondary hover:bg-accent-soft hover:text-text"
+                        : "text-text-secondary nr-hover-tint nr-hover-ink"
                     }`}
                   >
                     <HelpCircle className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -271,7 +271,7 @@ const FAQPage = () => {
                       className={`flex items-center gap-2 rounded-lg px-3 py-2 text-left text-sm font-medium transition-colors ${
                         activeCategory === id && !isSearching
                           ? "bg-primary/10 text-primary"
-                          : "text-text-secondary hover:bg-accent-soft hover:text-text"
+                          : "text-text-secondary nr-hover-tint nr-hover-ink"
                       }`}
                     >
                       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -318,13 +318,13 @@ const FAQPage = () => {
                     <button
                       type="button"
                       onClick={resetFilters}
-                      className="inline-flex items-center gap-2 rounded-button bg-primary px-4 py-2 text-sm font-semibold text-on-accent transition-colors hover:bg-primary/90"
+                      className="btn-primary inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold"
                     >
                       Clear search
                     </button>
                     <Link
                       to="/contact"
-                      className="inline-flex items-center gap-2 rounded-button border border-border px-4 py-2 text-sm font-semibold text-text transition-colors hover:border-primary/30 hover:text-primary"
+                      className="btn-neutral inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold"
                     >
                       Contact us
                     </Link>
@@ -399,7 +399,7 @@ const FAQPage = () => {
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
               <Link
                 to="/contact"
-                className="inline-flex items-center gap-2 rounded-button bg-primary px-6 py-3 text-sm font-semibold text-on-accent transition-colors hover:bg-primary/90"
+                className="btn-primary inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold"
               >
                 Contact Us
               </Link>
@@ -407,7 +407,7 @@ const FAQPage = () => {
                 href={whatsappHref(whatsapp)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-2 rounded-button border border-border px-6 py-3 text-sm font-semibold text-text transition-colors hover:border-primary/30 hover:text-primary"
+                className="btn-neutral inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold"
               >
                 <FaWhatsapp className="h-4 w-4" aria-hidden="true" />
                 Chat on WhatsApp
@@ -431,12 +431,8 @@ const FAQPage = () => {
                   key={label}
                   to={to}
                   aria-current={active ? "page" : undefined}
-                  className={`flex min-h-11 items-center gap-3 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
-                    primary
-                      ? "border-primary bg-primary text-on-accent hover:bg-primary/90"
-                      : active
-                        ? "border-primary/40 bg-primary/5 text-primary"
-                        : "border-border bg-background text-text hover:border-primary/30 hover:bg-primary/5 hover:text-primary"
+                  className={`justify-start gap-3 ${
+                    primary ? "btn-primary" : active ? "btn-outline bg-accent-soft" : "btn-neutral"
                   }`}
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />

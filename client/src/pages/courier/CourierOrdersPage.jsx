@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  ArrowLeft,
+  ChevronLeft,
   Banknote,
   Check,
   CheckCircle,
@@ -216,9 +216,9 @@ const CourierOrdersPage = () => {
             type="button"
             onClick={() => navigate(-1)}
             aria-label="Go back"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-text-secondary transition-colors hover:bg-accent-soft hover:text-primary"
+            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-text-secondary transition-colors nr-hover-tint nr-hover-text"
           >
-            <ArrowLeft className="h-5 w-5" />
+            <ChevronLeft className="h-5 w-5" />
           </button>
           <div>
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
@@ -233,7 +233,7 @@ const CourierOrdersPage = () => {
           type="button"
           onClick={() => ordersQuery.refetch()}
           aria-label="Refresh deliveries"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-text-secondary transition-colors hover:bg-accent-soft hover:text-primary"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-text-secondary transition-colors nr-hover-tint nr-hover-text"
         >
           <RefreshCw className={`h-5 w-5 ${ordersQuery.isFetching ? "animate-spin" : ""}`} />
         </button>
@@ -309,7 +309,7 @@ const CourierOrdersPage = () => {
                 className={`shrink-0 rounded-chip px-4 py-1.5 text-xs font-semibold transition-colors ${
                   active
                     ? "bg-primary text-on-accent"
-                    : "border border-border bg-surface text-text-secondary hover:bg-accent-soft hover:text-primary"
+                    : "border border-border bg-surface text-text-secondary nr-hover-tint nr-hover-text"
                 }`}
               >
                 {tab.label}
@@ -432,7 +432,7 @@ const CourierOrdersPage = () => {
                     {phone && (
                       <a
                         href={phoneHref(phone)}
-                        className="flex items-center gap-1.5 text-sm font-semibold text-text transition-colors hover:text-primary"
+                        className="flex items-center gap-1.5 text-sm font-semibold text-text transition-colors nr-hover-text"
                       >
                         <Phone className="h-3.5 w-3.5 text-primary" />
                         {phone}
@@ -445,7 +445,7 @@ const CourierOrdersPage = () => {
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label={`Call ${order.shippingAddress?.name || "customer"}`}
-                          className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-background text-text-secondary transition-colors hover:bg-accent-soft hover:text-primary"
+                          className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-background text-text-secondary transition-colors nr-hover-tint nr-hover-text"
                         >
                           <Phone className="h-3.5 w-3.5" />
                         </a>
@@ -456,7 +456,7 @@ const CourierOrdersPage = () => {
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label={`WhatsApp ${order.shippingAddress?.name || "customer"}`}
-                          className="flex h-8 w-8 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-600 transition-colors hover:bg-emerald-100"
+                          className="flex h-8 w-8 items-center justify-center rounded-full border border-emerald-200 bg-emerald-50 text-emerald-600 transition-colors nr-hover-success"
                         >
                           <MessageCircle className="h-3.5 w-3.5" />
                         </a>
@@ -467,7 +467,7 @@ const CourierOrdersPage = () => {
                           target="_blank"
                           rel="noopener noreferrer"
                           aria-label={`Open ${order.shippingAddress?.name || "address"} in Google Maps`}
-                          className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-background text-text-secondary transition-colors hover:bg-accent-soft hover:text-primary"
+                          className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-background text-text-secondary transition-colors nr-hover-tint nr-hover-text"
                         >
                           <Navigation className="h-3.5 w-3.5" />
                         </a>
@@ -591,11 +591,11 @@ const CourierOrdersPage = () => {
                                       method: method.value,
                                     }))
                                   }
-                                  className={`min-h-11 rounded-button border text-sm font-semibold ${
+                                  className={
                                     collection.method === method.value
-                                      ? "border-primary bg-primary text-on-accent"
-                                      : "border-border bg-background text-text"
-                                  }`}
+                                      ? "btn-primary"
+                                      : "btn-neutral"
+                                  }
                                 >
                                   {method.label}
                                 </button>
@@ -626,14 +626,14 @@ const CourierOrdersPage = () => {
                       <button
                         type="button"
                         onClick={() => setCollecting(null)}
-                        className="min-h-11 rounded-button border border-border bg-background px-4 font-semibold text-text transition-colors hover:bg-background-soft"
+                        className="btn-neutral min-h-11 px-4 font-semibold"
                       >
                         Cancel
                       </button>
                       <button
                         type="submit"
                         disabled={collectMutation.isPending}
-                        className="inline-flex min-h-11 items-center gap-2 rounded-button bg-primary px-5 font-semibold text-on-accent transition-opacity hover:opacity-90 disabled:opacity-60"
+                        className="btn-primary inline-flex min-h-11 items-center gap-2 px-5 font-semibold"
                       >
                         <Check className="h-4 w-4" />
                         {collectMutation.isPending ? "Confirming..." : "Confirm handoff"}
@@ -652,7 +652,7 @@ const CourierOrdersPage = () => {
                         type="button"
                         onClick={() => startMutation.mutate(order._id)}
                         disabled={startMutation.isPending}
-                        className="inline-flex min-h-11 items-center gap-2 rounded-button border border-primary px-4 font-semibold text-primary transition-colors hover:bg-accent-soft disabled:opacity-60"
+                        className="btn-outline inline-flex min-h-11 items-center gap-2 px-4 font-semibold"
                       >
                         <Truck className="h-4 w-4" />
                         Start delivery
@@ -672,11 +672,7 @@ const CourierOrdersPage = () => {
                           aria-busy={
                             reissueMutation.isPending && reissueMutation.variables === order._id
                           }
-                          className={`inline-flex min-h-11 items-center gap-2 rounded-button px-4 font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${
-                            handoffCodeHasExpired(order)
-                              ? "bg-primary text-on-accent transition-opacity hover:opacity-90"
-                              : "border border-primary text-primary transition-colors hover:bg-accent-soft"
-                          }`}
+                          className={handoffCodeHasExpired(order) ? "btn-primary" : "btn-outline"}
                         >
                           <RefreshCw
                             className={`h-4 w-4 ${
@@ -694,7 +690,7 @@ const CourierOrdersPage = () => {
                           <button
                             type="button"
                             onClick={() => openCollection(order)}
-                            className="inline-flex min-h-11 items-center gap-2 rounded-button bg-primary px-5 font-semibold text-on-accent transition-opacity hover:opacity-90"
+                            className="btn-primary inline-flex min-h-11 items-center gap-2 px-5 font-semibold"
                           >
                             {prepaid ? (
                               <PackageCheck className="h-4 w-4" />
@@ -721,7 +717,7 @@ const CourierOrdersPage = () => {
             type="button"
             onClick={() => setShowCompleted((v) => !v)}
             aria-expanded={showCompleted}
-            className="flex w-full items-center justify-between rounded-card px-4 py-3 text-sm font-semibold text-text transition-colors hover:bg-background-soft"
+            className="flex w-full items-center justify-between rounded-card px-4 py-3 text-sm font-semibold text-text transition-colors nr-hover-tint"
           >
             <span className="flex items-center gap-2">
               <CheckCircle className="h-4 w-4 text-emerald-500" />

@@ -77,7 +77,7 @@ const HelpPage = () => (
           <Link
             key={title}
             to={to}
-            className="group flex flex-col rounded-card border border-border-soft bg-background p-5 shadow-sm transition-colors hover:border-primary/35 nr-focus"
+            className="group flex flex-col rounded-card border border-border-soft bg-background p-5 shadow-sm transition-colors nr-hover-border nr-focus"
           >
             <span className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-accent-soft text-primary">
               <Icon className="h-5 w-5" />

@@ -23,7 +23,9 @@ Use plain section labels, and `// ---` between meaningful groups. Do not add tra
 
 - Public pages: benchmark styling, typography, buttons, cards, fields and interaction states against the account pages. Retain editorial/storefront layouts where appropriate.
 - Admin pages: benchmark only against the established admin UI (Products, Users, Inventory, Orders; AdminPrimitives and AdminModalPrimitives). Do not transplant account banners or customer page layout into the Admin Portal.
-- Courier and pickup workspaces retain their operational layouts. Propose changes before applying.
+- Courier and pickup workspaces retain their operational layouts and use the same button, hover, modal-action and control styling as the Admin Portal. Public and account pages share their own established visual standard. Propose layout changes before applying.
+- Navigation and directional actions use `ChevronLeft` / `ChevronRight` instead of `ArrowLeft` / `ArrowRight`. Preserve arrow-key names, data-change arrows, sorting and external-link icons when they convey different meaning.
+- All application button and hover colours belong in `client/src/styles/index.css`. Use direct semantic `btn-*` and `nr-hover-*` classes; no local button style aliases, new stylesheets or hardcoded hover colour copies. Preserve active/selected state, keyboard focus, disabled state, reduced motion and control-specific dimensions. Use `btn-compact` for dense table actions and `nr-quantity` for cart stepper controls. Semantic danger/success/warning colours and contextual inverse controls are intentional variants, not separate style systems.
 
 ## Hard constraints
 

@@ -15,12 +15,7 @@ import usePageScrollLock from "../../hooks/usePageScrollLock";
 import api from "../../services/api";
 import { getCategoryIcon } from "../../utils/categoryIcons";
 import ImageUpload from "../ui/ImageUpload";
-import {
-  ADMIN_FIELD_CLASS,
-  ADMIN_PRIMARY_BUTTON_CLASS,
-  ADMIN_SECONDARY_BUTTON_CLASS,
-  AdminModalHeader,
-} from "./AdminModalPrimitives";
+import { ADMIN_FIELD_CLASS, AdminModalHeader } from "./AdminModalPrimitives";
 
 // * Default form shape for category creation and reset state.
 const EMPTY_FORM = {
@@ -285,7 +280,7 @@ const CategoryManagerModal = ({ categories, onClose, onCategoryRemoved }) => {
               <button
                 type="button"
                 onClick={() => openEditor()}
-                className={`${ADMIN_PRIMARY_BUTTON_CLASS} w-full sm:w-auto`}
+                className="btn-primary w-full sm:w-auto"
               >
                 <Plus className="h-4 w-4" aria-hidden="true" />
                 Add category
@@ -333,7 +328,7 @@ const CategoryManagerModal = ({ categories, onClose, onCategoryRemoved }) => {
                           <button
                             type="button"
                             onClick={() => openEditor(category)}
-                            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-border bg-background px-3 py-2 text-sm font-semibold text-text-secondary transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+                            className="btn-neutral inline-flex min-h-10 items-center justify-center gap-2 px-3 py-2 text-sm font-semibold"
                           >
                             <Edit3 className="h-4 w-4" aria-hidden="true" />
                             Edit
@@ -341,7 +336,7 @@ const CategoryManagerModal = ({ categories, onClose, onCategoryRemoved }) => {
                           <button
                             type="button"
                             onClick={() => setRemoveTarget(category)}
-                            className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl border border-destructive/30 bg-background px-3 py-2 text-sm font-semibold text-destructive transition-colors hover:bg-error-soft hover:text-destructive-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/30"
+                            className="btn-danger min-h-10 px-3"
                           >
                             <Trash2 className="h-4 w-4" aria-hidden="true" />
                             Remove
@@ -361,11 +356,7 @@ const CategoryManagerModal = ({ categories, onClose, onCategoryRemoved }) => {
                   <p className="mt-1 max-w-sm text-sm text-text-secondary">
                     Add the first category so products can be organised in the store.
                   </p>
-                  <button
-                    type="button"
-                    onClick={() => openEditor()}
-                    className={`${ADMIN_PRIMARY_BUTTON_CLASS} mt-5`}
-                  >
+                  <button type="button" onClick={() => openEditor()} className="btn-primary mt-5">
                     <Plus className="h-4 w-4" aria-hidden="true" />
                     Add category
                   </button>
@@ -382,7 +373,7 @@ const CategoryManagerModal = ({ categories, onClose, onCategoryRemoved }) => {
                 type="button"
                 onClick={closeEditor}
                 disabled={isBusy}
-                className="mb-5 inline-flex min-h-10 items-center gap-2 rounded-xl px-2 text-sm font-semibold text-text-secondary transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
+                className="mb-5 inline-flex min-h-10 items-center gap-2 rounded-xl px-2 text-sm font-semibold text-text-secondary transition-colors nr-hover-tint nr-hover-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 All categories
@@ -508,20 +499,10 @@ const CategoryManagerModal = ({ categories, onClose, onCategoryRemoved }) => {
 
             {/* Footer: cancel and submit/save actions */}
             <div className="flex shrink-0 flex-col-reverse gap-3 border-t border-border/60 bg-background px-5 py-4 sm:flex-row sm:justify-end sm:px-6">
-              <button
-                type="button"
-                onClick={closeEditor}
-                disabled={isBusy}
-                className={ADMIN_SECONDARY_BUTTON_CLASS}
-              >
+              <button type="button" onClick={closeEditor} disabled={isBusy} className="btn-neutral">
                 Cancel
               </button>
-              <button
-                type="submit"
-                disabled={isBusy}
-                aria-busy={isBusy}
-                className={ADMIN_PRIMARY_BUTTON_CLASS}
-              >
+              <button type="submit" disabled={isBusy} aria-busy={isBusy} className="btn-primary">
                 {isBusy ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
                 ) : (
@@ -558,7 +539,7 @@ const CategoryManagerModal = ({ categories, onClose, onCategoryRemoved }) => {
                 autoFocus
                 onClick={() => setRemoveTarget(null)}
                 disabled={removeMutation.isPending}
-                className={ADMIN_SECONDARY_BUTTON_CLASS}
+                className="btn-neutral"
               >
                 Keep category
               </button>
@@ -567,7 +548,7 @@ const CategoryManagerModal = ({ categories, onClose, onCategoryRemoved }) => {
                 onClick={() => removeMutation.mutate(removeTarget)}
                 disabled={removeMutation.isPending}
                 aria-busy={removeMutation.isPending}
-                className="inline-flex min-h-10 items-center justify-center gap-2 rounded-xl bg-destructive px-5 py-2 text-sm font-semibold text-on-accent shadow-sm transition-colors hover:bg-destructive-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/30 focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:cursor-not-allowed disabled:opacity-60"
+                className="btn-danger-solid inline-flex min-h-10 items-center justify-center gap-2 px-5 py-2 text-sm font-semibold"
               >
                 {removeMutation.isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />

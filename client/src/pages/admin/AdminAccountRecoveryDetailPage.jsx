@@ -279,7 +279,7 @@ export default function AdminAccountRecoveryDetailPage() {
                         minLength={10}
                         maxLength={1000}
                         rows={3}
-                        className="account-field min-h-12 rounded-xl py-3 hover:border-primary/40"
+                        className="account-field min-h-12 rounded-xl py-3 nr-hover-border"
                         value={note}
                         onChange={(event) => setNote(event.target.value)}
                         disabled={busy}

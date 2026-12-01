@@ -149,7 +149,7 @@ const AccountShell = ({ children }) => {
         end
         onClick={() => setExpanded(false)}
         className={({ isActive }) =>
-          `flex min-h-11 items-center gap-3 rounded-button px-3 py-2.5 text-sm font-semibold transition-colors nr-focus ${isActive ? "bg-primary text-on-accent" : "text-text-secondary hover:bg-accent-soft hover:text-primary"}`
+          `flex min-h-11 items-center gap-3 rounded-button px-3 py-2.5 text-sm font-semibold transition-colors nr-focus ${isActive ? "bg-primary text-on-accent" : "text-text-secondary nr-hover-tint nr-hover-text"}`
         }
       >
         <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
@@ -238,7 +238,7 @@ const AccountShell = ({ children }) => {
                 {rolePortal && renderLink(rolePortal)}
                 <Link
                   to="/shop"
-                  className="flex min-h-11 items-center gap-3 rounded-button px-3 text-sm font-semibold text-text-secondary hover:bg-accent-soft hover:text-primary nr-focus"
+                  className="flex min-h-11 items-center gap-3 rounded-button px-3 text-sm font-semibold text-text-secondary nr-hover-tint nr-hover-text nr-focus"
                 >
                   <ShoppingBag className="h-4 w-4" aria-hidden="true" /> Continue shopping
                 </Link>
@@ -246,7 +246,7 @@ const AccountShell = ({ children }) => {
                   type="button"
                   disabled={signingOut}
                   onClick={handleLogout}
-                  className="flex min-h-11 w-full items-center gap-3 rounded-button px-3 text-left text-sm font-semibold text-destructive hover:bg-error-soft disabled:opacity-50 nr-focus"
+                  className="flex min-h-11 w-full items-center gap-3 rounded-button px-3 text-left text-sm font-semibold text-destructive nr-hover-danger disabled:opacity-50 nr-focus"
                 >
                   <LogOut className="h-4 w-4" aria-hidden="true" />
                   {signingOut ? "Signing out…" : "Sign out"}
@@ -261,13 +261,13 @@ const AccountShell = ({ children }) => {
         <footer className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border-soft pt-5 text-xs text-text-secondary">
           <span>Nriju · Your account</span>
           <div className="flex flex-wrap gap-4">
-            <Link className="hover:text-primary hover:underline" to="/help">
+            <Link className="nr-hover-text hover:underline" to="/help">
               Help centre
             </Link>
-            <Link className="hover:text-primary hover:underline" to="/privacy">
+            <Link className="nr-hover-text hover:underline" to="/privacy">
               Privacy
             </Link>
-            <Link className="hover:text-primary hover:underline" to="/returns">
+            <Link className="nr-hover-text hover:underline" to="/returns">
               Returns
             </Link>
           </div>

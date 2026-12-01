@@ -71,7 +71,7 @@ const MobileTabBar = () => {
               to={tab.to}
               state={linkState}
               aria-current={isActive ? "page" : undefined}
-              className={`nr-focus relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 transition-colors ${isActive ? "bg-accent-soft text-primary" : "text-text-secondary hover:bg-background-soft"}`}
+              className={`nr-focus relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 transition-colors ${isActive ? "bg-accent-soft text-primary" : "text-text-secondary nr-hover-tint"}`}
             >
               <Icon
                 className={`w-5 h-5 transition-colors ${

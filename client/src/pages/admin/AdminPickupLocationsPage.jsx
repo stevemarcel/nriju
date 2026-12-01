@@ -6,12 +6,7 @@ import { toast } from "sonner";
 import api from "../../services/api";
 import { AdminPageHeader, EmptyState, TableSkeleton } from "../../components/admin/AdminPrimitives";
 import { useAdminRealtimeRefresh } from "../../hooks/useAdminRealtimeRefresh";
-import {
-  ADMIN_FIELD_CLASS,
-  ADMIN_LABEL_CLASS,
-  ADMIN_PRIMARY_BUTTON_CLASS as primary,
-  ADMIN_SECONDARY_BUTTON_CLASS as secondary,
-} from "../../components/admin/AdminModalPrimitives";
+import { ADMIN_FIELD_CLASS, ADMIN_LABEL_CLASS } from "../../components/admin/AdminModalPrimitives";
 
 const EMPTY_LOCATION = {
   name: "",
@@ -136,7 +131,7 @@ const LocationForm = ({
                   type="button"
                   onClick={geocodeAddress}
                   disabled={geocoding || pending}
-                  className={`${secondary} h-10 flex items-center gap-2`}
+                  className="btn-neutral h-10 flex items-center gap-2"
                   title="Auto-fill coordinates from address, city, and state"
                 >
                   {geocoding ? (
@@ -220,11 +215,11 @@ const LocationForm = ({
       </div>
       <div className="flex flex-wrap justify-end gap-3 sm:col-span-2">
         {onCancel ? (
-          <button type="button" onClick={onCancel} className={secondary}>
+          <button type="button" onClick={onCancel} className="btn-neutral">
             Cancel
           </button>
         ) : null}
-        <button type="submit" disabled={pending} className={primary}>
+        <button type="submit" disabled={pending} className="btn-primary">
           <Save className="h-4 w-4" /> {pending ? "Saving..." : submitLabel}
         </button>
       </div>
@@ -266,7 +261,7 @@ const AdminPickupLocationsPage = () => {
           <button
             type="button"
             onClick={() => setAdding(true)}
-            className={`${primary} inline-flex w-full items-center justify-center gap-2 sm:w-auto`}
+            className="btn-primary inline-flex w-full items-center justify-center gap-2 sm:w-auto"
           >
             <Plus className="h-4 w-4" />
             Add location
@@ -335,7 +330,7 @@ const AdminPickupLocationsPage = () => {
                 <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                   <Link
                     to={`/admin/pickup?locationId=${location._id}`}
-                    className={`${secondary} inline-flex w-full items-center justify-center sm:w-auto`}
+                    className="btn-neutral inline-flex w-full items-center justify-center sm:w-auto"
                   >
                     View pickup operations
                   </Link>
@@ -343,7 +338,7 @@ const AdminPickupLocationsPage = () => {
                   <button
                     type="button"
                     onClick={() => setEditingId(location._id)}
-                    className={`${secondary} inline-flex w-full items-center justify-center sm:w-auto`}
+                    className="btn-neutral inline-flex w-full items-center justify-center sm:w-auto"
                   >
                     Edit location
                   </button>

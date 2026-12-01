@@ -10,7 +10,7 @@ import {
   CheckCircle,
   RefreshCw,
   Search,
-  ArrowRight,
+  ChevronRight,
   Users,
   ScanLine,
   Check,
@@ -24,8 +24,6 @@ import { useAppSelector } from "../../store/store";
 import { formatNaira, toKobo, toNaira } from "../../utils/formatMoney";
 import {
   ADMIN_FIELD_CLASS as field,
-  ADMIN_PRIMARY_BUTTON_CLASS as primary,
-  ADMIN_SECONDARY_BUTTON_CLASS as secondary,
   ADMIN_LABEL_CLASS,
   AdminModalHeader,
   AdminCircleCheckbox,
@@ -252,7 +250,7 @@ function PickupDialog({ order, mode, pending, error, onClose, onConfirm }) {
                             aria-selected={method === option.value}
                             disabled={pending}
                             onClick={() => setMethod(option.value)}
-                            className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors hover:bg-background ${
+                            className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors nr-hover-tint ${
                               method === option.value
                                 ? "bg-primary/5 font-semibold text-primary"
                                 : "text-text"
@@ -346,11 +344,11 @@ function PickupDialog({ order, mode, pending, error, onClose, onConfirm }) {
         </div>
 
         <div className="flex shrink-0 flex-wrap justify-end gap-3 border-t border-border/60 p-5">
-          <button type="button" className={secondary} disabled={pending} onClick={onClose}>
+          <button type="button" className="btn-neutral" disabled={pending} onClick={onClose}>
             {verifying ? "Cancel" : "Close"}
           </button>
           {verifying && (
-            <button type="submit" className={primary} disabled={submitDisabled}>
+            <button type="submit" className="btn-primary" disabled={submitDisabled}>
               <ScanLine className="h-4 w-4" />
               {pending ? "Verifying…" : "Verify & complete pickup"}
             </button>
@@ -498,7 +496,7 @@ export default function PickupOperationsPage({ admin = false }) {
           </p>
         </div>
         <button
-          className={secondary}
+          className="btn-neutral"
           onClick={() => {
             locationsQuery.refetch();
             if (hasAccess) ordersQuery.refetch();
@@ -515,7 +513,7 @@ export default function PickupOperationsPage({ admin = false }) {
       ) : locationsQuery.isError ? (
         <div className={panel} role="alert">
           {errorText(locationsQuery.error)}{" "}
-          <button onClick={() => locationsQuery.refetch()} className={secondary}>
+          <button onClick={() => locationsQuery.refetch()} className="btn-neutral">
             Retry
           </button>
         </div>
@@ -584,7 +582,7 @@ export default function PickupOperationsPage({ admin = false }) {
                         setDialog(null);
                         setReissue(null);
                       }}
-                      className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors hover:bg-background disabled:opacity-60 ${locationId === option.value ? "bg-primary/5 font-semibold text-primary" : "text-text"}`}
+                      className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors nr-hover-tint disabled:opacity-60 ${locationId === option.value ? "bg-primary/5 font-semibold text-primary" : "text-text"}`}
                     >
                       <MapPin className="h-4 w-4 shrink-0" />
                       <span className="min-w-0 flex-1 wrap-break-word">{option.label}</span>
@@ -621,7 +619,7 @@ export default function PickupOperationsPage({ admin = false }) {
                     disabled={busy}
                     aria-pressed={isActive}
                     onClick={() => handleStatClick(key)}
-                    className={`${panel} cursor-pointer text-left transition-all duration-200 hover:border-primary/60 hover:bg-primary/5 hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-60 ${isActive ? "border-primary/60 bg-primary/5 ring-1 ring-primary/20" : ""}`}
+                    className={`${panel} cursor-pointer text-left transition-all duration-200 nr-hover-border nr-hover-tint nr-hover-elevation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-60 ${isActive ? "border-primary/60 bg-primary/5 ring-1 ring-primary/20" : ""}`}
                   >
                     <div className="flex items-center justify-between gap-2 text-xs font-semibold text-text-muted">
                       <span>{label}</span>
@@ -640,7 +638,7 @@ export default function PickupOperationsPage({ admin = false }) {
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <button
                   type="button"
-                  className={`${primary} inline-flex items-center justify-center gap-2 w-full sm:w-auto`}
+                  className="btn-primary inline-flex items-center justify-center gap-2 w-full sm:w-auto"
                   onClick={() => setShowStaff((v) => !v)}
                   aria-expanded={showStaff}
                 >
@@ -649,13 +647,13 @@ export default function PickupOperationsPage({ admin = false }) {
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
                     to="/admin/users"
-                    className={`${primary} inline-flex items-center justify-center gap-2 w-full sm:w-auto`}
+                    className="btn-primary inline-flex items-center justify-center gap-2 w-full sm:w-auto"
                   >
-                    <Users className="h-4 w-4" /> Manage staff <ArrowRight className="h-4 w-4" />
+                    <Users className="h-4 w-4" /> Manage staff <ChevronRight className="h-4 w-4" />
                   </Link>
                   <Link
                     to="/admin/pickup-locations"
-                    className={`${primary} inline-flex items-center justify-center gap-2 w-full sm:w-auto`}
+                    className="btn-primary inline-flex items-center justify-center gap-2 w-full sm:w-auto"
                   >
                     <MapPin className="h-4 w-4" /> Manage locations
                   </Link>
@@ -693,7 +691,7 @@ export default function PickupOperationsPage({ admin = false }) {
                 <h2 className="font-heading text-lg font-bold">Order queue</h2>
                 <button
                   type="button"
-                  className={secondary}
+                  className="btn-neutral"
                   onClick={() => {
                     chooseTab("ready");
                     searchRef.current?.focus();
@@ -727,7 +725,7 @@ export default function PickupOperationsPage({ admin = false }) {
                   key={value}
                   type="button"
                   aria-pressed={tab === value}
-                  className={tab === value ? primary : secondary}
+                  className={tab === value ? "btn-primary" : "btn-neutral"}
                   onClick={() => chooseTab(value)}
                 >
                   {label}
@@ -739,7 +737,7 @@ export default function PickupOperationsPage({ admin = false }) {
             ) : ordersQuery.isError ? (
               <p role="alert">
                 {errorText(ordersQuery.error)}{" "}
-                <button onClick={() => ordersQuery.refetch()} className={secondary}>
+                <button onClick={() => ordersQuery.refetch()} className="btn-neutral">
                   Retry
                 </button>
               </p>
@@ -805,13 +803,13 @@ export default function PickupOperationsPage({ admin = false }) {
                         </p>
                       )}
                       <div className="flex flex-wrap gap-2 border-t border-border pt-3">
-                        <button className={secondary} onClick={() => open(order, "detail")}>
+                        <button className="btn-neutral" onClick={() => open(order, "detail")}>
                           View details
                         </button>
                         {canAct &&
                           (valid ? (
                             <button
-                              className={primary}
+                              className="btn-primary"
                               disabled={busy}
                               onClick={() => open(order, "verify")}
                             >
@@ -820,7 +818,7 @@ export default function PickupOperationsPage({ admin = false }) {
                             </button>
                           ) : (
                             <button
-                              className={primary}
+                              className="btn-primary"
                               disabled={busy}
                               onClick={() => setReissue(order)}
                             >
@@ -840,14 +838,14 @@ export default function PickupOperationsPage({ admin = false }) {
               </span>
               <div className="flex gap-2">
                 <button
-                  className={secondary}
+                  className="btn-neutral"
                   disabled={page <= 1}
                   onClick={() => setPage((p) => p - 1)}
                 >
                   Previous
                 </button>
                 <button
-                  className={secondary}
+                  className="btn-neutral"
                   disabled={page >= pages}
                   onClick={() => setPage((p) => p + 1)}
                 >

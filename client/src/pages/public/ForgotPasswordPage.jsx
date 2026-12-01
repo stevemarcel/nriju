@@ -72,7 +72,7 @@ const ForgotPasswordPage = () => {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 bg-primary text-white font-medium rounded-lg flex items-center justify-center gap-2 hover:bg-primary/95 disabled:opacity-50 transition-colors"
+                className="btn-primary w-full py-3 font-medium flex items-center justify-center gap-2"
               >
                 {loading ? "Sending..." : "Send Reset Link"}
                 {!loading && <ChevronRight className="w-4 h-4" />}
@@ -82,7 +82,7 @@ const ForgotPasswordPage = () => {
             <div className="mt-6 text-center text-sm">
               <Link
                 to="/login"
-                className="inline-flex items-center gap-1 text-text-secondary hover:text-primary"
+                className="inline-flex items-center gap-1 text-text-secondary nr-hover-text"
               >
                 <ChevronLeft className="w-4 h-4" /> Back to Login
               </Link>

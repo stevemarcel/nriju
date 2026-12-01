@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import {
-  ArrowRight,
   BadgeCheck,
   ChevronLeft,
   ChevronRight,
@@ -73,7 +72,7 @@ const TRUST_ITEMS = [
 const ViewAllLink = () => (
   <Link
     to="/shop"
-    className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+    className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-primary transition-colors nr-hover-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
   >
     View all
     <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
@@ -209,14 +208,14 @@ const HeroCarousel = () => {
             <div className="mt-6 flex flex-col gap-3 sm:mt-8 sm:flex-row sm:items-center">
               <Link
                 to="/shop"
-                className="inline-flex min-h-14 items-center justify-center gap-3 rounded-button bg-primary px-8 py-4 font-bold text-on-accent transition-colors hover:bg-primary/90 active:bg-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-accent focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
+                className="btn-primary inline-flex min-h-14 items-center justify-center gap-3 px-8 py-4 font-bold"
               >
                 Shop now
-                <ArrowRight className="h-5 w-5" aria-hidden="true" />
+                <ChevronRight className="h-5 w-5" aria-hidden="true" />
               </Link>
               <a
                 href="#categories"
-                className="inline-flex min-h-14 items-center justify-center gap-3 rounded-button border-2 border-on-accent bg-text/20 px-8 py-4 font-bold text-on-accent transition-colors hover:bg-on-accent/15 active:bg-on-accent/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-accent"
+                className="inline-flex min-h-14 items-center justify-center gap-3 rounded-button border-2 border-on-accent bg-text/20 px-8 py-4 font-bold text-on-accent transition-colors nr-hover-inverse active:bg-on-accent/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-accent"
               >
                 <PlayCircle className="h-5 w-5" aria-hidden="true" />
                 Explore foods
@@ -229,7 +228,7 @@ const HeroCarousel = () => {
           type="button"
           onClick={showPrevious}
           aria-label="Show previous banner"
-          className="absolute left-4 top-1/2 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background text-primary shadow-soft transition-colors hover:bg-background-soft active:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-accent sm:flex"
+          className="absolute left-4 top-1/2 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background text-primary shadow-soft transition-colors nr-hover-tint active:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-accent sm:flex"
         >
           <ChevronLeft className="h-6 w-6" aria-hidden="true" />
         </button>
@@ -237,7 +236,7 @@ const HeroCarousel = () => {
           type="button"
           onClick={showNext}
           aria-label="Show next banner"
-          className="absolute right-4 top-1/2 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background text-primary shadow-soft transition-colors hover:bg-background-soft active:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-accent sm:flex"
+          className="absolute right-4 top-1/2 hidden h-12 w-12 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background text-primary shadow-soft transition-colors nr-hover-tint active:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-accent sm:flex"
         >
           <ChevronRight className="h-6 w-6" aria-hidden="true" />
         </button>
@@ -251,7 +250,7 @@ const HeroCarousel = () => {
               aria-label={`Show banner ${index + 1}`}
               aria-current={activeIndex === index ? "true" : undefined}
               className={`h-3 w-3 rounded-full border border-on-accent/60 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-accent focus-visible:ring-offset-2 focus-visible:ring-offset-text ${
-                activeIndex === index ? "bg-on-accent" : "bg-on-accent/35 hover:bg-on-accent/70"
+                activeIndex === index ? "bg-on-accent" : "bg-on-accent/35 nr-hover-white"
               }`}
             />
           ))}
@@ -263,7 +262,7 @@ const HeroCarousel = () => {
             }}
             aria-label={userPaused ? "Resume banner rotation" : "Pause banner rotation"}
             aria-pressed={userPaused}
-            className="ml-1 flex h-7 w-7 items-center justify-center rounded-full text-on-accent transition-colors hover:bg-on-accent/15 active:bg-on-accent/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-accent"
+            className="ml-1 flex h-7 w-7 items-center justify-center rounded-full text-on-accent transition-colors nr-hover-inverse active:bg-on-accent/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-accent"
           >
             {userPaused ? (
               <CirclePlay className="h-5 w-5" aria-hidden="true" />
@@ -332,9 +331,14 @@ const HomePage = () => {
     try {
       const res = await api.post("/newsletter", { email: trimmed });
       setEmail("");
-      toast.success(res.data.message || "You're on the list! We'll send Nriju's latest dishes and deals your way.");
+      toast.success(
+        res.data.message ||
+          "You're on the list! We'll send Nriju's latest dishes and deals your way.",
+      );
     } catch (error) {
-      toast.error(error?.response?.data?.message || "Subscription didn't go through. Please try again.");
+      toast.error(
+        error?.response?.data?.message || "Subscription didn't go through. Please try again.",
+      );
     } finally {
       setSubmitting(false);
     }
@@ -359,7 +363,7 @@ const HomePage = () => {
                   <Link
                     key={category._id}
                     to={`/shop?category=${category.slug}`}
-                    className="group block overflow-hidden rounded-card border border-border transition-colors hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                    className="group block overflow-hidden rounded-card border border-border transition-colors nr-hover-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                   >
                     <div className="relative aspect-4/3 bg-background-soft">
                       {category.image ? (
@@ -421,7 +425,11 @@ const HomePage = () => {
               <h2 className="font-heading text-3xl font-bold leading-tight text-on-accent sm:text-4xl lg:text-5xl">
                 Ready for what&rsquo;s cooking?
               </h2>
-              <form onSubmit={handleSubscribe} className="mt-6 flex items-center gap-2 sm:mt-8" aria-busy={submitting}>
+              <form
+                onSubmit={handleSubscribe}
+                className="mt-6 flex items-center gap-2 sm:mt-8"
+                aria-busy={submitting}
+              >
                 <label htmlFor="newsletter-email" className="sr-only">
                   Email address
                 </label>
@@ -437,7 +445,7 @@ const HomePage = () => {
                 <button
                   type="submit"
                   disabled={submitting}
-                  className="inline-flex min-h-12 shrink-0 items-center justify-center rounded-full bg-text px-6 py-3 text-sm font-semibold text-on-accent transition-colors hover:bg-black focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-accent focus-visible:ring-offset-2 focus-visible:ring-offset-text"
+                  className="btn-dark inline-flex min-h-12 shrink-0 items-center justify-center px-6 py-3 text-sm font-semibold rounded-full"
                 >
                   {submitting ? "Subscribing…" : "Subscribe"}
                 </button>

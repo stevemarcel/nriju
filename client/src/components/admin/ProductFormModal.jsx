@@ -8,13 +8,7 @@ import { getCategoryIcon } from "../../utils/categoryIcons";
 import { toKobo } from "../../utils/formatMoney";
 import Dropdown from "../ui/Dropdown";
 import ImageUpload from "../ui/ImageUpload";
-import {
-  ADMIN_FIELD_CLASS,
-  ADMIN_PRIMARY_BUTTON_CLASS,
-  ADMIN_SECONDARY_BUTTON_CLASS,
-  AdminCircleCheckbox,
-  AdminModalHeader,
-} from "./AdminModalPrimitives";
+import { ADMIN_FIELD_CLASS, AdminCircleCheckbox, AdminModalHeader } from "./AdminModalPrimitives";
 
 // * Product units available for selection
 const PRODUCT_UNITS = [
@@ -162,7 +156,7 @@ const DropdownOption = ({ selected, onSelect, leading, children }) => (
     role="menuitemradio"
     aria-checked={selected}
     onClick={onSelect}
-    className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors hover:bg-background focus-visible:bg-background focus-visible:outline-none ${
+    className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors nr-hover-tint focus-visible:bg-background focus-visible:outline-none ${
       selected ? "bg-surface font-semibold text-primary" : "text-text"
     }`}
   >
@@ -626,16 +620,11 @@ const ProductFormModal = ({ mode, product, categories, onClose, onSaved }) => {
           </div>
 
           <div className="flex shrink-0 justify-end gap-3 border-t border-border/60 bg-background px-5 py-4 sm:px-6">
-            <button
-              type="button"
-              onClick={onClose}
-              disabled={isBusy}
-              className={ADMIN_SECONDARY_BUTTON_CLASS}
-            >
+            <button type="button" onClick={onClose} disabled={isBusy} className="btn-neutral">
               Cancel
             </button>
 
-            <button type="submit" disabled={isBusy} className={ADMIN_PRIMARY_BUTTON_CLASS}>
+            <button type="submit" disabled={isBusy} className="btn-primary">
               <Save className="h-4 w-4" aria-hidden="true" />
               {saveMutation.isPending
                 ? mode === "create"

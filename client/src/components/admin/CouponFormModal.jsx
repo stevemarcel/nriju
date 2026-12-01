@@ -8,8 +8,6 @@ import Dropdown from "../ui/Dropdown";
 import {
   ADMIN_FIELD_CLASS,
   ADMIN_LABEL_CLASS,
-  ADMIN_PRIMARY_BUTTON_CLASS,
-  ADMIN_SECONDARY_BUTTON_CLASS,
   AdminCircleCheckbox,
   AdminModalHeader,
 } from "./AdminModalPrimitives";
@@ -182,7 +180,7 @@ const CouponFormModal = ({ mode, coupon, onClose, onSaved }) => {
                     role="option"
                     aria-selected={form.type === option.value}
                     onClick={() => setForm({ ...form, type: option.value })}
-                    className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors hover:bg-background ${
+                    className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors nr-hover-tint ${
                       form.type === option.value
                         ? "bg-primary/5 font-semibold text-primary"
                         : "text-text"
@@ -296,15 +294,11 @@ const CouponFormModal = ({ mode, coupon, onClose, onSaved }) => {
               type="button"
               onClick={onClose}
               disabled={saveMutation.isPending}
-              className={ADMIN_SECONDARY_BUTTON_CLASS}
+              className="btn-neutral"
             >
               Cancel
             </button>
-            <button
-              type="submit"
-              disabled={saveMutation.isPending}
-              className={ADMIN_PRIMARY_BUTTON_CLASS}
-            >
+            <button type="submit" disabled={saveMutation.isPending} className="btn-primary">
               <Save className="h-4 w-4" aria-hidden="true" />
               {saveMutation.isPending
                 ? "Saving..."

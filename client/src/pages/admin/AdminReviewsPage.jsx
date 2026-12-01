@@ -117,7 +117,7 @@ const AdminReviewsPage = () => {
                   setStatusFilter(s.value);
                   setPage(1);
                 }}
-                className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-3 hover:bg-background transition-colors ${
+                className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-3 nr-hover-tint transition-colors ${
                   statusFilter === s.value ? "text-primary font-semibold bg-primary/5" : "text-text"
                 }`}
               >
@@ -159,7 +159,7 @@ const AdminReviewsPage = () => {
               </thead>
               <tbody className="divide-y divide-border admin-table">
                 {reviews.map((r) => (
-                  <tr key={r._id} className="hover:bg-background-soft/30">
+                  <tr key={r._id} className="nr-hover-tint">
                     <td className="py-3 px-4 text-text">{`${r.product?.name} review` || "—"}</td>
                     <td className="py-3 px-4 text-text-muted">{r.user?.name || "—"}</td>
                     <td className="py-3 px-4 text-center">
@@ -177,7 +177,7 @@ const AdminReviewsPage = () => {
                     <td className="py-3 px-4 text-center">
                       <button
                         onClick={() => setSelectedReview(r)}
-                        className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md bg-background-soft hover:bg-primary/10 text-text-muted hover:text-primary transition-colors"
+                        className="btn-ghost btn-compact nr-hover-tint nr-hover-text"
                       >
                         <Eye className="w-3 h-3" />
                         View

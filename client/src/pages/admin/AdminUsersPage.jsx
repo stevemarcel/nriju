@@ -299,7 +299,7 @@ const AdminUsersPage = () => {
                   setRoleFilter(s.value);
                   setPage(1);
                 }}
-                className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-3 hover:bg-background transition-colors ${
+                className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-3 nr-hover-tint transition-colors ${
                   roleFilter === s.value ? "text-primary font-semibold bg-primary/5" : "text-text"
                 }`}
               >
@@ -342,7 +342,7 @@ const AdminUsersPage = () => {
               </thead>
               <tbody className="divide-y divide-border admin-table">
                 {users.map((u) => (
-                  <tr key={u._id} className="hover:bg-background-soft/30">
+                  <tr key={u._id} className="nr-hover-tint">
                     <td className="py-3 px-4">
                       <div className="flex items-center gap-2">
                         {u.avatar ? (
@@ -394,7 +394,7 @@ const AdminUsersPage = () => {
                       <div className="flex justify-center gap-1">
                         <button
                           onClick={() => navigate(`/admin/users/${u._id}`)}
-                          className="w-7 h-7 rounded bg-background-soft hover:bg-primary/10 text-text-muted hover:text-primary transition-colors"
+                          className="w-7 h-7 rounded bg-background-soft nr-hover-tint text-text-muted nr-hover-text transition-colors"
                           title="View full profile"
                         >
                           <Eye className="w-3.5 h-3.5 mx-auto" />
@@ -402,7 +402,7 @@ const AdminUsersPage = () => {
                         <button
                           onClick={() => toggleRole(u)}
                           disabled={u.role === "superAdmin" || isProcessingAction(u._id, "role")}
-                          className={`w-7 h-7 rounded bg-background-soft hover:bg-primary/10 ${
+                          className={`w-7 h-7 rounded bg-background-soft nr-hover-tint ${
                             u.role === "admin" ? "text-blue-600" : "text-slate-600"
                           } ${
                             u.role === "superAdmin" || isProcessingAction(u._id, "role")
@@ -428,7 +428,7 @@ const AdminUsersPage = () => {
                         <button
                           onClick={() => toggleActive(u)}
                           disabled={isProcessingAction(u._id, "active")}
-                          className={`w-7 h-7 rounded bg-background-soft hover:bg-primary/10 ${
+                          className={`w-7 h-7 rounded bg-background-soft nr-hover-tint ${
                             u.isActive ? "text-emerald-600" : "text-rose-600"
                           } ${
                             isProcessingAction(u._id, "active")

@@ -42,19 +42,19 @@ const Footer = () => {
             <h4 className="font-heading font-semibold mb-4">Quick Links</h4>
             <ul className="space-y-2 text-sm">
               <li>
-                <Link to="/" className="hover:text-secondary transition-colors">
+                <Link to="/" className="nr-hover-yellow-text transition-colors">
                   Home
                 </Link>
               </li>
               <li>
-                <Link to="/shop" className="hover:text-secondary transition-colors">
+                <Link to="/shop" className="nr-hover-yellow-text transition-colors">
                   Shop
                 </Link>
               </li>
               <li>
                 <Link
                   to="/shop?category=soups-stews"
-                  className="hover:text-secondary transition-colors"
+                  className="nr-hover-yellow-text transition-colors"
                 >
                   Soups & Stews
                 </Link>
@@ -62,7 +62,7 @@ const Footer = () => {
               <li>
                 <Link
                   to="/shop?category=swallows"
-                  className="hover:text-secondary transition-colors"
+                  className="nr-hover-yellow-text transition-colors"
                 >
                   Swallows
                 </Link>
@@ -70,7 +70,7 @@ const Footer = () => {
               <li>
                 <Link
                   to="/shop?category=proteins"
-                  className="hover:text-secondary transition-colors"
+                  className="nr-hover-yellow-text transition-colors"
                 >
                   Proteins
                 </Link>
@@ -83,32 +83,32 @@ const Footer = () => {
             <h4 className="font-heading font-semibold mb-4">Information</h4>
             <ul className="space-y-2 text-sm">
               <li>
-                <Link to="/delivery" className="hover:text-secondary transition-colors">
+                <Link to="/delivery" className="nr-hover-yellow-text transition-colors">
                   Delivery Info
                 </Link>
               </li>
               <li>
-                <Link to="/returns" className="hover:text-secondary transition-colors">
+                <Link to="/returns" className="nr-hover-yellow-text transition-colors">
                   Returns
                 </Link>
               </li>
               <li>
-                <Link to="/faq" className="hover:text-secondary transition-colors">
+                <Link to="/faq" className="nr-hover-yellow-text transition-colors">
                   FAQ
                 </Link>
               </li>
               <li>
-                <Link to="/contact" className="hover:text-secondary transition-colors">
+                <Link to="/contact" className="nr-hover-yellow-text transition-colors">
                   Contact
                 </Link>
               </li>
               <li>
-                <Link to="/privacy" className="hover:text-secondary transition-colors">
+                <Link to="/privacy" className="nr-hover-yellow-text transition-colors">
                   Privacy Policy
                 </Link>
               </li>
               <li>
-                <Link to="/terms" className="hover:text-secondary transition-colors">
+                <Link to="/terms" className="nr-hover-yellow-text transition-colors">
                   Terms & Conditions
                 </Link>
               </li>
@@ -125,7 +125,7 @@ const Footer = () => {
               </li>
               <li className="flex items-center gap-2">
                 <Phone className="w-4 h-4 shrink-0 text-secondary" />
-                <a href={phoneHref(phone)} className="text-white/80 hover:text-secondary">
+                <a href={phoneHref(phone)} className="text-white/80 nr-hover-yellow-text">
                   {phone}
                 </a>
               </li>
@@ -135,7 +135,7 @@ const Footer = () => {
                   href={whatsappHref(whatsapp)}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-white/80 hover:text-secondary"
+                  className="text-white/80 nr-hover-yellow-text"
                 >
                   {whatsapp}
                 </a>
@@ -151,7 +151,7 @@ const Footer = () => {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Instagram"
-                className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center hover:bg-secondary transition-colors"
+                className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center nr-hover-yellow transition-colors"
               >
                 <FaInstagram className="w-4 h-4" />
               </a>
@@ -160,7 +160,7 @@ const Footer = () => {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Facebook"
-                className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center hover:bg-secondary transition-colors"
+                className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center nr-hover-yellow transition-colors"
               >
                 <FaFacebookF className="w-4 h-4" />
               </a>

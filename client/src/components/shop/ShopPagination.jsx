@@ -21,7 +21,7 @@ const PageGap = ({ item, onSelect }) => (
         type="button"
         role="menuitem"
         onClick={() => onSelect(page)}
-        className="flex min-h-9 w-full items-center justify-center px-4 text-sm font-medium text-text transition-colors hover:bg-background focus-visible:bg-background focus-visible:outline-none"
+        className="flex min-h-9 w-full items-center justify-center px-4 text-sm font-medium text-text transition-colors nr-hover-tint focus-visible:bg-background focus-visible:outline-none"
       >
         {page}
       </button>
@@ -41,7 +41,7 @@ const ShopPagination = ({ page, pageCount, onChange }) => {
         type="button"
         onClick={() => onChange(page - 1)}
         disabled={page <= 1}
-        className="inline-flex min-h-10 items-center gap-1 rounded-button px-2 text-xs font-semibold text-text-secondary transition-colors hover:bg-accent-soft hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-40 sm:px-3"
+        className="inline-flex min-h-10 items-center gap-1 rounded-button px-2 text-xs font-semibold text-text-secondary transition-colors nr-hover-tint nr-hover-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-40 sm:px-3"
       >
         <ChevronLeft className="h-4 w-4" aria-hidden="true" />
         <span className="hidden sm:inline">Previous</span>
@@ -59,7 +59,7 @@ const ShopPagination = ({ page, pageCount, onChange }) => {
               className={`h-9 min-w-9 rounded-button px-2 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:h-10 sm:min-w-10 sm:text-sm ${
                 item.value === page
                   ? "bg-primary text-on-accent"
-                  : "bg-surface text-text-secondary hover:bg-accent-soft hover:text-primary"
+                  : "bg-surface text-text-secondary nr-hover-tint nr-hover-text"
               }`}
             >
               {item.value}
@@ -74,7 +74,7 @@ const ShopPagination = ({ page, pageCount, onChange }) => {
         type="button"
         onClick={() => onChange(page + 1)}
         disabled={page >= pageCount}
-        className="inline-flex min-h-10 items-center gap-1 rounded-button px-2 text-xs font-semibold text-text-secondary transition-colors hover:bg-accent-soft hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-40 sm:px-3"
+        className="inline-flex min-h-10 items-center gap-1 rounded-button px-2 text-xs font-semibold text-text-secondary transition-colors nr-hover-tint nr-hover-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-40 sm:px-3"
       >
         <span className="hidden sm:inline">Next</span>
         <ChevronRight className="h-4 w-4" aria-hidden="true" />

@@ -287,7 +287,7 @@ const AdminInventoryPage = () => {
                 key={value}
                 type="button"
                 onClick={() => changeFilter(setStockFilter, value)}
-                className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors hover:bg-background ${
+                className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors nr-hover-tint ${
                   stockFilter === value ? "bg-primary/5 font-semibold text-primary" : "text-text"
                 }`}
               >
@@ -316,7 +316,7 @@ const AdminInventoryPage = () => {
             <button
               type="button"
               onClick={() => changeFilter(setCategoryFilter, "all")}
-              className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-background ${
+              className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm nr-hover-tint ${
                 categoryFilter === "all" ? "bg-primary/5 font-semibold text-primary" : "text-text"
               }`}
             >
@@ -331,7 +331,7 @@ const AdminInventoryPage = () => {
                   key={category._id}
                   type="button"
                   onClick={() => changeFilter(setCategoryFilter, category._id)}
-                  className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-background ${
+                  className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm nr-hover-tint ${
                     categoryFilter === category._id
                       ? "bg-primary/5 font-semibold text-primary"
                       : "text-text"
@@ -397,7 +397,7 @@ const AdminInventoryPage = () => {
                       : { Icon: FolderOpen };
 
                   return (
-                    <tr key={product._id} className="transition-colors hover:bg-background-soft/30">
+                    <tr key={product._id} className="transition-colors nr-hover-tint">
                       <td className="px-4 py-3">
                         <div className="flex min-w-52.5 items-center gap-3">
                           {product.images?.[0] ? (
@@ -471,7 +471,7 @@ const AdminInventoryPage = () => {
                                 type="button"
                                 onClick={() => openStockAction(product, value)}
                                 disabled={!product.isActive}
-                                className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs text-text transition-colors hover:bg-background disabled:cursor-not-allowed disabled:opacity-40"
+                                className="flex w-full items-center gap-2 px-3 py-2.5 text-left text-xs text-text transition-colors nr-hover-tint disabled:cursor-not-allowed disabled:opacity-40"
                               >
                                 <Icon className={`h-4 w-4 ${color}`} />
                                 {label}

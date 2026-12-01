@@ -14,7 +14,7 @@ If using an agent that does not automatically read repository instructions, incl
 2. Explain any proposed UI or behavior changes and keep them out of cleanup until approved. Confirm that no side-effect import, migration or security/operational log is being removed accidentally.
 3. Clean unused symbols and genuinely orphaned comments. Arrange declarations first, then named functions used by rendering, then return, **only where execution order and dependency relationships permit**. Preserve hook order and move any required guard only when safe. Do not inline or extract for hypothetical future use.
 4. Apply Better Comments: `// *` declarations, `// ?` functions, `// !` rationale, `// TODO:` genuine debt; plain section labels and `// ---` separators. All above their code. Keep comments short, retain why, fold trivial transforms. Add JSX labels for distinct UI blocks. Preserve controller route docs; plain one-line comments in AdminPrimitives. Plain JS/CSS/HTML relaxed.
-5. Re-read each edited file, inspect diff and check references. Run read-only checks, unit tests and the client build. Browser-check changed routes if available; use desktop/mobile and existing fixtures. Do not claim unavailable checks succeeded.
+5. Check navigation icons and shared button/hover classes against `AGENTS.md`; do not change layouts or interaction behaviour under a cleanup-only request. Re-read each edited file, inspect diff and check references. Run read-only checks, unit tests and the client build. Browser-check changed routes if available; use desktop/mobile and existing fixtures. Do not claim unavailable checks succeeded.
 6. Deliver changed-file list, deletion evidence, behavior/UI invariants, test results and unresolved risks. No unrelated edits.
 
 ## Example

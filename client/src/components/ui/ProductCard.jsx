@@ -166,7 +166,7 @@ const ProductCard = ({ product }) => {
   return (
     <Link
       to={`/product/${product.slug}`}
-      className="group block h-full rounded-card bg-surface border border-border shadow-soft p-3 transition-shadow hover:shadow-md"
+      className="group block h-full rounded-card bg-surface border border-border shadow-soft p-3 transition-shadow nr-hover-elevation"
     >
       {/* Image */}
       <div
@@ -214,7 +214,7 @@ const ProductCard = ({ product }) => {
               type="button"
               onClick={(event) => handleImageControl(event, activeImageIndex - 1)}
               aria-label={`Show previous image of ${product.name}`}
-              className="absolute left-1 top-1/2 z-20 hidden h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-surface/85 text-primary shadow-soft transition-colors hover:bg-surface active:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:flex"
+              className="absolute left-1 top-1/2 z-20 hidden h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-surface/85 text-primary shadow-soft transition-colors nr-hover-tint active:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:flex"
             >
               <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -222,7 +222,7 @@ const ProductCard = ({ product }) => {
               type="button"
               onClick={(event) => handleImageControl(event, activeImageIndex + 1)}
               aria-label={`Show next image of ${product.name}`}
-              className="absolute right-1 top-1/2 z-20 hidden h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-surface/85 text-primary shadow-soft transition-colors hover:bg-surface active:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:flex"
+              className="absolute right-1 top-1/2 z-20 hidden h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full bg-surface/85 text-primary shadow-soft transition-colors nr-hover-tint active:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:flex"
             >
               <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
@@ -308,7 +308,7 @@ const ProductCard = ({ product }) => {
             <button
               type="button"
               onClick={handleDecrement}
-              className="w-8 h-8 flex items-center justify-center rounded-button bg-background border border-border text-text hover:bg-background/80 transition-colors"
+              className="w-8 h-8 flex items-center justify-center rounded-button bg-background border border-border text-text nr-hover-tint transition-colors"
               aria-label="Decrease quantity"
             >
               <Minus className="w-3.5 h-3.5" />
@@ -317,7 +317,7 @@ const ProductCard = ({ product }) => {
             <button
               type="button"
               onClick={handleIncrement}
-              className="w-8 h-8 flex items-center justify-center rounded-button bg-primary text-on-accent hover:opacity-90 transition-opacity"
+              className="btn-primary w-8 h-8 flex items-center justify-center min-h-0 p-0"
               aria-label="Increase quantity"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -327,11 +327,7 @@ const ProductCard = ({ product }) => {
           <button
             onClick={handleAddToCart}
             disabled={soldOut}
-            className={`mt-3 flex w-full items-center justify-center gap-1.5 rounded-button py-2.5 text-xs font-semibold transition-opacity sm:text-sm ${
-              soldOut
-                ? "bg-text-muted/20 text-text-muted cursor-not-allowed"
-                : "bg-primary text-on-accent hover:opacity-90"
-            }`}
+            className="btn-primary mt-3 w-full text-xs sm:text-sm"
           >
             <ShoppingBag className="w-4 h-4" />
             Add to Cart

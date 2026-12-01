@@ -3,7 +3,6 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
 import {
-  ArrowLeft,
   Check,
   ChevronLeft,
   ChevronRight,
@@ -94,9 +93,9 @@ const ProductDetailPage = () => {
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="mt-6 inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+          className="mt-6 inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-primary transition-colors nr-hover-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
         >
-          <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+          <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
           Back
         </button>
       </main>
@@ -153,7 +152,7 @@ const ProductDetailPage = () => {
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-primary transition-colors hover:bg-primary/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+          className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-primary transition-colors nr-hover-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
         >
           <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
           Back
@@ -170,7 +169,7 @@ const ProductDetailPage = () => {
                 {categorySlug ? (
                   <Link
                     to={`/shop?category=${categorySlug}`}
-                    className="text-xs font-semibold uppercase tracking-wider text-primary transition-colors hover:text-primary/75 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                    className="text-xs font-semibold uppercase tracking-wider text-primary transition-colors nr-hover-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
                   >
                     {product.category?.name}
                   </Link>
@@ -191,7 +190,7 @@ const ProductDetailPage = () => {
                 onClick={() => dispatch(toggleWishlist(product))}
                 aria-label={inWishlist ? "Remove from wishlist" : "Add to wishlist"}
                 aria-pressed={inWishlist}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-text-secondary transition-colors hover:border-primary hover:text-primary active:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-text-secondary transition-colors nr-hover-border nr-hover-text active:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
               >
                 <Heart
                   className={`h-5 w-5 ${inWishlist ? "fill-primary text-primary" : ""}`}
@@ -203,7 +202,7 @@ const ProductDetailPage = () => {
             <button
               type="button"
               onClick={openReviews}
-              className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-button text-left transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+              className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-button text-left transition-colors nr-hover-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
               aria-label={`Read ${reviews.length} customer reviews`}
             >
               <StarRating
@@ -276,7 +275,7 @@ const ProductDetailPage = () => {
                   onClick={() => setQuantity((current) => Math.max(1, current - 1))}
                   disabled={quantity <= 1 || soldOut}
                   aria-label="Decrease quantity"
-                  className="flex h-full w-11 items-center justify-center rounded-button text-text-secondary transition-colors hover:bg-background-soft hover:text-primary active:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex h-full w-11 items-center justify-center rounded-button text-text-secondary transition-colors nr-hover-tint nr-hover-text active:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Minus className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -288,7 +287,7 @@ const ProductDetailPage = () => {
                   onClick={() => setQuantity((current) => Math.min(product.stock, current + 1))}
                   disabled={soldOut || quantity >= product.stock}
                   aria-label="Increase quantity"
-                  className="flex h-full w-11 items-center justify-center rounded-button text-text-secondary transition-colors hover:bg-background-soft hover:text-primary active:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="flex h-full w-11 items-center justify-center rounded-button text-text-secondary transition-colors nr-hover-tint nr-hover-text active:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-40"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -299,7 +298,7 @@ const ProductDetailPage = () => {
                   type="button"
                   onClick={() => addProductToCart()}
                   disabled={soldOut}
-                  className="inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 rounded-button bg-primary px-3 text-xs font-semibold text-on-accent transition-colors hover:bg-primary/90 active:bg-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:bg-text-muted sm:h-12 sm:flex-1 sm:px-5 sm:text-sm"
+                  className="btn-primary inline-flex min-h-11 min-w-0 items-center justify-center gap-1.5 px-3 text-xs font-semibold sm:h-12 sm:flex-1 sm:px-5 sm:text-sm"
                 >
                   <ShoppingBag className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span className="truncate">{soldOut ? "Sold out" : "Add to cart"}</span>
@@ -310,7 +309,7 @@ const ProductDetailPage = () => {
                   onClick={() => addProductToCart({ checkout: true })}
                   disabled={soldOut || buyingNow}
                   aria-busy={buyingNow}
-                  className="inline-flex min-h-11 min-w-0 items-center justify-center rounded-button bg-secondary px-3 text-xs font-bold text-text transition-colors hover:bg-secondary/85 active:bg-secondary/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-secondary/40 disabled:cursor-not-allowed disabled:opacity-50 sm:h-12 sm:flex-1 sm:px-5 sm:text-sm"
+                  className="btn-highlight inline-flex min-h-11 min-w-0 items-center justify-center px-3 text-xs font-bold sm:h-12 sm:flex-1 sm:px-5 sm:text-sm"
                 >
                   <span className="truncate">
                     {buyingNow ? "Preparing checkout..." : "Buy now"}
@@ -385,7 +384,7 @@ const ProductDetailPage = () => {
               </div>
               <Link
                 to="/shop"
-                className="inline-flex min-h-11 items-center gap-1 rounded-button px-3 text-sm font-semibold text-primary transition-colors hover:bg-accent-soft active:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                className="inline-flex min-h-11 items-center gap-1 rounded-button px-3 text-sm font-semibold text-primary transition-colors nr-hover-tint active:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
               >
                 View all
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
@@ -405,7 +404,7 @@ const ProductDetailPage = () => {
             </h2>
             <Link
               to="/shop"
-              className="mt-5 inline-flex min-h-11 items-center justify-center rounded-button bg-primary px-6 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+              className="btn-primary mt-5 inline-flex min-h-11 items-center justify-center px-6 py-2.5 text-sm font-semibold"
             >
               Visit the shop
             </Link>

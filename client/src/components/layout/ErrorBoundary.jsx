@@ -22,7 +22,7 @@ class ErrorBoundary extends Component {
           </p>
           <button
             onClick={() => this.setState({ hasError: false, error: null })}
-            className="px-6 py-3 bg-primary text-white font-medium rounded-lg inline-flex items-center gap-2 hover:bg-primary/95 transition-colors"
+            className="btn-primary px-6 py-3 font-medium inline-flex items-center gap-2"
           >
             <RefreshCw className="w-4 h-4" /> Reload
           </button>

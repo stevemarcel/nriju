@@ -21,12 +21,7 @@ import {
   TableSkeleton,
 } from "../../components/admin/AdminPrimitives";
 import { useAdminRealtimeRefresh } from "../../hooks/useAdminRealtimeRefresh";
-import {
-  ADMIN_FIELD_CLASS,
-  ADMIN_LABEL_CLASS,
-  ADMIN_PRIMARY_BUTTON_CLASS,
-  ADMIN_SECONDARY_BUTTON_CLASS,
-} from "../../components/admin/AdminModalPrimitives";
+import { ADMIN_FIELD_CLASS, ADMIN_LABEL_CLASS } from "../../components/admin/AdminModalPrimitives";
 import Dropdown from "../../components/ui/Dropdown";
 import { ConfirmModal } from "../../components/ui/ConfirmModal";
 import { toKobo } from "../../utils/formatMoney";
@@ -382,7 +377,7 @@ const AdminSettingsPage = () => {
           fullWidth
           portal
           menuRole="listbox"
-          triggerClassName="min-h-10 rounded-xl border-primary/20 hover:border-primary/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
+          triggerClassName="min-h-10 rounded-xl border-primary/20 nr-hover-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20"
           trigger={
             <span className="flex min-w-0 items-center justify-between gap-2 truncate text-left">
               <span>{enabled ? "Enabled" : "Disabled"}</span>
@@ -395,7 +390,7 @@ const AdminSettingsPage = () => {
             role="option"
             aria-selected={enabled}
             onClick={() => handleChange(k.key, true)}
-            className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-background-soft"
+            className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm nr-hover-tint"
           >
             <span>Enabled</span>
             {enabled && <Check className="h-4 w-4 text-primary" />}
@@ -406,7 +401,7 @@ const AdminSettingsPage = () => {
             role="option"
             aria-selected={!enabled}
             onClick={() => handleChange(k.key, false)}
-            className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm hover:bg-background-soft"
+            className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm nr-hover-tint"
           >
             <span>Disabled</span>
             {!enabled && <Check className="h-4 w-4 text-primary" />}
@@ -468,7 +463,7 @@ const AdminSettingsPage = () => {
               onClick={() => refetch()}
               disabled={isFetching}
               aria-busy={isFetching}
-              className={`${ADMIN_PRIMARY_BUTTON_CLASS} mx-auto`}
+              className="btn-primary mx-auto"
             >
               {isFetching ? (
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -496,7 +491,7 @@ const AdminSettingsPage = () => {
               type="button"
               onClick={handleReset}
               disabled={!isDirty || updateMutation.isPending}
-              className={`${ADMIN_SECONDARY_BUTTON_CLASS} inline-flex items-center justify-center gap-2`}
+              className="btn-neutral inline-flex items-center justify-center gap-2"
             >
               <RotateCcw className="h-4 w-4" />
               Reset
@@ -506,7 +501,7 @@ const AdminSettingsPage = () => {
               type="submit"
               form="settings-form"
               disabled={!isDirty || updateMutation.isPending}
-              className={ADMIN_PRIMARY_BUTTON_CLASS}
+              className="btn-primary"
             >
               <Save className="h-4 w-4" />
               {updateMutation.isPending ? "Saving..." : "Save All"}

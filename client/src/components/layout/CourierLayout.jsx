@@ -5,9 +5,7 @@ import api from "../../services/api";
 import { Truck, LogOut, Store, Menu, X } from "lucide-react";
 import { useState } from "react";
 
-const nav = [
-  { to: "/courier", label: "Courier Portal", icon: Truck, end: true },
-];
+const nav = [{ to: "/courier", label: "Courier Portal", icon: Truck, end: true }];
 
 const CourierLayout = () => {
   const dispatch = useAppDispatch();
@@ -51,7 +49,11 @@ const CourierLayout = () => {
       >
         <div className="hidden p-6 lg:block">
           <Link to="/" className="flex items-center gap-2">
-            <img src="/assets/logos/nriju-logo-light.png" alt="Nriju" className="h-auto w-15 object-contain" />
+            <img
+              src="/assets/logos/nriju-logo-light.png"
+              alt="Nriju"
+              className="h-auto w-15 object-contain"
+            />
             <span className="font-heading text-xl font-bold">Courier</span>
           </Link>
         </div>
@@ -67,7 +69,7 @@ const CourierLayout = () => {
                 onClick={() => setSidebarOpen(false)}
                 className={({ isActive }) =>
                   `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                    isActive ? "bg-primary text-white" : "text-white/70 hover:bg-white/10"
+                    isActive ? "bg-primary text-white" : "text-white/70 nr-hover-inverse"
                   }`
                 }
               >
@@ -81,7 +83,7 @@ const CourierLayout = () => {
         <div className="mt-6 border-t border-white/10 p-3">
           <Link
             to="/"
-            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-white/70 hover:bg-white/10"
+            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-white/70 nr-hover-inverse"
           >
             <Store className="h-5 w-5 shrink-0" />
             View Storefront
@@ -89,7 +91,7 @@ const CourierLayout = () => {
           <button
             type="button"
             onClick={handleLogout}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-white/70 hover:bg-white/10"
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-white/70 nr-hover-inverse"
           >
             <LogOut className="h-5 w-5 shrink-0" />
             Logout

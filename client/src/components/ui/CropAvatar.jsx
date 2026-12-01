@@ -332,7 +332,7 @@ const CropAvatar = ({
                 onClick={closeEditor}
                 disabled={busy}
                 aria-label="Close photo editor"
-                className="rounded-lg p-2 text-text-muted transition-colors hover:bg-background-soft disabled:opacity-40"
+                className="rounded-lg p-2 text-text-muted transition-colors nr-hover-tint disabled:opacity-40"
               >
                 <X className="h-5 w-5" />
               </button>

@@ -226,7 +226,7 @@ const AdminOrdersPage = () => {
                   setStatusFilter(s.value);
                   setPage(1);
                 }}
-                className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-3 hover:bg-background transition-colors ${
+                className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-3 nr-hover-tint transition-colors ${
                   statusFilter === s.value ? "text-primary font-semibold bg-primary/5" : "text-text"
                 }`}
               >
@@ -323,7 +323,7 @@ const AdminOrdersPage = () => {
               </thead>
               <tbody className="divide-y divide-border admin-table">
                 {orders.map((o) => (
-                  <tr key={o._id} className="hover:bg-background-soft/30">
+                  <tr key={o._id} className="nr-hover-tint">
                     <td className="py-3 px-4">
                       <span className="font-medium text-text block truncate">
                         {o.orderNumber || "—"}
@@ -369,7 +369,7 @@ const AdminOrdersPage = () => {
                     <td className="py-3 px-4 text-center">
                       <button
                         onClick={() => setDetailOrder(o)}
-                        className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md bg-background-soft hover:bg-primary/10 text-text-muted hover:text-primary transition-colors"
+                        className="btn-ghost btn-compact nr-hover-tint nr-hover-text"
                       >
                         <Eye className="w-3 h-3" />
                         {o.fulfilmentActions?.canAssignCourier && !o.assignedCourier

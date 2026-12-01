@@ -51,7 +51,7 @@ const NotificationPanel = ({
           type="button"
           onClick={onClose}
           aria-label="Close notifications"
-          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-on-accent transition-colors hover:bg-white/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white motion-reduce:transition-none"
+          className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-on-accent transition-colors nr-hover-inverse focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white motion-reduce:transition-none"
         >
           <X className="h-5 w-5" aria-hidden="true" />
         </button>
@@ -67,7 +67,7 @@ const NotificationPanel = ({
           type="button"
           onClick={onMarkAll}
           disabled={markingAll || unread === 0}
-          className="nr-focus inline-flex min-h-9 items-center gap-1.5 rounded-button px-2.5 text-xs font-semibold text-primary transition-colors hover:bg-accent-soft disabled:opacity-50"
+          className="nr-focus inline-flex min-h-9 items-center gap-1.5 rounded-button px-2.5 text-xs font-semibold text-primary transition-colors nr-hover-tint disabled:opacity-50"
         >
           {markingAll ? (
             <RefreshCw

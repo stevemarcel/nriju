@@ -24,8 +24,6 @@ import Dropdown from "../../components/ui/Dropdown";
 import { ConfirmModal } from "../../components/ui/ConfirmModal";
 import { formatNaira } from "../../utils/formatMoney";
 
-const removeButton = `inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-button border border-border bg-background px-3 py-2 text-sm font-semibold text-text-secondary transition-colors hover:border-destructive/30 hover:bg-error-soft hover:text-destructive active:bg-error-soft motion-reduce:transition-none nr-focus`;
-
 const SORT_OPTIONS = [
   { value: "recent", label: "Recently saved" },
   { value: "name", label: "Name: A–Z" },
@@ -97,7 +95,7 @@ const WishlistCard = ({ product, quantity, pending, busy, onAdd, onRemove }) => 
   const image = <WishlistImage key={src || "empty"} src={src} name={name} />;
 
   return (
-    <article className="group/card flex h-full min-w-0 flex-col rounded-card border border-border-soft bg-background p-3.5 shadow-sm transition-[border-color,box-shadow] duration-200 hover:border-primary/25 hover:shadow-soft motion-reduce:transition-none sm:p-4">
+    <article className="group/card flex h-full min-w-0 flex-col rounded-card border border-border-soft bg-background p-3.5 shadow-sm transition-[border-color,box-shadow] duration-200 nr-hover-border nr-hover-elevation motion-reduce:transition-none sm:p-4">
       <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-start gap-3 sm:flex sm:flex-1 sm:flex-col sm:gap-4">
         <div className="relative min-w-0 sm:w-full">
           {path ? (
@@ -138,7 +136,7 @@ const WishlistCard = ({ product, quantity, pending, busy, onAdd, onRemove }) => 
             {path ? (
               <Link
                 to={path}
-                className="inline-block max-w-full rounded transition-colors hover:text-primary nr-focus"
+                className="inline-block max-w-full rounded transition-colors nr-hover-text nr-focus"
               >
                 <span className="line-clamp-2">{name}</span>
               </Link>
@@ -223,7 +221,7 @@ const WishlistCard = ({ product, quantity, pending, busy, onAdd, onRemove }) => 
           onClick={() => onRemove(product)}
           aria-label={`Remove ${name} from wishlist`}
           title="Remove from wishlist"
-          className={removeButton}
+          className="btn-danger min-w-11 shrink-0 px-3"
         >
           <Trash2 className="h-4 w-4" aria-hidden="true" />
         </button>
@@ -404,7 +402,7 @@ const WishlistPage = () => {
                     type="button"
                     onClick={() => setSearch("")}
                     aria-label="Clear search"
-                    className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-button text-text-secondary hover:bg-accent-soft hover:text-primary nr-focus"
+                    className="absolute right-1.5 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-button text-text-secondary nr-hover-tint nr-hover-text nr-focus"
                   >
                     <X className="h-4 w-4" aria-hidden="true" />
                   </button>
@@ -436,7 +434,7 @@ const WishlistPage = () => {
                       role="menuitemradio"
                       aria-checked={sort === option.value}
                       onClick={() => setSort(option.value)}
-                      className={`flex min-h-10 w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-accent-soft focus-visible:bg-accent-soft focus-visible:outline-none ${sort === option.value ? "bg-accent-soft font-semibold text-primary" : "text-text"}`}
+                      className={`flex min-h-10 w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm transition-colors nr-hover-tint focus-visible:bg-accent-soft focus-visible:outline-none ${sort === option.value ? "bg-accent-soft font-semibold text-primary" : "text-text"}`}
                     >
                       {option.label}
                       {sort === option.value && (
@@ -449,7 +447,7 @@ const WishlistPage = () => {
               <button
                 type="button"
                 onClick={() => setConfirmClear(true)}
-                className={`${removeButton} w-full sm:w-auto`}
+                className="btn-danger min-w-11 shrink-0 px-3 w-full sm:w-auto"
               >
                 <Trash2 className="h-4 w-4" aria-hidden="true" /> Clear all
               </button>

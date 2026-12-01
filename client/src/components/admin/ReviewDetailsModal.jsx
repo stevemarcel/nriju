@@ -5,12 +5,7 @@ import { Star, User, Package, Check, X } from "lucide-react";
 import api from "../../services/api";
 import usePageScrollLock from "../../hooks/usePageScrollLock";
 import { formatDate } from "../../utils/formatDate";
-import {
-  ADMIN_FIELD_CLASS,
-  ADMIN_LABEL_CLASS,
-  ADMIN_SECONDARY_BUTTON_CLASS,
-  AdminModalHeader,
-} from "./AdminModalPrimitives";
+import { ADMIN_FIELD_CLASS, ADMIN_LABEL_CLASS, AdminModalHeader } from "./AdminModalPrimitives";
 
 const STATUS_BADGE = {
   pending: { label: "Pending", cls: "bg-amber-100 text-amber-700" },
@@ -240,7 +235,7 @@ const ReviewDetailsModal = ({ review, onClose }) => {
                     setRejectReason("");
                   }}
                   disabled={moderateMutation.isPending}
-                  className={ADMIN_SECONDARY_BUTTON_CLASS}
+                  className="btn-neutral"
                 >
                   Cancel reject
                 </button>
@@ -249,7 +244,7 @@ const ReviewDetailsModal = ({ review, onClose }) => {
               <button
                 onClick={handleAccept}
                 disabled={moderateMutation.isPending}
-                className="inline-flex items-center gap-2 bg-emerald-600 text-on-accent font-semibold rounded-button px-6 py-3 hover:opacity-90 disabled:opacity-50"
+                className="btn-success inline-flex items-center gap-2 font-semibold px-6 py-3"
               >
                 <Check className="h-4 w-4" />
                 {moderateMutation.isPending ? "Processing..." : "Accept"}
@@ -258,11 +253,7 @@ const ReviewDetailsModal = ({ review, onClose }) => {
               <button
                 onClick={handleReject}
                 disabled={moderateMutation.isPending || (!rejecting && false)}
-                className={`inline-flex items-center gap-2 font-semibold rounded-button px-6 py-3 transition-opacity ${
-                  rejecting
-                    ? "bg-rose-600 text-on-accent hover:opacity-90 disabled:opacity-50"
-                    : "bg-rose-50 text-rose-700 hover:bg-rose-100"
-                }`}
+                className={`${rejecting ? "btn-danger-solid" : "btn-danger"} px-6 py-3`}
               >
                 <X className="h-4 w-4" />
                 {moderateMutation.isPending
@@ -273,7 +264,7 @@ const ReviewDetailsModal = ({ review, onClose }) => {
               </button>
             </>
           ) : (
-            <button onClick={onClose} className={ADMIN_SECONDARY_BUTTON_CLASS}>
+            <button onClick={onClose} className="btn-neutral">
               Close
             </button>
           )}

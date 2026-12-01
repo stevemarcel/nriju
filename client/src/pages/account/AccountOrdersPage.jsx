@@ -184,7 +184,7 @@ const HandoffCode = ({ orderId }) => {
         }}
         disabled={codeMutation.isPending}
         aria-busy={codeMutation.isPending}
-        className="inline-flex min-h-10 items-center gap-2 rounded-button border border-primary px-3 text-sm font-semibold text-primary outline-none hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
+        className="btn-outline inline-flex min-h-10 items-center gap-2 px-3 text-sm font-semibold"
       >
         {expired || codeMutation.isError ? (
           <RefreshCw
@@ -330,7 +330,7 @@ const AccountOrdersPage = () => {
               className={`whitespace-nowrap px-4 py-2 rounded-full text-sm font-medium border transition-colors ${
                 filter === f.value
                   ? "bg-primary text-on-accent border-primary"
-                  : "bg-background border-border text-text-secondary hover:border-primary hover:text-primary"
+                  : "bg-background border-border text-text-secondary nr-hover-border nr-hover-text"
               }`}
             >
               {f.label}
@@ -398,7 +398,7 @@ const AccountOrdersPage = () => {
             <div
               key={o._id}
               id={`order-${o._id}`}
-              className="group scroll-mt-24 rounded-card border border-border-soft bg-background p-4 shadow-sm transition-[border-color,box-shadow] hover:border-primary/25 hover:shadow-soft sm:p-5"
+              className="group scroll-mt-24 rounded-card border border-border-soft bg-background p-4 shadow-sm transition-[border-color,box-shadow] nr-hover-border nr-hover-elevation sm:p-5"
             >
               <div className="mb-4 flex flex-wrap items-start justify-between gap-3 rounded-xl bg-background-soft p-4">
                 <div>

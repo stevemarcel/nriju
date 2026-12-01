@@ -190,7 +190,7 @@ const AdminActivitiesPage = () => {
                   setFilterAction(s.value);
                   setPage(1);
                 }}
-                className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-3 hover:bg-background transition-colors ${
+                className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-3 nr-hover-tint transition-colors ${
                   filterAction === s.value ? "text-primary font-semibold bg-primary/5" : "text-text"
                 }`}
               >
@@ -226,7 +226,7 @@ const AdminActivitiesPage = () => {
                   setFilterEntity(s.value);
                   setPage(1);
                 }}
-                className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-3 hover:bg-background transition-colors ${
+                className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-3 nr-hover-tint transition-colors ${
                   filterEntity === s.value ? "text-primary font-semibold bg-primary/5" : "text-text"
                 }`}
               >
@@ -267,7 +267,7 @@ const AdminActivitiesPage = () => {
               </thead>
               <tbody className="divide-y divide-border admin-table">
                 {activities.map((a) => (
-                  <tr key={a._id} className="hover:bg-background-soft/30">
+                  <tr key={a._id} className="nr-hover-tint">
                     <td className="py-3 px-4 text-text-muted">
                       <div className="flex items-center gap-2">
                         <Clock className="w-3.5 h-3.5" />
@@ -309,7 +309,7 @@ const AdminActivitiesPage = () => {
                     <td className="py-3 px-4 text-center">
                       <button
                         onClick={() => setSelectedActivity(a)}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md bg-background-soft hover:bg-primary/10 text-text-muted hover:text-primary transition-colors"
+                        className="btn-ghost btn-compact nr-hover-tint nr-hover-text"
                       >
                         <Eye className="w-3.5 h-3.5" />
                         View

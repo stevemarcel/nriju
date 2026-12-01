@@ -114,7 +114,7 @@ export default function AdminAccountRecoveryPage() {
               value={draft}
               onChange={(event) => setDraft(event.target.value)}
               placeholder="Reference or email"
-              className="account-field min-h-12 rounded-xl py-3 hover:border-primary/40"
+              className="account-field min-h-12 rounded-xl py-3 nr-hover-border"
             />
             <button type="submit" className="btn-primary">
               <Search className="h-4 w-4" />
@@ -134,7 +134,7 @@ export default function AdminAccountRecoveryPage() {
                 key={item.value}
                 type="button"
                 onClick={() => selectStatus(item.value)}
-                className={`block w-full px-3 py-2 text-left text-sm hover:bg-accent-soft ${status === item.value ? "font-bold text-primary" : "text-text"}`}
+                className={`block w-full px-3 py-2 text-left text-sm nr-hover-tint ${status === item.value ? "font-bold text-primary" : "text-text"}`}
               >
                 {item.label}
               </button>
@@ -168,7 +168,7 @@ export default function AdminAccountRecoveryPage() {
                 <Link
                   key={record._id}
                   to={`/admin/account-recovery/${record._id}`}
-                  className="group flex flex-col gap-3 rounded-xl border border-border-soft bg-background-soft p-4 transition-all hover:border-primary/40 hover:shadow-sm sm:flex-row sm:items-center"
+                  className="group flex flex-col gap-3 rounded-xl border border-border-soft bg-background-soft p-4 transition-all nr-hover-border nr-hover-elevation sm:flex-row sm:items-center"
                 >
                   <div className="min-w-0 flex-1">
                     <p className="break-all font-heading font-bold group-hover:text-primary">

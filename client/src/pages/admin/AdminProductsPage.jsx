@@ -415,7 +415,7 @@ const AdminProductsPage = () => {
             <button
               type="button"
               onClick={() => setCategoryManagerOpen(true)}
-              className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-primary bg-background px-4 py-2 text-sm font-semibold text-primary transition-colors hover:bg-accent-soft/60 hover:text-text hover:border-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/20 sm:w-auto"
+              className="btn-outline inline-flex min-h-10 w-full items-center justify-center gap-2 px-4 py-2 text-sm font-semibold sm:w-auto"
             >
               <FolderOpen className="h-4 w-4" aria-hidden="true" />
               Manage categories
@@ -423,7 +423,7 @@ const AdminProductsPage = () => {
             <button
               type="button"
               onClick={() => toggleModal("create")}
-              className="inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-xl bg-primary px-4 py-2 text-sm font-semibold text-on-accent transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 focus-visible:ring-offset-2 focus-visible:ring-offset-background sm:w-auto"
+              className="btn-primary inline-flex min-h-10 w-full items-center justify-center gap-2 px-4 py-2 text-sm font-semibold sm:w-auto"
             >
               <Plus className="h-4 w-4" aria-hidden="true" />
               Add product
@@ -508,7 +508,7 @@ const AdminProductsPage = () => {
                   setStatusFilter(value);
                   setPage(1);
                 }}
-                className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-3 hover:bg-background transition-colors ${
+                className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-3 nr-hover-tint transition-colors ${
                   statusFilter === value ? "text-primary font-semibold bg-primary/5" : "text-text"
                 }`}
               >
@@ -550,7 +550,7 @@ const AdminProductsPage = () => {
                 setCategoryFilter("all");
                 setPage(1);
               }}
-              className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-3 hover:bg-background transition-colors ${
+              className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-3 nr-hover-tint transition-colors ${
                 categoryFilter === "all" ? "text-primary font-semibold bg-primary/5" : "text-text"
               }`}
             >
@@ -567,7 +567,7 @@ const AdminProductsPage = () => {
                     setCategoryFilter(c._id);
                     setPage(1);
                   }}
-                  className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-3 hover:bg-background transition-colors ${
+                  className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-3 nr-hover-tint transition-colors ${
                     categoryFilter === c._id
                       ? "text-primary font-semibold bg-primary/5"
                       : "text-text"
@@ -605,7 +605,7 @@ const AdminProductsPage = () => {
                   setSortBy(option.value);
                   setPage(1);
                 }}
-                className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-3 hover:bg-background transition-colors ${
+                className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-3 nr-hover-tint transition-colors ${
                   sortBy === option.value ? "text-primary font-semibold bg-primary/5" : "text-text"
                 }`}
               >
@@ -631,7 +631,7 @@ const AdminProductsPage = () => {
               {hasActive && (
                 <button
                   onClick={handleBulkArchive}
-                  className="px-3 py-1.5 text-xs font-medium rounded-lg bg-background-soft hover:bg-rose-100 text-text-muted hover:text-rose-600 transition-colors flex items-center gap-1"
+                  className="btn-ghost btn-compact nr-hover-danger nr-hover-danger-text"
                 >
                   <Archive className="w-3 h-3" /> Archive ({selectedIds.size})
                 </button>
@@ -639,14 +639,14 @@ const AdminProductsPage = () => {
               {hasArchived && (
                 <button
                   onClick={handleBulkRestore}
-                  className="px-3 py-1.5 text-xs font-medium rounded-lg bg-background-soft hover:bg-emerald-50 text-text-muted hover:text-emerald-700 transition-colors flex items-center gap-1"
+                  className="btn-ghost btn-compact nr-hover-success nr-hover-success-text"
                 >
                   <RotateCcw className="w-3 h-3" /> Restore ({selectedIds.size})
                 </button>
               )}
               <button
                 onClick={handleBulkDelete}
-                className="px-3 py-1.5 text-xs font-medium rounded-lg bg-background-soft hover:bg-rose-100 text-text-muted hover:text-rose-600 transition-colors flex items-center gap-1"
+                className="btn-ghost btn-compact nr-hover-danger nr-hover-danger-text"
               >
                 <Trash2 className="w-3 h-3" /> Delete ({selectedIds.size})
               </button>
@@ -677,7 +677,7 @@ const AdminProductsPage = () => {
                       className={`w-4 h-4 rounded-full border-2 flex items-center justify-center transition-colors shrink-0 ${
                         products.length > 0 && selectedIds.size === products.length
                           ? "border-on-accent bg-on-accent"
-                          : "border-white/60 bg-transparent hover:border-on-accent"
+                          : "border-white/60 bg-transparent nr-hover-inverse-border"
                       }`}
                     >
                       {products.length > 0 && selectedIds.size === products.length && (
@@ -698,9 +698,7 @@ const AdminProductsPage = () => {
                 {products.map((p) => (
                   <tr
                     key={p._id}
-                    className={`hover:bg-background-soft/30 ${
-                      selectedIds.has(p._id) ? "selected" : ""
-                    }`}
+                    className={`nr-hover-tint ${selectedIds.has(p._id) ? "selected" : ""}`}
                     style={
                       selectedIds.has(p._id)
                         ? { backgroundColor: "rgba(154, 43, 33, 0.08)" }
@@ -716,7 +714,7 @@ const AdminProductsPage = () => {
                         className={`w-4 h-4 rounded-full border-2 flex items-center justify-center transition-colors shrink-0 ${
                           selectedIds.has(p._id)
                             ? "border-primary bg-primary"
-                            : "border-border bg-transparent hover:border-primary/50"
+                            : "border-border bg-transparent nr-hover-border"
                         }`}
                       >
                         {selectedIds.has(p._id) && (
@@ -769,7 +767,7 @@ const AdminProductsPage = () => {
                             <button
                               onClick={() => toggleModal({ edit: p })}
                               disabled={isProcessing(p._id)}
-                              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md bg-background-soft hover:bg-primary/10 text-text-muted hover:text-primary transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                              className="btn-ghost btn-compact nr-hover-tint nr-hover-text disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                               <Edit className="w-3 h-3" /> Edit
                             </button>
@@ -788,7 +786,7 @@ const AdminProductsPage = () => {
                               <button
                                 onClick={() => setStockModal({ product: p, action: "add" })}
                                 disabled={isProcessing(p._id)}
-                                className="w-full text-left px-3 py-2 text-xs flex items-center gap-2 hover:bg-background transition-colors disabled:opacity-50"
+                                className="w-full text-left px-3 py-2 text-xs flex items-center gap-2 nr-hover-tint transition-colors disabled:opacity-50"
                               >
                                 <Plus className="w-3.5 h-3.5 text-emerald-500" /> Add Stock
                               </button>
@@ -800,7 +798,7 @@ const AdminProductsPage = () => {
                                   })
                                 }
                                 disabled={isProcessing(p._id)}
-                                className="w-full text-left px-3 py-2 text-xs flex items-center gap-2 hover:bg-background transition-colors disabled:opacity-50"
+                                className="w-full text-left px-3 py-2 text-xs flex items-center gap-2 nr-hover-tint transition-colors disabled:opacity-50"
                               >
                                 <Minus className="w-3.5 h-3.5 text-rose-500" /> Remove Stock
                               </button>
@@ -812,7 +810,7 @@ const AdminProductsPage = () => {
                                   })
                                 }
                                 disabled={isProcessing(p._id)}
-                                className="w-full text-left px-3 py-2 text-xs flex items-center gap-2 hover:bg-background transition-colors disabled:opacity-50"
+                                className="w-full text-left px-3 py-2 text-xs flex items-center gap-2 nr-hover-tint transition-colors disabled:opacity-50"
                               >
                                 <Edit3 className="w-3.5 h-3.5 text-amber-500" /> Adjust Stock
                               </button>
@@ -824,7 +822,7 @@ const AdminProductsPage = () => {
                                   })
                                 }
                                 disabled={isProcessing(p._id)}
-                                className="w-full text-left px-3 py-2 text-xs flex items-center gap-2 hover:bg-background transition-colors disabled:opacity-50"
+                                className="w-full text-left px-3 py-2 text-xs flex items-center gap-2 nr-hover-tint transition-colors disabled:opacity-50"
                               >
                                 <ShieldAlert className="w-3.5 h-3.5 text-orange-500" /> Record
                                 Damage
@@ -837,7 +835,7 @@ const AdminProductsPage = () => {
                                   })
                                 }
                                 disabled={isProcessing(p._id)}
-                                className="w-full text-left px-3 py-2 text-xs flex items-center gap-2 hover:bg-background transition-colors disabled:opacity-50"
+                                className="w-full text-left px-3 py-2 text-xs flex items-center gap-2 nr-hover-tint transition-colors disabled:opacity-50"
                               >
                                 <RotateCcw className="w-3.5 h-3.5 text-blue-500" /> Record Return
                               </button>
@@ -845,7 +843,7 @@ const AdminProductsPage = () => {
                             <button
                               onClick={() => handleSoftDelete(p)}
                               disabled={isProcessing(p._id)}
-                              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md bg-background-soft hover:bg-rose-100 text-text-muted hover:text-rose-600 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                              className="btn-ghost btn-compact nr-hover-danger nr-hover-danger-text disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                               <Archive className="w-3 h-3" /> Archive
                             </button>
@@ -855,14 +853,14 @@ const AdminProductsPage = () => {
                             <button
                               onClick={() => handleArchive(p)}
                               disabled={isProcessing(p._id)}
-                              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md bg-background-soft hover:bg-emerald-50  text-text-muted hover:text-emerald-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                              className="btn-ghost btn-compact nr-hover-success nr-hover-success-text disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                               <RotateCcw className="w-3 h-3" /> Restore
                             </button>
                             <button
                               onClick={() => handlePermanentDelete(p)}
                               disabled={isProcessing(p._id)}
-                              className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md bg-background-soft hover:bg-rose-500 text-text-muted hover:text-rose-200 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                              className="btn-ghost btn-compact nr-hover-danger-solid nr-hover-inverse-text disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                               <Trash2 className="w-3 h-3" /> Delete
                             </button>

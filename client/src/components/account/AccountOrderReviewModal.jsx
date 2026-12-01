@@ -124,7 +124,7 @@ const ProductReviewForm = ({ item, orderId }) => {
           <button
             type="submit"
             disabled={submitReview.isPending}
-            className="mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 rounded-button bg-primary px-4 text-sm font-semibold text-on-accent outline-none transition-opacity hover:opacity-90 focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+            className="btn-primary mt-3 inline-flex min-h-10 w-full items-center justify-center gap-2 px-4 text-sm font-semibold sm:w-auto"
           >
             {submitReview.isPending && (
               <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
@@ -216,7 +216,7 @@ const AccountOrderReviewModal = ({ orderId, onClose }) => {
             ref={closeButtonRef}
             type="button"
             onClick={onClose}
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-text-secondary outline-none hover:bg-background focus-visible:ring-2 focus-visible:ring-primary"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-text-secondary outline-none nr-hover-tint focus-visible:ring-2 focus-visible:ring-primary"
             aria-label="Close review dialog"
           >
             <X className="h-5 w-5" aria-hidden="true" />
@@ -241,7 +241,7 @@ const AccountOrderReviewModal = ({ orderId, onClose }) => {
               <button
                 type="button"
                 onClick={() => reviewQuery.refetch()}
-                className="mt-4 min-h-10 rounded-button px-4 text-sm font-semibold text-primary hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-primary"
+                className="mt-4 min-h-10 rounded-button px-4 text-sm font-semibold text-primary nr-hover-tint focus-visible:ring-2 focus-visible:ring-primary"
               >
                 Try again
               </button>

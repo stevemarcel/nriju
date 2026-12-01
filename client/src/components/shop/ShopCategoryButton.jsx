@@ -15,7 +15,7 @@ const ShopCategoryButton = ({ category, selected, onSelect, compact = false }) =
         className={`inline-flex min-h-10 shrink-0 items-center gap-2 rounded-chip border px-4 text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
           selected
             ? "border-primary bg-primary text-on-accent"
-            : "border-border bg-surface text-text-secondary hover:border-primary/50 hover:text-primary"
+            : "border-border bg-surface text-text-secondary nr-hover-border nr-hover-text"
         }`}
       >
         <Icon className="h-4 w-4" aria-hidden="true" />
@@ -32,7 +32,7 @@ const ShopCategoryButton = ({ category, selected, onSelect, compact = false }) =
       className={`flex min-h-10 w-full items-center gap-3 rounded-button px-3 text-left text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
         selected
           ? "bg-accent-soft font-semibold text-primary"
-          : "text-text-secondary hover:bg-surface hover:text-text"
+          : "text-text-secondary nr-hover-tint nr-hover-ink"
       }`}
     >
       <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />

@@ -2,16 +2,10 @@ import { X } from "lucide-react";
 
 // * Tailwind class for form-field inputs shared across admin modals and pages.
 export const ADMIN_FIELD_CLASS =
-  "min-h-10 w-full rounded-xl border border-primary/20 bg-primary/5 px-3 py-2 text-sm text-text transition-colors placeholder:text-text-muted/80 hover:border-primary/30 hover:bg-primary/10 focus:border-primary/40 focus:bg-primary/10 focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60";
+  "min-h-10 w-full rounded-xl border border-primary/20 bg-primary/5 px-3 py-2 text-sm text-text transition-colors placeholder:text-text-muted/80 nr-hover-border nr-hover-tint focus:border-primary/40 focus:bg-primary/10 focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:cursor-not-allowed disabled:opacity-60";
 
 // * Reusable label container style for form fields in admin forms.
 export const ADMIN_LABEL_CLASS = "mb-1.5 block text-sm font-semibold text-text";
-
-// * Secondary button style — muted border/background; used for cancel/close actions.
-export const ADMIN_SECONDARY_BUTTON_CLASS = `btn-neutral min-h-10 rounded-xl`;
-
-// * Primary button style — filled with primary colour; used for submit/save actions.
-export const ADMIN_PRIMARY_BUTTON_CLASS = `btn-primary min-h-10 rounded-xl`;
 
 // ? Renders the top strip of every admin modal: optional icon + eyebrow/title text + X close button.
 // Used by CouponFormModal, StockActionModal, and all create/update modal variants.
@@ -50,7 +44,7 @@ export const AdminModalHeader = ({
       onClick={onClose}
       disabled={closeDisabled}
       aria-label={closeLabel}
-      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-on-accent/80 transition-colors hover:bg-on-accent/15 hover:text-on-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-accent disabled:cursor-not-allowed disabled:opacity-50"
+      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl text-on-accent/80 transition-colors nr-hover-inverse nr-hover-inverse-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-accent disabled:cursor-not-allowed disabled:opacity-50"
     >
       <X className="h-5 w-5" aria-hidden="true" />
     </button>

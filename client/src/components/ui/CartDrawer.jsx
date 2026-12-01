@@ -1,27 +1,12 @@
 import { useEffect, useRef } from "react";
 import { Link } from "react-router-dom";
 import { createPortal } from "react-dom";
-import {
-  ArrowRight,
-  ChevronRight,
-  Minus,
-  Plus,
-  ShieldCheck,
-  ShoppingBag,
-  Trash2,
-  X,
-} from "lucide-react";
+import { ChevronRight, Minus, Plus, ShieldCheck, ShoppingBag, Trash2, X } from "lucide-react";
 import { useAppSelector, useAppDispatch } from "../../store/store";
 import { setCartDrawer } from "../../slices/uiSlice";
 import { changeQuantity, deleteItem, getCartItemProductId } from "../../slices/cartSlice";
 import usePageScrollLock from "../../hooks/usePageScrollLock";
 import { formatNaira } from "../../utils/formatMoney";
-
-const quantityButton =
-  "inline-flex h-11 w-10 shrink-0 cursor-pointer items-center justify-center rounded-button text-text-secondary transition-colors hover:bg-accent-soft hover:text-primary active:bg-accent-soft focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent disabled:hover:text-text-secondary motion-reduce:transition-none";
-
-const primaryButton =
-  "group inline-flex min-h-12 w-full cursor-pointer items-center justify-center gap-2 rounded-button bg-primary px-4 py-3 text-sm font-bold text-on-accent shadow-sm transition-all hover:opacity-90 hover:shadow-soft active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transform-none motion-reduce:transition-none";
 
 const CartDrawerItem = ({ item, onDecrease, onIncrease, onRemove, onClose }) => {
   const product = item.product && typeof item.product === "object" ? item.product : null;
@@ -37,7 +22,7 @@ const CartDrawerItem = ({ item, onDecrease, onIncrease, onRemove, onClose }) => 
   const productPath = product?.slug ? `/product/${product.slug}` : null;
 
   return (
-    <article className="group/card rounded-card border border-border-soft bg-background p-3 shadow-sm transition-[border-color,box-shadow] duration-200 hover:border-primary/25 hover:shadow-soft motion-reduce:transition-none sm:p-4">
+    <article className="group/card rounded-card border border-border-soft bg-background p-3 shadow-sm transition-[border-color,box-shadow] duration-200 nr-hover-border nr-hover-elevation motion-reduce:transition-none sm:p-4">
       <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-start gap-3 sm:grid-cols-[5rem_minmax(0,1fr)]">
         <div className="aspect-square overflow-hidden rounded-xl border border-border-soft bg-background-soft">
           {item.image ? (
@@ -62,7 +47,7 @@ const CartDrawerItem = ({ item, onDecrease, onIncrease, onRemove, onClose }) => 
                 <Link
                   to={productPath}
                   onClick={onClose}
-                  className="block rounded font-heading text-sm font-bold leading-snug text-text transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:text-base"
+                  className="block rounded font-heading text-sm font-bold leading-snug text-text transition-colors nr-hover-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:text-base"
                 >
                   <span className="line-clamp-2">{item.name}</span>
                 </Link>
@@ -79,7 +64,7 @@ const CartDrawerItem = ({ item, onDecrease, onIncrease, onRemove, onClose }) => 
               onClick={onRemove}
               aria-label={`Remove ${item.name} from cart`}
               title="Remove item"
-              className="-mr-1 -mt-1 inline-flex h-11 w-10 shrink-0 cursor-pointer items-center justify-center rounded-button text-text-secondary transition-colors hover:bg-error-soft hover:text-destructive active:bg-error-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/30 motion-reduce:transition-none"
+              className="-mr-1 -mt-1 inline-flex h-11 w-10 shrink-0 cursor-pointer items-center justify-center rounded-button text-text-secondary transition-colors nr-hover-danger nr-hover-danger-text active:bg-error-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/30 motion-reduce:transition-none"
             >
               <Trash2 className="h-4 w-4" aria-hidden="true" />
             </button>
@@ -110,7 +95,7 @@ const CartDrawerItem = ({ item, onDecrease, onIncrease, onRemove, onClose }) => 
             onClick={onDecrease}
             disabled={item.quantity <= 1}
             aria-label={`Decrease quantity of ${item.name}`}
-            className={quantityButton}
+            className="btn-ghost nr-quantity w-10"
           >
             <Minus className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -126,7 +111,7 @@ const CartDrawerItem = ({ item, onDecrease, onIncrease, onRemove, onClose }) => 
             onClick={onIncrease}
             disabled={!canIncrease || soldOut}
             aria-label={`Increase quantity of ${item.name}`}
-            className={quantityButton}
+            className="btn-ghost nr-quantity w-10"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -253,7 +238,7 @@ const CartDrawer = () => {
                 onClick={closeDrawer}
                 data-cart-close
                 aria-label="Close cart"
-                className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-white/10 text-on-accent transition-colors hover:bg-white/20 active:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white motion-reduce:transition-none"
+                className="inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-white/10 text-on-accent transition-colors nr-hover-inverse active:bg-white/25 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white motion-reduce:transition-none"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -276,9 +261,13 @@ const CartDrawer = () => {
                 <p className="mt-3 max-w-64 text-sm leading-6 text-text-secondary">
                   Discover your favourites and add something delicious to your cart.
                 </p>
-                <Link to="/shop" onClick={closeDrawer} className={`${primaryButton} mt-6 max-w-64`}>
+                <Link
+                  to="/shop"
+                  onClick={closeDrawer}
+                  className="btn-primary group min-h-12 w-full mt-6 max-w-64"
+                >
                   Browse the shop
-                  <ArrowRight
+                  <ChevronRight
                     className="h-4 w-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none"
                     aria-hidden="true"
                   />
@@ -333,7 +322,7 @@ const CartDrawer = () => {
                   Delivery, VAT and discounts are confirmed at checkout.
                 </p>
               </div>
-              <Link to="/cart" onClick={closeDrawer} className={primaryButton}>
+              <Link to="/cart" onClick={closeDrawer} className="btn-primary group min-h-12 w-full">
                 View cart &amp; checkout
                 <ChevronRight
                   className="h-5 w-5 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none"
@@ -343,7 +332,7 @@ const CartDrawer = () => {
               <button
                 type="button"
                 onClick={closeDrawer}
-                className="inline-flex min-h-11 w-full cursor-pointer items-center justify-center rounded-button border border-border bg-background px-4 text-sm font-semibold text-text-secondary transition-colors hover:border-primary/30 hover:bg-accent-soft hover:text-primary active:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 motion-reduce:transition-none"
+                className="btn-neutral inline-flex min-h-11 w-full items-center justify-center px-4 text-sm font-semibold motion-reduce:transition-none"
               >
                 Continue shopping
               </button>

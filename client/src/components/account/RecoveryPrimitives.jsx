@@ -1,6 +1,6 @@
 import { CheckCircle2, Clock, ShieldCheck, Mail, AlertCircle, LoaderCircle } from "lucide-react";
 
-export const recoveryField = "account-field min-h-12 rounded-xl py-3 hover:border-primary/40";
+export const recoveryField = "account-field min-h-12 rounded-xl py-3 nr-hover-border";
 export const recoveryCard = "account-card p-4 shadow-soft sm:p-6";
 export const RECOVERY_LABELS = {
   pending_email_verification: "Verify new email",

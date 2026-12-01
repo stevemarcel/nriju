@@ -344,7 +344,7 @@ const AddressEditor = ({
                 className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg border py-2 text-xs transition-colors disabled:cursor-not-allowed disabled:opacity-60 ${
                   draft.address.label === key
                     ? "border-primary bg-primary/5 text-primary"
-                    : "border-border text-text-muted hover:bg-background-soft"
+                    : "border-border text-text-muted nr-hover-tint"
                 }`}
               >
                 <Icon className="h-3.5 w-3.5" /> {label}
@@ -417,7 +417,7 @@ const AddressEditor = ({
                 onClick={onDelete}
                 aria-label="Remove this shipping address"
                 title="Remove address"
-                className="rounded-lg px-3 py-2 text-sm text-rose-600 hover:bg-rose-50 disabled:cursor-not-allowed disabled:opacity-50"
+                className="rounded-lg px-3 py-2 text-sm text-rose-600 nr-hover-danger disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -426,7 +426,7 @@ const AddressEditor = ({
               type="button"
               disabled={disabled}
               onClick={onCancel}
-              className="rounded-lg border border-border px-3 py-2 text-sm hover:bg-background-soft disabled:cursor-not-allowed disabled:opacity-50"
+              className="rounded-lg border border-border px-3 py-2 text-sm nr-hover-tint disabled:cursor-not-allowed disabled:opacity-50"
             >
               Cancel
             </button>
@@ -434,7 +434,7 @@ const AddressEditor = ({
               type="button"
               disabled={disabled}
               onClick={onSave}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn-primary inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium"
             >
               <Check className="h-4 w-4" /> Save address
             </button>
@@ -784,7 +784,7 @@ const AdminUserDetailPage = () => {
             <button
               type="button"
               onClick={() => navigate("/admin/users")}
-              className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-white hover:bg-primary/90"
+              className="btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium"
             >
               <ChevronLeft className="h-4 w-4" />
               Back to users
@@ -805,7 +805,7 @@ const AdminUserDetailPage = () => {
           type="button"
           onClick={handleRequestLeave}
           disabled={saving}
-          className="rounded-lg p-2 transition-colors text-text-muted hover:text-primary hover:bg-primary/10 disabled:cursor-not-allowed disabled:opacity-50"
+          className="rounded-lg p-2 transition-colors text-text-muted nr-hover-text nr-hover-tint disabled:cursor-not-allowed disabled:opacity-50"
           aria-label="Back to users"
         >
           <ChevronLeft className="h-5 w-5" />
@@ -920,7 +920,7 @@ const AdminUserDetailPage = () => {
                             key={option.value}
                             type="button"
                             onClick={() => handleSelect("role", option.value)}
-                            className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-background ${
+                            className={`flex w-full items-center gap-2 px-3 py-2 text-left text-sm transition-colors nr-hover-tint ${
                               form.role === option.value
                                 ? "bg-primary/5 font-semibold text-primary"
                                 : "text-text"
@@ -1031,7 +1031,7 @@ const AdminUserDetailPage = () => {
               onClick={newAddress}
               disabled={saving || Boolean(addressDraft)}
               title={addressDraft ? "Save or cancel the current address first" : "Add address"}
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-3 py-2 text-sm font-medium text-white hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50 sm:px-4"
+              className="btn-primary inline-flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium sm:px-4"
             >
               <Plus className="h-4 w-4" />
               Add address
@@ -1061,7 +1061,7 @@ const AdminUserDetailPage = () => {
                   type="button"
                   onClick={newAddress}
                   disabled={saving || Boolean(addressDraft)}
-                  className="inline-flex items-center gap-2 rounded-lg bg-primary px-5 py-2.5 text-sm font-medium text-white hover:bg-primary/90 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium"
                 >
                   <Plus className="h-4 w-4" />
                   Add first address
@@ -1130,7 +1130,7 @@ const AdminUserDetailPage = () => {
                             disabled={saving || Boolean(addressDraft)}
                             aria-label={`Edit ${address.name || "shipping"} address`}
                             title="Edit address"
-                            className="rounded-lg p-2 text-text-muted transition-colors hover:bg-background-soft hover:text-primary disabled:cursor-not-allowed disabled:opacity-40"
+                            className="rounded-lg p-2 text-text-muted transition-colors nr-hover-tint nr-hover-text disabled:cursor-not-allowed disabled:opacity-40"
                           >
                             <Edit3 className="h-4 w-4" />
                           </button>
@@ -1140,7 +1140,7 @@ const AdminUserDetailPage = () => {
                             disabled={saving || Boolean(addressDraft)}
                             aria-label={`Remove ${address.name || "shipping"} address`}
                             title="Remove address"
-                            className="rounded-lg p-2 text-text-muted transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:cursor-not-allowed disabled:opacity-40"
+                            className="rounded-lg p-2 text-text-muted transition-colors nr-hover-danger nr-hover-danger-text disabled:cursor-not-allowed disabled:opacity-40"
                           >
                             <Trash2 className="h-4 w-4" />
                           </button>
@@ -1166,18 +1166,14 @@ const AdminUserDetailPage = () => {
             type="button"
             onClick={handleRequestLeave}
             disabled={saving}
-            className="rounded-lg border border-border bg-surface px-5 py-2.5 text-sm font-medium text-text transition-colors hover:bg-background disabled:cursor-not-allowed disabled:opacity-50"
+            className="btn-neutral px-5 py-2.5 text-sm font-medium"
           >
             Cancel
           </button>
           <button
             type="submit"
             disabled={saving || !isDirty || Boolean(addressDraft)}
-            className={`inline-flex items-center justify-center gap-2 rounded-lg px-5 py-2.5 text-sm font-medium text-white transition-colors ${
-              saving || !isDirty || addressDraft
-                ? "cursor-not-allowed bg-primary/60"
-                : "bg-primary hover:bg-primary/90"
-            }`}
+            className="btn-primary px-5"
           >
             {saving ? (
               <>

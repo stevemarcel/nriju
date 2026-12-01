@@ -97,7 +97,7 @@ const NotificationsPage = () => {
             className={`min-h-10 rounded-full border px-4 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary ${
               unreadOnly === filter.value
                 ? "border-primary bg-primary text-on-accent"
-                : "border-border bg-background text-text-secondary hover:border-primary hover:text-primary"
+                : "border-border bg-background text-text-secondary nr-hover-border nr-hover-text"
             }`}
           >
             {filter.label}
@@ -129,7 +129,7 @@ const NotificationsPage = () => {
             <button
               type="button"
               onClick={() => refetch()}
-              className="mt-4 min-h-10 rounded-button px-4 text-sm font-semibold text-primary hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-primary"
+              className="mt-4 min-h-10 rounded-button px-4 text-sm font-semibold text-primary nr-hover-tint focus-visible:ring-2 focus-visible:ring-primary"
             >
               Try again
             </button>
@@ -165,7 +165,7 @@ const NotificationsPage = () => {
             type="button"
             onClick={() => setPage((current) => Math.max(1, current - 1))}
             disabled={page === 1}
-            className="inline-flex min-h-10 items-center gap-1 rounded-button border border-border bg-background px-3 text-sm font-semibold text-text outline-none hover:border-primary focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40"
+            className="btn-neutral inline-flex min-h-10 items-center gap-1 px-3 text-sm font-semibold"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             Previous
@@ -177,7 +177,7 @@ const NotificationsPage = () => {
             type="button"
             onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
             disabled={page === totalPages}
-            className="inline-flex min-h-10 items-center gap-1 rounded-button border border-border bg-background px-3 text-sm font-semibold text-text outline-none hover:border-primary focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40"
+            className="btn-neutral inline-flex min-h-10 items-center gap-1 px-3 text-sm font-semibold"
           >
             Next
             <ChevronRight className="h-4 w-4" aria-hidden="true" />

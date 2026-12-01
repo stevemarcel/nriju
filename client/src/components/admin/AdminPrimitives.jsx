@@ -157,7 +157,7 @@ const PaginationGap = ({ pages, position, onSelect }) => {
       ariaLabel={`Choose a page from ${firstPage} to ${lastPage}`}
       menuRole="menu"
       menuClassName="max-h-60 min-w-24 overflow-y-auto overscroll-contain p-1"
-      triggerClassName="h-6 w-6 shrink-0 justify-center rounded-full p-0 text-xs font-semibold text-text-secondary hover:bg-background-soft hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:h-8 sm:w-8 sm:text-sm"
+      triggerClassName="h-6 w-6 shrink-0 justify-center rounded-full p-0 text-xs font-semibold text-text-secondary nr-hover-tint nr-hover-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:h-8 sm:w-8 sm:text-sm"
     >
       {/* Skip-page options — rendered from the hidden pages the visible range omitted */}
       {pages.map((hiddenPage) => (
@@ -167,7 +167,7 @@ const PaginationGap = ({ pages, position, onSelect }) => {
           role="menuitem"
           onClick={() => onSelect(hiddenPage)}
           aria-label={`Go to page ${hiddenPage}`}
-          className="flex min-h-8 w-full items-center justify-center rounded-lg px-3 text-sm font-semibold text-text-secondary transition-colors hover:bg-background-soft hover:text-primary focus-visible:bg-background-soft focus-visible:text-primary focus-visible:outline-none"
+          className="flex min-h-8 w-full items-center justify-center rounded-lg px-3 text-sm font-semibold text-text-secondary transition-colors nr-hover-tint nr-hover-text focus-visible:bg-background-soft focus-visible:text-primary focus-visible:outline-none"
         >
           {hiddenPage}
         </button>
@@ -200,7 +200,7 @@ const Pagination = ({ page, total, limit, onChange }) => {
         onClick={() => go(page - 1)}
         disabled={page === 1}
         aria-label="Previous page"
-        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-text-secondary transition-colors hover:border-primary/30 hover:bg-background-soft hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:w-9"
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-text-secondary transition-colors nr-hover-border nr-hover-tint nr-hover-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:w-9"
       >
         <ChevronLeft className="h-4 w-4" aria-hidden="true" />
       </button>
@@ -231,7 +231,7 @@ const Pagination = ({ page, total, limit, onChange }) => {
               className={`flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:h-8 sm:w-8 sm:text-sm ${
                 pageNumber === page
                   ? "bg-primary text-on-accent"
-                  : "text-text-secondary hover:bg-background-soft hover:text-primary"
+                  : "text-text-secondary nr-hover-tint nr-hover-text"
               }`}
             >
               {pageNumber}
@@ -246,7 +246,7 @@ const Pagination = ({ page, total, limit, onChange }) => {
         onClick={() => go(page + 1)}
         disabled={page === pages}
         aria-label="Next page"
-        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-text-secondary transition-colors hover:border-primary/30 hover:bg-background-soft hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:w-9"
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-text-secondary transition-colors nr-hover-border nr-hover-tint nr-hover-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-40 sm:h-9 sm:w-9"
       >
         <ChevronRight className="h-4 w-4" aria-hidden="true" />
       </button>

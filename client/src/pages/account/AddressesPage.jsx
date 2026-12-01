@@ -235,7 +235,7 @@ const AddressesPage = () => {
                       type="button"
                       onClick={() => setForm((current) => ({ ...current, label: value }))}
                       aria-pressed={selected}
-                      className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 ${selected ? "border-primary bg-primary/10 text-primary" : "border-border-soft bg-background text-text-secondary hover:border-primary hover:text-text"}`}
+                      className={`inline-flex min-h-10 items-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 ${selected ? "border-primary bg-primary/10 text-primary" : "border-border-soft bg-background text-text-secondary nr-hover-border nr-hover-ink"}`}
                     >
                       <Icon className="h-4 w-4" aria-hidden="true" />
                       {label}
@@ -336,7 +336,7 @@ const AddressesPage = () => {
             return (
               <article
                 key={address._id}
-                className={`relative flex h-full flex-col overflow-hidden rounded-card border bg-background p-5 shadow-sm transition-[border-color,box-shadow] hover:border-primary/30 hover:shadow-soft ${address.isDefault ? "border-primary/40 ring-1 ring-primary/15" : "border-border-soft"}`}
+                className={`relative flex h-full flex-col overflow-hidden rounded-card border bg-background p-5 shadow-sm transition-[border-color,box-shadow] nr-hover-border nr-hover-elevation ${address.isDefault ? "border-primary/40 ring-1 ring-primary/15" : "border-border-soft"}`}
               >
                 {address.isDefault && (
                   <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-primary" />
@@ -358,7 +358,7 @@ const AddressesPage = () => {
                     <button
                       type="button"
                       onClick={() => openEditAddressForm(address)}
-                      className="rounded-button border border-border p-2.5 text-text-secondary transition-colors hover:border-primary hover:bg-accent-soft hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary"
+                      className="rounded-button border border-border p-2.5 text-text-secondary transition-colors nr-hover-border nr-hover-tint nr-hover-text focus:outline-none focus:ring-2 focus:ring-primary"
                       aria-label={`Edit ${address.label} address`}
                     >
                       <Pencil className="h-4 w-4" aria-hidden="true" />
@@ -367,7 +367,7 @@ const AddressesPage = () => {
                       type="button"
                       onClick={() => setAddressToDelete(address)}
                       disabled={isDeleting}
-                      className="rounded-button border border-border p-2.5 text-text-secondary transition-colors hover:bg-error-soft hover:text-destructive disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-red-500"
+                      className="rounded-button border border-border p-2.5 text-text-secondary transition-colors nr-hover-danger nr-hover-danger-text disabled:cursor-not-allowed disabled:opacity-50 focus:outline-none focus:ring-2 focus:ring-red-500"
                       aria-label={`Remove ${address.label} address`}
                     >
                       <Trash2 className="h-4 w-4" aria-hidden="true" />

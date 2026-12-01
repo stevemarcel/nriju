@@ -17,12 +17,7 @@ import Dropdown from "../ui/Dropdown";
 import { ConfirmModal } from "../ui/ConfirmModal";
 import api from "../../services/api";
 import usePageScrollLock from "../../hooks/usePageScrollLock";
-import {
-  ADMIN_FIELD_CLASS,
-  ADMIN_PRIMARY_BUTTON_CLASS,
-  ADMIN_SECONDARY_BUTTON_CLASS,
-  AdminModalHeader,
-} from "./AdminModalPrimitives";
+import { ADMIN_FIELD_CLASS, AdminModalHeader } from "./AdminModalPrimitives";
 import { formatNaira, toKobo } from "../../utils/formatMoney";
 
 const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
@@ -276,7 +271,7 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
                           key={courier._id}
                           type="button"
                           onClick={() => setCourierId(courier._id)}
-                          className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm hover:bg-background ${courierId === courier._id ? "bg-primary/5 font-semibold text-primary" : "text-text"}`}
+                          className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm nr-hover-tint ${courierId === courier._id ? "bg-primary/5 font-semibold text-primary" : "text-text"}`}
                         >
                           <span className="flex-1">
                             <span className="block">{courier.name}</span>
@@ -296,7 +291,7 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
                         !couriersQuery.data?.some((courier) => courier._id === courierId) ||
                         courierId === order.assignedCourier?._id
                       }
-                      className={`${ADMIN_SECONDARY_BUTTON_CLASS} mt-3`}
+                      className="btn-neutral mt-3"
                     >
                       <Truck className="h-4 w-4" />{" "}
                       {assignMutation.isPending
@@ -375,7 +370,7 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
                         <button
                           key={s.value}
                           onClick={() => setStatus(s.value)}
-                          className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-3 hover:bg-background transition-colors ${
+                          className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-3 nr-hover-tint transition-colors ${
                             status === s.value
                               ? "text-primary font-semibold bg-primary/5"
                               : "text-text"
@@ -497,7 +492,7 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
                             type="button"
                             aria-pressed={pickupPayment.method === method}
                             onClick={() => setPickupPayment((current) => ({ ...current, method }))}
-                            className={`min-h-10 flex-1 rounded-button border text-sm font-semibold capitalize ${pickupPayment.method === method ? "border-primary bg-primary text-white" : "border-border bg-surface text-text"}`}
+                            className={`${pickupPayment.method === method ? "btn-primary" : "btn-neutral"} flex-1 capitalize`}
                           >
                             {method}
                           </button>
@@ -522,7 +517,7 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
                   type="button"
                   onClick={() => pickupMutation.mutate()}
                   disabled={busy || pickupPayment.otp.length !== 6}
-                  className={`${ADMIN_PRIMARY_BUTTON_CLASS} mt-4`}
+                  className="btn-primary mt-4"
                 >
                   <Check className="h-4 w-4" />
                   {pickupMutation.isPending
@@ -535,7 +530,7 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
                   type="button"
                   onClick={() => reissuePickupMutation.mutate()}
                   disabled={busy}
-                  className={`${ADMIN_SECONDARY_BUTTON_CLASS} mt-4 ml-2`}
+                  className="btn-neutral mt-4 ml-2"
                 >
                   {reissuePickupMutation.isPending
                     ? "Reissuing…"
@@ -623,13 +618,13 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
               <button
                 onClick={() => reconcileMutation.mutate()}
                 disabled={reconcileMutation.isPending}
-                className={ADMIN_SECONDARY_BUTTON_CLASS}
+                className="btn-neutral"
               >
                 <BadgeCheck className="h-4 w-4" />{" "}
                 {reconcileMutation.isPending ? "Reconciling..." : "Reconcile collection"}
               </button>
             ) : null}
-            <button onClick={onClose} className={ADMIN_SECONDARY_BUTTON_CLASS}>
+            <button onClick={onClose} className="btn-neutral">
               Close
             </button>
             <button
@@ -647,7 +642,7 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
                     (trackingCode.trim() === (order.trackingCode || "") &&
                       logisticsProvider.trim() === (order.logisticsProvider || ""))))
               }
-              className={ADMIN_PRIMARY_BUTTON_CLASS}
+              className="btn-primary"
             >
               <Save className="w-4 h-4" />
               {updateMutation.isPending ? "Saving..." : "Save status"}

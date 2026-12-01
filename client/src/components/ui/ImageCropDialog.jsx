@@ -104,7 +104,7 @@ const ImageCropDialog = ({ file, aspect, title, positionLabel, onCancel, onConfi
             onClick={onCancel}
             disabled={processing}
             aria-label="Close image cropper"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-button text-text-secondary transition-colors hover:bg-background-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:opacity-50"
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-button text-text-secondary transition-colors nr-hover-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:opacity-50"
           >
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
@@ -147,7 +147,7 @@ const ImageCropDialog = ({ file, aspect, title, positionLabel, onCancel, onConfi
             type="button"
             onClick={onCancel}
             disabled={processing}
-            className="min-h-11 rounded-button border border-border bg-surface px-5 py-2.5 text-sm font-semibold transition-colors hover:bg-background-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:opacity-50"
+            className="btn-neutral px-5"
           >
             Cancel
           </button>
@@ -155,7 +155,7 @@ const ImageCropDialog = ({ file, aspect, title, positionLabel, onCancel, onConfi
             type="button"
             onClick={handleApply}
             disabled={processing || !completedCrop?.width}
-            className="inline-flex min-h-11 items-center justify-center gap-2 rounded-button bg-primary px-5 py-2.5 text-sm font-semibold text-on-accent transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:opacity-50"
+            className="btn-primary inline-flex min-h-11 items-center justify-center gap-2 px-5 py-2.5 text-sm font-semibold"
           >
             {processing ? (
               <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />

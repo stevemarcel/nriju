@@ -163,7 +163,7 @@ const SelectionCard = ({
     aria-pressed={selected}
     disabled={disabled}
     onClick={onClick}
-    className={`nr-focus flex w-full min-w-0 gap-3 rounded-xl border p-4 text-left transition-colors ${horizontal ? "items-start" : "flex-col"} ${disabled ? "cursor-not-allowed border-border bg-background-soft" : selected ? "border-primary bg-accent-soft" : "cursor-pointer border-border bg-background hover:border-primary/50 hover:bg-background-soft"}`}
+    className={`nr-focus flex w-full min-w-0 gap-3 rounded-xl border p-4 text-left transition-colors ${horizontal ? "items-start" : "flex-col"} ${disabled ? "cursor-not-allowed border-border bg-background-soft" : selected ? "border-primary bg-accent-soft" : "cursor-pointer border-border bg-background nr-hover-border nr-hover-tint"}`}
   >
     <span
       className={`flex items-center justify-between gap-2 ${horizontal ? "shrink-0" : "w-full"}`}
@@ -877,7 +877,7 @@ const CheckoutPage = () => {
                                   setPickupLocationId(location._id);
                                   setFormError("");
                                 }}
-                                className={`nr-focus flex w-full items-start gap-3 rounded-xl border p-4 text-left transition-colors ${selected ? "border-primary bg-accent-soft" : "border-border bg-background hover:border-primary/50 hover:bg-background-soft"}`}
+                                className={`nr-focus flex w-full items-start gap-3 rounded-xl border p-4 text-left transition-colors ${selected ? "border-primary bg-accent-soft" : "border-border bg-background nr-hover-border nr-hover-tint"}`}
                               >
                                 <span
                                   className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${selected ? "bg-primary text-on-accent" : "bg-accent-soft text-primary"}`}
@@ -1129,13 +1129,13 @@ const CheckoutPage = () => {
         <footer className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border-soft pt-5 text-xs text-text-secondary">
           <span>Nriju · Secure checkout</span>
           <div className="flex flex-wrap gap-4">
-            <Link to="/help" className="hover:text-primary hover:underline">
+            <Link to="/help" className="nr-hover-text hover:underline">
               Help centre
             </Link>
-            <Link to="/privacy" className="hover:text-primary hover:underline">
+            <Link to="/privacy" className="nr-hover-text hover:underline">
               Privacy
             </Link>
-            <Link to="/returns" className="hover:text-primary hover:underline">
+            <Link to="/returns" className="nr-hover-text hover:underline">
               Returns
             </Link>
           </div>

@@ -147,7 +147,7 @@ const Header = () => {
               />
               <button
                 type="submit"
-                className="bg-primary flex items-center text-on-accent text-sm font-semibold px-5 py-2.5 rounded-full hover:opacity-90 transition-opacity shrink-0"
+                className="btn-primary flex items-center text-sm font-semibold px-5 py-2.5 shrink-0 rounded-full"
               >
                 Search
               </button>
@@ -207,7 +207,7 @@ const Header = () => {
                   >
                     <Link
                       to="/account"
-                      className="nr-focus rounded-button px-3 py-2.5 text-sm text-text hover:bg-accent-soft hover:text-primary flex items-center gap-2"
+                      className="nr-focus rounded-button px-3 py-2.5 text-sm text-text nr-hover-tint nr-hover-text flex items-center gap-2"
                       onClick={() => setAccountOpen(false)}
                     >
                       <User className="w-4 h-4 text-text-muted" />
@@ -215,7 +215,7 @@ const Header = () => {
                     </Link>
                     <Link
                       to="/account/orders"
-                      className="nr-focus rounded-button px-3 py-2.5 text-sm text-text hover:bg-accent-soft hover:text-primary flex items-center gap-2"
+                      className="nr-focus rounded-button px-3 py-2.5 text-sm text-text nr-hover-tint nr-hover-text flex items-center gap-2"
                       onClick={() => setAccountOpen(false)}
                     >
                       <Package className="w-4 h-4 text-text-muted" />
@@ -224,7 +224,7 @@ const Header = () => {
                     {isAdmin && (
                       <Link
                         to="/admin"
-                        className="nr-focus rounded-button px-3 py-2.5 text-sm text-text hover:bg-accent-soft hover:text-primary flex items-center gap-2"
+                        className="nr-focus rounded-button px-3 py-2.5 text-sm text-text nr-hover-tint nr-hover-text flex items-center gap-2"
                         onClick={() => setAccountOpen(false)}
                       >
                         <Shield className="w-4 h-4 text-text-muted" />
@@ -234,7 +234,7 @@ const Header = () => {
                     {user?.role === "pickupStaff" && (
                       <Link
                         to="/pickup"
-                        className="nr-focus rounded-button px-3 py-2.5 text-sm text-text hover:bg-accent-soft hover:text-primary flex items-center gap-2"
+                        className="nr-focus rounded-button px-3 py-2.5 text-sm text-text nr-hover-tint nr-hover-text flex items-center gap-2"
                         onClick={() => setAccountOpen(false)}
                       >
                         Pickup portal
@@ -243,7 +243,7 @@ const Header = () => {
                     {isCourier && (
                       <Link
                         to="/courier"
-                        className="nr-focus rounded-button px-3 py-2.5 text-sm text-text hover:bg-accent-soft hover:text-primary flex items-center gap-2"
+                        className="nr-focus rounded-button px-3 py-2.5 text-sm text-text nr-hover-tint nr-hover-text flex items-center gap-2"
                         onClick={() => setAccountOpen(false)}
                       >
                         <Truck className="w-4 h-4 text-text-muted" />
@@ -255,7 +255,7 @@ const Header = () => {
                         handleLogout();
                         setAccountOpen(false);
                       }}
-                      className="nr-focus w-full rounded-button px-3 py-2.5 text-left text-sm text-destructive hover:bg-error-soft flex items-center gap-2"
+                      className="nr-focus w-full rounded-button px-3 py-2.5 text-left text-sm text-destructive nr-hover-danger flex items-center gap-2"
                     >
                       <LogOut className="w-4 h-4" />
                       Logout
@@ -306,7 +306,7 @@ const Header = () => {
                 >
                   <Link
                     to="/help"
-                    className="nr-focus rounded-button px-3 py-2.5 text-sm text-text hover:bg-accent-soft hover:text-primary flex items-center gap-2"
+                    className="nr-focus rounded-button px-3 py-2.5 text-sm text-text nr-hover-tint nr-hover-text flex items-center gap-2"
                     onClick={() => setHelpOpen(false)}
                   >
                     <BookOpen className="w-4 h-4 text-text-muted" />
@@ -314,7 +314,7 @@ const Header = () => {
                   </Link>
                   <Link
                     to="/delivery"
-                    className="nr-focus rounded-button px-3 py-2.5 text-sm text-text hover:bg-accent-soft hover:text-primary flex items-center gap-2"
+                    className="nr-focus rounded-button px-3 py-2.5 text-sm text-text nr-hover-tint nr-hover-text flex items-center gap-2"
                     onClick={() => setHelpOpen(false)}
                   >
                     <Truck className="w-4 h-4 text-text-muted" />
@@ -322,7 +322,7 @@ const Header = () => {
                   </Link>
                   <Link
                     to="/returns"
-                    className="nr-focus rounded-button px-3 py-2.5 text-sm text-text hover:bg-accent-soft hover:text-primary flex items-center gap-2"
+                    className="nr-focus rounded-button px-3 py-2.5 text-sm text-text nr-hover-tint nr-hover-text flex items-center gap-2"
                     onClick={() => setHelpOpen(false)}
                   >
                     <RotateCcw className="w-4 h-4 text-text-muted" />
@@ -330,7 +330,7 @@ const Header = () => {
                   </Link>
                   <Link
                     to="/faq"
-                    className="nr-focus rounded-button px-3 py-2.5 text-sm text-text hover:bg-accent-soft hover:text-primary flex items-center gap-2"
+                    className="nr-focus rounded-button px-3 py-2.5 text-sm text-text nr-hover-tint nr-hover-text flex items-center gap-2"
                     onClick={() => setHelpOpen(false)}
                   >
                     <HelpCircle className="w-4 h-4 text-text-muted" />
@@ -338,7 +338,7 @@ const Header = () => {
                   </Link>
                   <Link
                     to="/contact"
-                    className="nr-focus rounded-button px-3 py-2.5 text-sm text-text hover:bg-accent-soft hover:text-primary flex items-center gap-2"
+                    className="nr-focus rounded-button px-3 py-2.5 text-sm text-text nr-hover-tint nr-hover-text flex items-center gap-2"
                     onClick={() => setHelpOpen(false)}
                   >
                     <MessageCircle className="w-4 h-4 text-text-muted" />
@@ -346,7 +346,7 @@ const Header = () => {
                   </Link>
                   <Link
                     to="/privacy"
-                    className="nr-focus rounded-button px-3 py-2.5 text-sm text-text hover:bg-accent-soft hover:text-primary flex items-center gap-2"
+                    className="nr-focus rounded-button px-3 py-2.5 text-sm text-text nr-hover-tint nr-hover-text flex items-center gap-2"
                     onClick={() => setHelpOpen(false)}
                   >
                     <Shield className="w-4 h-4 text-text-muted" />
@@ -354,7 +354,7 @@ const Header = () => {
                   </Link>
                   <Link
                     to="/terms"
-                    className="nr-focus rounded-button px-3 py-2.5 text-sm text-text hover:bg-accent-soft hover:text-primary flex items-center gap-2"
+                    className="nr-focus rounded-button px-3 py-2.5 text-sm text-text nr-hover-tint nr-hover-text flex items-center gap-2"
                     onClick={() => setHelpOpen(false)}
                   >
                     <FileText className="w-4 h-4 text-text-muted" />

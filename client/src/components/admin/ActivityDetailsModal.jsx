@@ -1,6 +1,6 @@
 import { Clock } from "lucide-react";
 import usePageScrollLock from "../../hooks/usePageScrollLock";
-import { ADMIN_SECONDARY_BUTTON_CLASS, AdminModalHeader } from "./AdminModalPrimitives";
+import { AdminModalHeader } from "./AdminModalPrimitives";
 
 // * Action-type labels and colours mapped to activity.actionType values.
 // Falls back to raw activity.action when missing, so the UI never breaks
@@ -209,7 +209,7 @@ const ActivityDetailsModal = ({ activity, onClose }) => {
 
         {/* Footer — close button aligned to the right */}
         <div className="flex justify-end border-t border-border/60 bg-background px-6 py-4">
-          <button type="button" onClick={onClose} className={ADMIN_SECONDARY_BUTTON_CLASS}>
+          <button type="button" onClick={onClose} className="btn-neutral">
             Close
           </button>
         </div>

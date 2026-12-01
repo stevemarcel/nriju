@@ -84,7 +84,7 @@ const AdminCouponsPage = () => {
         action={
           <button
             onClick={() => setModal("create")}
-            className="w-full sm:w-auto px-4 py-2 bg-primary text-white font-medium rounded-lg inline-flex items-center justify-center gap-2 hover:bg-primary/95 transition-colors"
+            className="btn-primary w-full sm:w-auto px-4 py-2 font-medium inline-flex items-center justify-center gap-2"
           >
             <Plus className="w-4 h-4" /> Add Coupon
           </button>
@@ -138,7 +138,7 @@ const AdminCouponsPage = () => {
               </thead>
               <tbody className="divide-y divide-border admin-table">
                 {coupons.map((c) => (
-                  <tr key={c._id} className="hover:bg-background-soft/30">
+                  <tr key={c._id} className="nr-hover-tint">
                     <td className="py-3 px-4">
                       <span className="font-medium text-text">{c.code}</span>
                       <span className="block text-xs text-text-muted">
@@ -162,14 +162,14 @@ const AdminCouponsPage = () => {
                       <div className="flex justify-center gap-1.5">
                         <button
                           onClick={() => setModal({ edit: c })}
-                          className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md bg-background-soft hover:bg-primary/10 text-text-muted hover:text-primary transition-colors"
+                          className="btn-ghost btn-compact nr-hover-tint nr-hover-text"
                           title="Edit"
                         >
                           <Edit className="w-3 h-3" /> Edit
                         </button>
                         <button
                           onClick={() => setDeleteTarget(c)}
-                          className="inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded-md bg-background-soft hover:bg-rose-100 text-text-muted hover:text-rose-600 transition-colors"
+                          className="btn-ghost btn-compact nr-hover-danger nr-hover-danger-text"
                           title="Delete"
                         >
                           <Trash2 className="w-3 h-3" /> Delete

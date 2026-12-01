@@ -155,7 +155,7 @@ export default function StaffIdentityVerification({
                         id={passwordId}
                         type={showPassword ? "text" : "password"}
                         autoComplete="current-password"
-                        className="account-field min-h-12 rounded-xl py-3 pr-12 hover:border-primary/40"
+                        className="account-field min-h-12 rounded-xl py-3 pr-12 nr-hover-border"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         disabled={locked}
@@ -163,7 +163,7 @@ export default function StaffIdentityVerification({
                       />
                       <button
                         type="button"
-                        className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex size-10 items-center justify-center rounded-md text-text-secondary hover:bg-primary/10 hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
+                        className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex size-10 items-center justify-center rounded-md text-text-secondary nr-hover-tint nr-hover-text focus-visible:outline-2 focus-visible:outline-primary"
                         aria-label={showPassword ? "Hide password" : "Show password"}
                         aria-controls={passwordId}
                         onClick={() => setShowPassword((v) => !v)}
@@ -248,7 +248,7 @@ export default function StaffIdentityVerification({
                   type="text"
                   inputMode={step.allowRecovery ? "text" : "numeric"}
                   autoComplete="one-time-code"
-                  className="account-field min-h-12 rounded-xl py-3 hover:border-primary/40"
+                  className="account-field min-h-12 rounded-xl py-3 nr-hover-border"
                   maxLength={step.allowRecovery ? 40 : 6}
                   value={code}
                   onChange={(e) =>

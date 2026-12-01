@@ -180,12 +180,12 @@ const Dropdown = ({
     color === "header"
       ? "header-action"
       : color === "surface"
-        ? `bg-surface hover:bg-background ${noBorder ? "" : "border border-border"}`
+        ? `bg-surface nr-hover-tint ${noBorder ? "" : "border border-border"}`
         : color === "table"
-          ? `bg-surface hover:bg-amber-100 text-text-muted hover:text-amber-500 ${noBorder ? "" : "border border-border"}`
+          ? `bg-surface nr-hover-warning text-text-muted nr-hover-warning-text ${noBorder ? "" : "border border-border"}`
           : color === "muted"
-            ? `bg-primary/5 hover:bg-primary/10 ${noBorder ? "" : "border border-border"}`
-            : "bg-primary text-white hover:bg-primary/90";
+            ? `bg-primary/5 nr-hover-tint ${noBorder ? "" : "border border-border"}`
+            : "bg-primary text-white nr-hover-primary";
 
   const menu = (
     <div

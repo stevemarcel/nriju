@@ -172,7 +172,7 @@ const AboutPage = () => {
           </p>
           <Link
             to="/shop"
-            className="mt-8 inline-flex min-h-14 items-center justify-center rounded-button bg-primary px-8 py-4 text-base font-bold text-on-accent transition-colors hover:bg-primary/90 active:bg-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-accent focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
+            className="btn-primary mt-8 inline-flex min-h-14 items-center justify-center px-8 py-4 text-base font-bold"
           >
             Explore Menu
           </Link>

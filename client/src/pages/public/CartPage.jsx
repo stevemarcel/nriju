@@ -1,7 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import {
-  ArrowRight,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -28,15 +27,6 @@ const productFromItem = (item) =>
 
 const categoryNameFrom = (product) =>
   product?.category && typeof product.category === "object" ? product.category.name : "";
-
-const quantityButton =
-  "inline-flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-button text-text-secondary transition-colors hover:bg-accent-soft hover:text-primary active:bg-accent-soft focus-visible:z-10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent disabled:hover:text-text-secondary motion-reduce:transition-none";
-
-const primaryButton =
-  "group inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-button bg-primary px-5 py-3 text-sm font-bold text-on-accent shadow-sm transition-all hover:opacity-90 hover:shadow-soft active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transform-none motion-reduce:transition-none";
-
-const secondaryButton =
-  "group inline-flex min-h-11 items-center justify-center gap-2 rounded-button border border-primary bg-transparent px-4 py-2.5 text-sm font-semibold text-primary transition-colors duration-200 hover:bg-primary hover:text-on-accent active:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 focus-visible:ring-offset-background motion-reduce:transition-none";
 
 const CartLineItem = ({ item, onDecrease, onIncrease, onRemove }) => {
   const product = productFromItem(item);
@@ -66,7 +56,7 @@ const CartLineItem = ({ item, onDecrease, onIncrease, onRemove }) => {
     "block aspect-square overflow-hidden rounded-xl border border-border-soft bg-background-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40";
 
   return (
-    <article className="group/item grid grid-cols-[5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-4 rounded-card border border-border-soft bg-background p-3.5 shadow-sm transition-[border-color,box-shadow] duration-200 hover:border-primary/25 hover:shadow-soft motion-reduce:transition-none sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-x-5 sm:p-5">
+    <article className="group/item grid grid-cols-[5rem_minmax(0,1fr)] items-start gap-x-3 gap-y-4 rounded-card border border-border-soft bg-background p-3.5 shadow-sm transition-[border-color,box-shadow] duration-200 nr-hover-border nr-hover-elevation motion-reduce:transition-none sm:grid-cols-[7rem_minmax(0,1fr)] sm:gap-x-5 sm:p-5">
       {productPath ? (
         <Link to={productPath} aria-label={`View ${item.name}`} className={imageClass}>
           {image}
@@ -81,7 +71,7 @@ const CartLineItem = ({ item, onDecrease, onIncrease, onRemove }) => {
             {productPath ? (
               <Link
                 to={productPath}
-                className="inline-block max-w-full rounded font-heading text-base font-bold leading-snug text-text transition-colors hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:text-lg"
+                className="inline-block max-w-full rounded font-heading text-base font-bold leading-snug text-text transition-colors nr-hover-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:text-lg"
               >
                 <span className="line-clamp-2">{item.name}</span>
               </Link>
@@ -99,7 +89,7 @@ const CartLineItem = ({ item, onDecrease, onIncrease, onRemove }) => {
             onClick={onRemove}
             aria-label={`Remove ${item.name} from cart`}
             title="Remove item"
-            className="-mt-1 inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-button px-2 text-xs font-semibold text-text-secondary transition-colors hover:bg-error-soft hover:text-destructive active:bg-error-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/30 motion-reduce:transition-none"
+            className="-mt-1 inline-flex min-h-11 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-button px-2 text-xs font-semibold text-text-secondary transition-colors nr-hover-danger nr-hover-danger-text active:bg-error-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/30 motion-reduce:transition-none"
           >
             <Trash2 className="h-4 w-4" aria-hidden="true" />
             <span className="hidden sm:inline">Remove</span>
@@ -146,7 +136,7 @@ const CartLineItem = ({ item, onDecrease, onIncrease, onRemove }) => {
             onClick={onDecrease}
             disabled={item.quantity <= 1}
             aria-label={`Decrease quantity of ${item.name}`}
-            className={quantityButton}
+            className="btn-ghost nr-quantity w-11"
           >
             <Minus className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -162,7 +152,7 @@ const CartLineItem = ({ item, onDecrease, onIncrease, onRemove }) => {
             onClick={onIncrease}
             disabled={!canIncrease || isSoldOut}
             aria-label={`Increase quantity of ${item.name}`}
-            className={quantityButton}
+            className="btn-ghost nr-quantity w-11"
           >
             <Plus className="h-4 w-4" aria-hidden="true" />
           </button>
@@ -225,9 +215,9 @@ const CartPage = () => {
           <p className="mt-3 max-w-md text-sm leading-6 text-text-secondary sm:text-base">
             Discover your favourites and add something delicious to your cart.
           </p>
-          <Link to="/shop" className={`${primaryButton} mt-7 max-w-xs`}>
+          <Link to="/shop" className="btn-primary group min-h-12 w-full mt-7 max-w-xs">
             Browse the shop
-            <ArrowRight
+            <ChevronRight
               className="h-4 w-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none"
               aria-hidden="true"
             />
@@ -257,7 +247,7 @@ const CartPage = () => {
               </p>
             </div>
           </div>
-          <Link to="/shop" className={`${secondaryButton} hidden sm:inline-flex`}>
+          <Link to="/shop" className="btn-outline group hidden sm:inline-flex">
             <ChevronLeft
               className="h-4 w-4 transition-transform group-hover:-translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none"
               aria-hidden="true"
@@ -285,7 +275,7 @@ const CartPage = () => {
               </div>
               <a
                 href="#order-summary"
-                className="inline-flex min-h-11 items-center gap-1 rounded-button px-2 text-xs font-bold text-primary transition-colors hover:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 lg:hidden"
+                className="inline-flex min-h-11 items-center gap-1 rounded-button px-2 text-xs font-bold text-primary transition-colors nr-hover-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 lg:hidden"
               >
                 Order summary <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </a>
@@ -306,7 +296,7 @@ const CartPage = () => {
               })}
             </ul>
 
-            <Link to="/shop" className={`${secondaryButton} mt-5 w-full sm:hidden`}>
+            <Link to="/shop" className="btn-outline group mt-5 w-full sm:hidden">
               <ChevronLeft className="h-4 w-4" aria-hidden="true" />
               Continue shopping
             </Link>
@@ -404,9 +394,9 @@ const CartPage = () => {
                   Excludes delivery fees and applicable discounts.
                 </p>
               </div>
-              <Link to="/checkout" className={`${primaryButton} mt-4 min-h-13`}>
+              <Link to="/checkout" className="btn-primary group min-h-12 w-full mt-4 min-h-13">
                 Proceed to checkout
-                <ArrowRight
+                <ChevronRight
                   className="h-5 w-5 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none"
                   aria-hidden="true"
                 />
@@ -448,7 +438,7 @@ const CartPage = () => {
                   Add to your order
                 </h2>
               </div>
-              <Link to="/shop" className={`${secondaryButton} shrink-0`}>
+              <Link to="/shop" className="btn-outline group shrink-0">
                 View all
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </Link>

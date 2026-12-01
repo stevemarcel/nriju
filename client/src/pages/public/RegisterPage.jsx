@@ -68,10 +68,7 @@ const RegisterPage = () => {
           </div>
         )}
 
-        <button
-          onClick={handleGoogleLogin}
-          className="w-full py-2.5 bg-[#f5f5f5] border border-border rounded-lg flex items-center justify-center gap-2.5 hover:bg-[#ebebeb] transition-colors text-sm font-medium mb-6"
-        >
+        <button onClick={handleGoogleLogin} className="btn-neutral w-full mb-6">
           <svg className="w-4 h-4" viewBox="0 0 24 24">
             <path
               fill="currentColor"
@@ -99,7 +96,7 @@ const RegisterPage = () => {
 
         <Link
           to="/"
-          className="w-full py-2.5 bg-transparent border border-primary text-primary hover:bg-primary/5 rounded-lg flex items-center justify-center gap-2 transition-colors text-sm font-medium mb-6"
+          className="btn-outline w-full py-2.5 flex items-center justify-center gap-2 text-sm font-medium mb-6"
         >
           Browse as guest
         </Link>
@@ -174,7 +171,7 @@ const RegisterPage = () => {
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted nr-hover-ink"
                 aria-label={showPassword ? "Hide password" : "Show password"}
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -202,7 +199,7 @@ const RegisterPage = () => {
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted hover:text-text"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-text-muted nr-hover-ink"
                 aria-label={showPassword ? "Hide password" : "Show password"}
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -216,7 +213,7 @@ const RegisterPage = () => {
           <button
             type="submit"
             disabled={loading}
-            className="w-full py-3 bg-primary text-white font-medium rounded-lg flex items-center justify-center gap-2 hover:bg-primary/95 disabled:opacity-50 transition-colors"
+            className="btn-primary w-full py-3 font-medium flex items-center justify-center gap-2"
           >
             {loading ? "Creating..." : "Create Account"}
             {!loading && <ChevronRight className="w-4 h-4" />}

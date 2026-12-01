@@ -110,7 +110,7 @@ const ImageUpload = ({
               type="button"
               onClick={() => handleRemove(index)}
               disabled={disabled || Boolean(currentFile)}
-              className="absolute -right-2 -top-2 rounded-full bg-destructive p-1 text-on-accent transition-colors hover:bg-destructive-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/30 disabled:cursor-not-allowed disabled:opacity-60"
+              className="absolute -right-2 -top-2 rounded-full bg-destructive p-1 text-on-accent transition-colors nr-hover-danger-solid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-destructive/30 disabled:cursor-not-allowed disabled:opacity-60"
               aria-label={`Remove ${imageLabel.toLowerCase()} ${index + 1}`}
             >
               <Trash2 className="h-3 w-3" aria-hidden="true" />
@@ -119,7 +119,7 @@ const ImageUpload = ({
         ))}
 
         {initialImages.length < maxImages ? (
-          <label className="relative flex h-24 w-28 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-border text-text-muted transition-colors hover:border-primary hover:text-primary focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 has-disabled:cursor-not-allowed has-disabled:opacity-60">
+          <label className="relative flex h-24 w-28 cursor-pointer flex-col items-center justify-center rounded-lg border-2 border-dashed border-border text-text-muted transition-colors nr-hover-border nr-hover-text focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/20 has-disabled:cursor-not-allowed has-disabled:opacity-60">
             <ImagePlus className="h-6 w-6" aria-hidden="true" />
             <span className="mt-1 text-xs">Add image</span>
             <input

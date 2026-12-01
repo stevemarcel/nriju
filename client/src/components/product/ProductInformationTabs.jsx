@@ -81,7 +81,7 @@ const ProductInformationTabs = ({
               className={`shrink-0 border-b-2 px-4 py-3 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/30 sm:px-6 ${
                 selected
                   ? "border-primary text-primary"
-                  : "border-transparent text-text-secondary hover:text-text"
+                  : "border-transparent text-text-secondary nr-hover-ink"
               }`}
             >
               {tab.label}

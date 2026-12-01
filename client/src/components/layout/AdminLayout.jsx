@@ -117,7 +117,7 @@ const AdminLayout = () => {
                 onClick={() => setSidebarOpen(false)}
                 className={({ isActive }) =>
                   `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                    isActive ? "bg-primary text-white" : "text-white/70 hover:bg-white/10"
+                    isActive ? "bg-primary text-white" : "text-white/70 nr-hover-inverse"
                   }`
                 }
               >
@@ -131,7 +131,7 @@ const AdminLayout = () => {
         <div className="mt-6 border-t border-white/10 p-3">
           <Link
             to="/"
-            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-white/70 hover:bg-white/10"
+            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-white/70 nr-hover-inverse"
           >
             <Store className="h-5 w-5 shrink-0" />
             View Storefront
@@ -139,7 +139,7 @@ const AdminLayout = () => {
           <button
             type="button"
             onClick={handleLogout}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-white/70 hover:bg-white/10"
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-white/70 nr-hover-inverse"
           >
             <LogOut className="h-5 w-5 shrink-0" />
             Logout

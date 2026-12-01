@@ -95,7 +95,7 @@ const AccountDashboardPage = () => {
           <Link
             key={label}
             to={to}
-            className="group account-card transition-[border-color,box-shadow] hover:border-primary/30 hover:shadow-soft nr-focus"
+            className="group account-card transition-[border-color,box-shadow] nr-hover-border nr-hover-elevation nr-focus"
           >
             <div className="flex items-center justify-between gap-2">
               <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent-soft text-primary">
@@ -153,7 +153,7 @@ const AccountDashboardPage = () => {
                 <Link
                   key={o._id}
                   to={`/account/orders?order=${encodeURIComponent(o._id)}`}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-soft bg-background-soft p-4 transition-colors hover:border-primary/30 hover:bg-accent-soft nr-focus"
+                  className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-soft bg-background-soft p-4 transition-colors nr-hover-border nr-hover-tint nr-focus"
                 >
                   <div className="min-w-0">
                     <p className="wrap-break-word font-heading font-bold text-text">
@@ -252,7 +252,7 @@ const AccountDashboardPage = () => {
                 <Link
                   key={p._id}
                   to={`/product/${p.slug}`}
-                  className="group min-w-0 rounded-xl border border-border-soft bg-background-soft p-3 transition-colors hover:border-primary/30 nr-focus"
+                  className="group min-w-0 rounded-xl border border-border-soft bg-background-soft p-3 transition-colors nr-hover-border nr-focus"
                 >
                   <div className="aspect-square overflow-hidden rounded-lg bg-background">
                     {p.images?.[0] ? (

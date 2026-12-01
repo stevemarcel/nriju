@@ -226,7 +226,7 @@ const DeliveryPage = () => {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Instagram"
-              className="w-10 h-10 rounded-full bg-surface border border-border flex items-center justify-center hover:border-primary transition-colors"
+              className="w-10 h-10 rounded-full bg-surface border border-border flex items-center justify-center nr-hover-border transition-colors"
             >
               <FaInstagram className="w-4 h-4" />
             </a>
@@ -235,7 +235,7 @@ const DeliveryPage = () => {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Facebook"
-              className="w-10 h-10 rounded-full bg-surface border border-border flex items-center justify-center hover:border-primary transition-colors"
+              className="w-10 h-10 rounded-full bg-surface border border-border flex items-center justify-center nr-hover-border transition-colors"
             >
               <FaFacebookF className="w-4 h-4" />
             </a>
@@ -244,7 +244,7 @@ const DeliveryPage = () => {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="WhatsApp"
-              className="w-10 h-10 rounded-full bg-surface border border-border flex items-center justify-center hover:border-primary transition-colors"
+              className="w-10 h-10 rounded-full bg-surface border border-border flex items-center justify-center nr-hover-border transition-colors"
             >
               <FaWhatsapp className="w-4 h-4" />
             </a>
@@ -264,11 +264,7 @@ const DeliveryPage = () => {
                 <Link
                   key={label}
                   to={to}
-                  className={`flex min-h-11 items-center gap-3 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
-                    primary
-                      ? "border-primary bg-primary text-on-accent hover:bg-primary/90"
-                      : "border-border bg-background text-text hover:border-primary/30 hover:bg-primary/5 hover:text-primary"
-                  }`}
+                  className={`justify-start gap-3 ${primary ? "btn-primary" : "btn-neutral"}`}
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span className="min-w-0 flex-1 truncate">{label}</span>

@@ -100,10 +100,7 @@ const ContactPage = () => {
                   </div>
                   <div>
                     <h3 className="font-semibold text-sm">Call us</h3>
-                    <a
-                      href={phoneHref(phone)}
-                      className="text-text-muted text-sm hover:text-primary"
-                    >
+                    <a href={phoneHref(phone)} className="text-text-muted text-sm nr-hover-text">
                       {phone}
                     </a>
                   </div>
@@ -118,7 +115,7 @@ const ContactPage = () => {
                       href={whatsappHref(whatsapp)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-text-muted text-sm hover:text-primary"
+                      className="text-text-muted text-sm nr-hover-text"
                     >
                       {whatsapp}
                     </a>
@@ -130,10 +127,7 @@ const ContactPage = () => {
                   </div>
                   <div>
                     <h3 className="font-semibold text-sm">Email</h3>
-                    <a
-                      href={`mailto:${email}`}
-                      className="text-text-muted text-sm hover:text-primary"
-                    >
+                    <a href={`mailto:${email}`} className="text-text-muted text-sm nr-hover-text">
                       {email}
                     </a>
                   </div>
@@ -155,7 +149,7 @@ const ContactPage = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Instagram"
-                  className="w-10 h-10 rounded-full text-primary bg-surface border border-border flex items-center justify-center hover:border-primary transition-colors"
+                  className="w-10 h-10 rounded-full text-primary bg-surface border border-border flex items-center justify-center nr-hover-border transition-colors"
                 >
                   <FaInstagram className="w-4 h-4" />
                 </a>
@@ -164,7 +158,7 @@ const ContactPage = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label="Facebook"
-                  className="w-10 h-10 rounded-full text-primary bg-surface border border-border flex items-center justify-center hover:border-primary transition-colors"
+                  className="w-10 h-10 rounded-full text-primary bg-surface border border-border flex items-center justify-center nr-hover-border transition-colors"
                 >
                   <FaFacebookF className="w-4 h-4" />
                 </a>
@@ -195,7 +189,7 @@ const ContactPage = () => {
                   aria-label="Open location in Google Maps"
                   className="absolute inset-0 flex items-end justify-center p-4"
                 >
-                  <span className="inline-flex items-center gap-2 rounded-button bg-primary px-4 py-2 text-sm font-semibold text-on-accent shadow-soft transition-colors hover:bg-primary/90">
+                  <span className="btn-primary">
                     <MapPin className="h-4 w-4" aria-hidden="true" />
                     Open in Google Maps
                   </span>
@@ -214,11 +208,7 @@ const ContactPage = () => {
                 <Link
                   key={label}
                   to={to}
-                  className={`flex min-h-11 items-center gap-3 rounded-xl border px-4 py-2.5 text-sm font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
-                    primary
-                      ? "border-primary bg-primary text-on-accent hover:bg-primary/90"
-                      : "border-border bg-background text-text hover:border-primary/30 hover:bg-primary/5 hover:text-primary"
-                  }`}
+                  className={`justify-start gap-3 ${primary ? "btn-primary" : "btn-neutral"}`}
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span className="min-w-0 flex-1 truncate">{label}</span>

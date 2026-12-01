@@ -235,7 +235,7 @@ export default function StaffAuthenticatorPage() {
                 </details>
                 <RecoveryField label="Code from your new authenticator" required>
                   <input
-                    className="account-field min-h-12 rounded-xl py-3 hover:border-primary/40"
+                    className="account-field min-h-12 rounded-xl py-3 nr-hover-border"
                     value={code}
                     inputMode="numeric"
                     autoComplete="one-time-code"

@@ -75,7 +75,7 @@ const AdminNewsletterPage = () => {
         action={
           <button
             onClick={handleExport}
-            className="w-full sm:w-auto px-4 py-2 bg-primary text-white font-medium rounded-lg inline-flex items-center justify-center gap-2 hover:bg-primary/95 transition-colors"
+            className="btn-primary w-full sm:w-auto px-4 py-2 font-medium inline-flex items-center justify-center gap-2"
           >
             <Download className="w-4 h-4" /> Export CSV
           </button>
@@ -129,13 +129,13 @@ const AdminNewsletterPage = () => {
               </thead>
               <tbody className="divide-y divide-border admin-table">
                 {subscribers.map((s) => (
-                  <tr key={s._id} className="hover:bg-background-soft/30">
+                  <tr key={s._id} className="nr-hover-tint">
                     <td className="py-3 px-4 font-medium text-text">{s.email}</td>
                     <td className="py-3 px-4 text-text-muted">{formatDate(s.createdAt)}</td>
                     <td className="py-3 px-4 text-center">
                       <button
                         onClick={() => setDeleteTarget(s)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md bg-background-soft hover:bg-rose-100 text-text-muted hover:text-rose-600 transition-colors"
+                        className="btn-ghost btn-compact nr-hover-danger nr-hover-danger-text"
                         title="Remove subscriber"
                       >
                         <Trash2 className="w-3.5 h-3.5" /> Remove

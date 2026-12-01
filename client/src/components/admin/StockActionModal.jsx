@@ -5,13 +5,7 @@ import { toast } from "sonner";
 import api from "../../services/api";
 import usePageScrollLock from "../../hooks/usePageScrollLock";
 import { ConfirmModal } from "../ui/ConfirmModal";
-import {
-  ADMIN_FIELD_CLASS,
-  ADMIN_PRIMARY_BUTTON_CLASS,
-  ADMIN_SECONDARY_BUTTON_CLASS,
-  AdminCircleCheckbox,
-  AdminModalHeader,
-} from "./AdminModalPrimitives";
+import { ADMIN_FIELD_CLASS, AdminCircleCheckbox, AdminModalHeader } from "./AdminModalPrimitives";
 
 // * Configuration object for different stock action types
 const ACTION_CONFIG = {
@@ -285,18 +279,14 @@ const StockActionModal = ({ product, action, onClose }) => {
           </div>
 
           <div className="p-5 border-t border-border/60 flex justify-end gap-3">
-            <button
-              onClick={onClose}
-              disabled={saveMutation.isPending}
-              className={ADMIN_SECONDARY_BUTTON_CLASS}
-            >
+            <button onClick={onClose} disabled={saveMutation.isPending} className="btn-neutral">
               Cancel
             </button>
 
             <button
               onClick={handleSubmit}
               disabled={saveMutation.isPending || quantity === ""}
-              className={ADMIN_PRIMARY_BUTTON_CLASS}
+              className="btn-primary"
             >
               {saveMutation.isPending ? (
                 <>Processing...</>
