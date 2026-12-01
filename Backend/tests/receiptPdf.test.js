@@ -18,10 +18,13 @@ test("PDF markup contains original logo, amount and escaped data; excludes toolb
   assert.doesNotMatch(html, /<script|<div class="toolbar"/);
 });
 
-test("HTML view still provides print and direct PDF download actions", () => {
+test("HTML view provides a single download button and in-place failure handling", () => {
   const html = renderReceiptDocument(receipt, { nonce: "test" });
-  assert.match(html, /href="\?download=1">Download PDF/);
-  assert.match(html, /Print \/ Save PDF/);
+  assert.match(html, /<button id="download" type="button">Download receipt<\/button>/);
+  assert.doesNotMatch(html, /Print \/ Save PDF|href="\?download=1"/);
+  assert.match(html, /fetch\(url,/);
+  assert.match(html, /role="status"/);
+  assert.match(html, /%PDF-/);
   assert.match(html, /nonce="test"/);
 });
 

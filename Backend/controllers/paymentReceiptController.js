@@ -50,7 +50,7 @@ export const getPaymentReceipt = asyncHandler(async (req, res) => {
   }
   const nonce = randomBytes(18).toString("base64");
   res.set({
-    "Content-Security-Policy": `default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`,
+    "Content-Security-Policy": `default-src 'none'; img-src data:; connect-src 'self'; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`,
     "Content-Disposition": `inline; filename="${baseName}.html"`,
   });
   return res.type("html").send(renderReceiptDocument(receipt, { nonce, refunded }));

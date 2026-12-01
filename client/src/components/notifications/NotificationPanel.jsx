@@ -106,7 +106,7 @@ const NotificationPanel = ({
           <CircleAlert className="h-9 w-9 text-primary" aria-hidden="true" />
           <h3 className="font-heading font-bold text-text">Couldn't load notifications</h3>
           <p className="text-sm text-text-secondary">Please check your connection and try again.</p>
-          <button type="button" className="btn-outline" onClick={onRetry}>
+          <button type="button" className="btn-outline w-full sm:w-auto" onClick={onRetry}>
             <RefreshCw className="h-4 w-4" aria-hidden="true" /> Try again
           </button>
         </div>
