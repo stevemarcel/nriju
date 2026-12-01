@@ -13,7 +13,7 @@ import fs from "fs/promises";
 import path from "path";
 import { fileURLToPath } from "url";
 import cloudinary from "../config/cloudinary.js";
-import { readFileSync, readdirSync } from "fs";
+import { readFileSync } from "fs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const IMAGE_ROOT = "C:/Users/justs/STEVE JIGGY/GRAPHICS/03 WORK/Nriju/Resources/WEB/Images";

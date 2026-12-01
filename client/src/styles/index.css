@@ -37,7 +37,6 @@
   --radius-button: 8px;
   --radius-input: 8px;
   --radius-chip: 999px;
-  --checkout-panel-height: 38rem;
 }
 
 @layer base {
@@ -67,7 +66,7 @@
     background-color: rgba(154, 43, 33, 0.08) !important;
   }
   /* One shared button system. Utilities may override spacing and width. */
-  :is(.btn-primary, .btn-outline, .btn-neutral, .btn-danger, .btn-ghost, .nr-button) {
+  :is(.btn-primary, .btn-outline, .btn-neutral, .btn-danger, .btn-ghost) {
     @apply inline-flex min-h-11 items-center justify-center gap-2 rounded-button border border-transparent px-4 py-2.5 text-sm font-semibold leading-5;
     cursor: pointer;
     transition:
@@ -75,39 +74,39 @@
       border-color 180ms,
       color 180ms;
   }
-  :is(.btn-primary, .nr-primary) {
+  .btn-primary {
     background-color: var(--color-primary);
     color: var(--color-on-accent);
     border-color: var(--color-primary);
   }
-  :is(.btn-primary, .nr-primary):not(:disabled):not([aria-disabled="true"]):hover {
+  .btn-primary:not(:disabled):not([aria-disabled="true"]):hover {
     background-color: color-mix(in srgb, var(--color-primary) 86%, black);
     border-color: color-mix(in srgb, var(--color-primary) 86%, black);
     color: var(--color-on-accent);
   }
-  :is(.btn-outline, .nr-outline) {
+  .btn-outline {
     background-color: transparent;
     color: var(--color-primary);
     border-color: var(--color-primary);
   }
-  :is(.btn-outline, .nr-outline):not(:disabled):not([aria-disabled="true"]):hover {
+  .btn-outline:not(:disabled):not([aria-disabled="true"]):hover {
     background-color: var(--color-accent-soft);
   }
-  :is(.btn-neutral, .nr-neutral) {
+  .btn-neutral {
     background-color: var(--color-background);
     color: var(--color-text-secondary);
     border-color: var(--color-border);
   }
-  :is(.btn-neutral, .nr-neutral):not(:disabled):not([aria-disabled="true"]):hover {
+  .btn-neutral:not(:disabled):not([aria-disabled="true"]):hover {
     background-color: var(--color-background-soft);
     color: var(--color-text);
   }
-  :is(.btn-danger, .nr-danger) {
+  .btn-danger {
     background-color: transparent;
     color: var(--color-destructive);
     border-color: var(--color-destructive);
   }
-  :is(.btn-danger, .nr-danger):not(:disabled):not([aria-disabled="true"]):hover {
+  .btn-danger:not(:disabled):not([aria-disabled="true"]):hover {
     background-color: var(--color-error-soft);
     color: var(--color-destructive-hover);
   }
@@ -119,7 +118,7 @@
     background-color: var(--color-accent-soft);
     color: var(--color-primary);
   }
-  :is(.btn-primary, .btn-outline, .btn-neutral, .btn-danger, .btn-ghost, .nr-button):is(
+  :is(.btn-primary, .btn-outline, .btn-neutral, .btn-danger, .btn-ghost):is(
     :disabled,
     [aria-disabled="true"]
   ) {
@@ -132,7 +131,6 @@
     .btn-neutral,
     .btn-danger,
     .btn-ghost,
-    .nr-button,
     .nr-focus,
     .header-action
   ):focus-visible {
@@ -210,7 +208,6 @@
       .btn-neutral,
       .btn-danger,
       .btn-ghost,
-      .nr-button,
       .nr-focus,
       .header-action
     ) {

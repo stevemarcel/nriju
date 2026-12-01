@@ -8,7 +8,6 @@ import { formatDate } from "../../utils/formatDate";
 import {
   ADMIN_FIELD_CLASS,
   ADMIN_LABEL_CLASS,
-  ADMIN_PRIMARY_BUTTON_CLASS,
   ADMIN_SECONDARY_BUTTON_CLASS,
   AdminModalHeader,
 } from "./AdminModalPrimitives";

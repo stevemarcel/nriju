@@ -329,44 +329,6 @@ const AdminFilterBar = ({ search, filterCount = 0, children, ariaLabel = "List f
   );
 };
 
-// ? Lightweight standalone filter row used outside the modal-filter-bar context (e.g., account dashboard filters).
-// Unlike AdminFilterBar, this always uses a fixed wide grid regardless of filter count.
-const FilterBar = ({ search, onSearch, selects = [], searchPlaceholder = "Search..." }) => (
-  <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-3 mb-6">
-    {/* Search */}
-    <div className="relative min-w-0 sm:col-span-2 xl:col-span-1">
-      <input
-        type="text"
-        value={search}
-        onChange={(e) => onSearch(e.target.value)}
-        placeholder={searchPlaceholder}
-        aria-label={searchPlaceholder}
-        className="w-full min-w-0 pl-4 pr-4 py-2.5 bg-surface border border-border rounded-lg text-sm focus:outline-none focus:border-primary transition-colors"
-      />
-    </div>
-
-    {/* Filters */}
-    {selects.map((s, index) => (
-      <div key={s.label || index} className="relative min-w-0">
-        <select
-          value={s.value}
-          onChange={(e) => s.onChange(e.target.value)}
-          aria-label={s.label || `Filter ${index + 1}`}
-          className="w-full min-w-0 appearance-none bg-surface border border-border rounded-lg pl-3 pr-9 py-2.5 text-sm text-text focus:outline-none focus:border-primary transition-colors cursor-pointer"
-        >
-          {s.options.map((option) => (
-            <option key={option.value} value={option.value}>
-              {option.label}
-            </option>
-          ))}
-        </select>
-
-        <ChevronRight className="absolute right-3 top-1/2 -translate-y-1/2 rotate-90 w-4 h-4 text-text-muted pointer-events-none" />
-      </div>
-    ))}
-  </div>
-);
-
 export {
   AdminPageHeader,
   AdminStatCard,
@@ -379,5 +341,4 @@ export {
   TableSkeleton,
   EmptyState,
   Pagination,
-  FilterBar,
 };

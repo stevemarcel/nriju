@@ -1,6 +1,7 @@
 import "dotenv/config";
 import mongoose from "mongoose";
-import colors from "colors";
+// Preserve the string-colour side effects used by operational logs.
+import "colors";
 
 import connectDB from "../config/db.js";
 import Category from "../models/Category.js";

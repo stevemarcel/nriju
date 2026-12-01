@@ -9,78 +9,11 @@ import path from "path";
 import { fileURLToPath } from "url";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
-const PROJECT_ROOT = path.resolve(__dirname, "..");
 
 // Read upload results
 const uploads = JSON.parse(
   await fs.readFile(path.join(__dirname, "cloudinary-uploads.json"), "utf-8"),
 );
-
-// Map product filenames to names (from seed)
-const productNames = [
-  "Fufu/Akpu - Fresh",
-  "Amala - Fresh",
-  "Semo - Fresh",
-  "Pounded Yam - Fresh",
-  "Eba - Fresh",
-  "Fufu Powder - Packaged",
-  "Amala Lafun - Packaged",
-  "Pounded Yam Powder - Packaged",
-  "Semolina - Packaged",
-  "Garri - Packaged",
-  "Obe Ata - Fresh",
-  "Gbegiri - Fresh",
-  "Egusi Soup - Fresh",
-  "Egusi Soup Mix",
-  "Ogbono Soup - Fresh",
-  "Banga Soup - Fresh",
-  "Bitter Leaf Soup - Fresh",
-  "Okra Soup - Fresh",
-  "Ewedu Soup - Fresh",
-  "Edikang Ikong - Fresh",
-  "Obe Ata Soup Mix",
-  "Ground Crayfish",
-  "Locust Beans (Iru)",
-  "Yaji Suya Spice",
-  "Ground Pepper (Ose)",
-  "Bouillon Cubes (Knorr) - Pack (50 x 8g)",
-  "Thyme Leaves",
-  "Curry Powder",
-  "Salt (Iodized)",
-  "Palm Oil (Red)",
-  "Kings Groundnut Oil",
-  "Coconut Oil",
-  "Shea Butter",
-  "Chin Chin",
-  "Puff Puff - Fresh",
-  "Akara - Fresh",
-  "Meat Pie - Fresh",
-  "Spring Rolls - Fresh",
-  "Plantain Chips",
-  "Kuli Kuli",
-  "Kilishi",
-  "Moi Moi - Fresh",
-  "Boli & Groundnut - Fresh",
-  "Zobo Drink",
-  "Kunu Drink",
-  "Tiger Nut Drink",
-  "Fresh Juice - Orange",
-  "Fresh Juice - Special Blend (Orange, Pineapple)",
-  "Stockfish (Dried)",
-  "Kika (Dried Fish)",
-  "Dried Beef",
-  "Dried Goat Meat",
-  "Frozen Tilapia",
-  "Frozen Catfish",
-  "Frozen Mackerel",
-  "Frozen Beef",
-  "Frozen Goat Meat",
-  "Frozen Chicken",
-  "Grilled Fish - Fresh",
-  "Suya (Beef) - Fresh",
-  "Peppered Meat - Fresh",
-  "Peppered Chicken - Fresh",
-];
 
 const productImages = uploads.products.map((p) => p.url);
 

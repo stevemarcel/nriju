@@ -155,7 +155,6 @@ const AdminUsersPage = () => {
 
   const users = data?.data ?? [];
   const meta = data?.meta ?? { total: 0, limit: 20 };
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ["admin", "users"] });
 
   const updateMutation = useMutation({
     mutationFn: ({ id, patch }) => api.patch(`/admin/users/${id}`, patch),

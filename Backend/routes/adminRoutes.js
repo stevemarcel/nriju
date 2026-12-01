@@ -9,7 +9,7 @@ import {
   uploadUserAvatar,
   deleteUserAvatar,
 } from "../controllers/adminController.js";
-import { auth, admin, superAdmin } from "../middleware/auth.js";
+import { auth, admin } from "../middleware/auth.js";
 import { uploadAvatar } from "../middleware/upload.js";
 
 const router = Router();

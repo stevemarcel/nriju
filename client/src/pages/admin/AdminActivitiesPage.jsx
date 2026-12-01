@@ -29,7 +29,6 @@ import {
   Package,
   Ticket,
   Check,
-  X,
   CirclePlus,
   Pencil,
   Trash2,

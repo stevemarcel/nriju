@@ -49,9 +49,7 @@ const AdminCouponsPage = () => {
   const { data, isPending } = useQuery({
     queryKey: ["admin", "coupons", page],
     queryFn: async () => {
-      const params = new URLSearchParams({ page, limit: 20 });
-      if (search) params.set("search", search);
-      // No search param in the API; we filter client-side below instead.
+      // ! The API returns all coupons; search is applied to the response below.
       const res = await api.get(`/coupons?${new URLSearchParams({ page, limit: 20 }).toString()}`);
       return res.data;
     },
@@ -77,8 +75,6 @@ const AdminCouponsPage = () => {
     mutationFn: (id) => api.delete(`/coupons/${id}`),
     onSuccess: invalidate,
   });
-
-  const handleDelete = (c) => setDeleteTarget(c);
 
   return (
     <div className="space-y-6">

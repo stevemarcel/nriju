@@ -11,11 +11,10 @@ import EmailOutbox from "../models/EmailOutbox.js";
 import PasswordResetToken from "../models/PasswordResetToken.js";
 import EmailVerificationToken from "../models/EmailVerificationToken.js";
 import EmailChangeRequest from "../models/EmailChangeRequest.js";
-import { clientLink, fail, hashToken, identityFilter, issueSecret } from "../utils/authSecurity.js";
+import { fail, hashToken, identityFilter, issueSecret } from "../utils/authSecurity.js";
 import {
   ACTIVE_RECOVERY_STATUSES,
   recoveryEnabled,
-  recoveryConfig,
   canComplete,
 } from "../utils/accountRecoveryPolicy.js";
 

@@ -6,10 +6,10 @@ import "dotenv/config";
 import path from "path";
 import express from "express";
 import expressSession from "express-session";
-import colors from "colors";
+// Preserve the string-colour side effects used by operational logs.
+import "colors";
 import cookieParser from "cookie-parser";
 import passport from "passport";
-import { fileURLToPath } from "url";
 
 import { trustedClientOrigins, requireTrustedOrigin } from "./utils/trustedOrigins.js";
 import connectDB from "./config/db.js";

@@ -1,12 +1,5 @@
 import { recordActivity } from "./activityUtils.js";
 
-const ROLE_LABELS = {
-  customer: "Customer",
-  pickupStaff: "Pickup Staff",
-  admin: "Admin",
-  superAdmin: "Super Admin",
-};
-
 const ADDRESS_FIELD_LABELS = {
   label: "Address type",
   name: "Recipient name",

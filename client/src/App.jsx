@@ -59,7 +59,6 @@ const AdminDashboardPage = lazy(() => import("./pages/admin/AdminDashboardPage")
 const AdminProductsPage = lazy(() => import("./pages/admin/AdminProductsPage"));
 const AdminPaymentsPage = lazy(() => import("./pages/admin/AdminPaymentsPage"));
 const AdminOrdersPage = lazy(() => import("./pages/admin/AdminOrdersPage"));
-// const AdminCustomersPage = lazy(() => import("./pages/admin/AdminCustomersPage"));
 const AdminUsersPage = lazy(() => import("./pages/admin/AdminUsersPage"));
 const AdminUserDetailPage = lazy(() => import("./pages/admin/AdminUserDetailPage"));
 const AdminReviewsPage = lazy(() => import("./pages/admin/AdminReviewsPage"));
@@ -286,7 +285,6 @@ const App = () => {
             <Route path="payments" element={<AdminPaymentsPage />} />
             <Route path="pickup" element={<PickupOperationsPage admin />} />
             <Route path="pickup-locations" element={<AdminPickupLocationsPage />} />
-            {/* <Route path="customers" element={<AdminCustomersPage />} /> */}
             <Route path="account-recovery" element={<AdminAccountRecoveryPage />} />
             <Route path="account-recovery/:id" element={<AdminAccountRecoveryDetailPage />} />
             <Route path="users/:id" element={<AdminUserDetailPage />} />

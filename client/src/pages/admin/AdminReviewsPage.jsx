@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import api from "../../services/api";
 import {
   AdminPageHeader,
@@ -37,13 +37,18 @@ const STATUS_MAP = {
 };
 
 const AdminReviewsPage = () => {
+  // * Refresh the moderation list when operational data changes.
   useAdminRealtimeRefresh();
-  const queryClient = useQueryClient();
+  // * Search term.
   const [search, setSearch] = useState("");
+  // * Moderation status filter.
   const [statusFilter, setStatusFilter] = useState("");
+  // * Current result page.
   const [page, setPage] = useState(1);
+  // * Review opened in the details modal.
   const [selectedReview, setSelectedReview] = useState(null);
 
+  // * Query keyed by all list filters so cached pages remain distinct.
   const { data, isPending } = useQuery({
     queryKey: ["admin", "reviews", page, search, statusFilter],
     queryFn: async () => {
@@ -55,7 +60,9 @@ const AdminReviewsPage = () => {
     },
   });
 
+  // * Normalize the query result for rendering.
   const reviews = data?.data ?? [];
+  // * Pagination metadata, with a safe initial value.
   const meta = data?.meta ?? { total: 0, limit: 20 };
 
   return (

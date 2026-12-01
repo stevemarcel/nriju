@@ -1,0 +1,57 @@
+# Cleanup command — reusable instruction
+
+Use this document as an agent prompt, not a shell formatter. The agent must first read `AGENTS.md` and the entire target files.
+
+## Invocation
+
+Ask: **Run the Nriju cleanup workflow in `docs/commands/cleanup.md` for [files/folder]. Cleanup only. Follow AGENTS.md.**
+
+If using an agent that does not automatically read repository instructions, include both documents or explicitly tell it to open them. The shell command `npm run cleanup:check` is a read-only detector, not an AI rewrite engine. `npm run test:unit` runs non-integration `.test.js` files without the Chromium opt-in. Neither command rewrites source or contacts a live payment gateway.
+
+## Workflow
+
+1. Read full file(s), imports, consumers, entrypoints, scripts and relevant tests. Identify actual stale code, dead branches, commented blocks and debug output. Classify uncertain candidates as review-required.
+2. Explain any proposed UI or behavior changes and keep them out of cleanup until approved. Confirm that no side-effect import, migration or security/operational log is being removed accidentally.
+3. Clean unused symbols and genuinely orphaned comments. Arrange declarations first, then named functions used by rendering, then return, **only where execution order and dependency relationships permit**. Preserve hook order and move any required guard only when safe. Do not inline or extract for hypothetical future use.
+4. Apply Better Comments: `// *` declarations, `// ?` functions, `// !` rationale, `// TODO:` genuine debt; plain section labels and `// ---` separators. All above their code. Keep comments short, retain why, fold trivial transforms. Add JSX labels for distinct UI blocks. Preserve controller route docs; plain one-line comments in AdminPrimitives. Plain JS/CSS/HTML relaxed.
+5. Re-read each edited file, inspect diff and check references. Run read-only checks, unit tests and the client build. Browser-check changed routes if available; use desktop/mobile and existing fixtures. Do not claim unavailable checks succeeded.
+6. Deliver changed-file list, deletion evidence, behavior/UI invariants, test results and unresolved risks. No unrelated edits.
+
+## Example
+
+```jsx
+const Example = () => {
+  // * Draft search value.
+  const [search, setSearch] = useState("");
+
+  // * Normalize the search once for matching.
+  const normalizedSearch = search.trim().toLowerCase();
+
+  // ---
+
+  // ? Reset the draft when the user clears the filter.
+  const clearSearch = () => setSearch("");
+
+  return (
+    <section>
+      {/* Search */}
+      <input value={search} onChange={(event) => setSearch(event.target.value)} />
+      {/* Results */}
+      <Results query={normalizedSearch} />
+      <button onClick={clearSearch}>Clear</button>
+    </section>
+  );
+};
+```
+
+## Shell checks (PowerShell or other shells)
+
+```powershell
+npm run cleanup:check
+npm run test:unit
+npm run build --prefix client
+```
+
+Client lint uses the already declared ESLint and React Hooks plugin. Unused-variable and effect-dependency reports are warnings for manual review; hook-order, debugger, unreachable-code and syntax errors fail the check. It cannot enforce prose quality, reliably identify all dead files or safely reorder components automatically. Do not use `--fix` as a substitute for this workflow.
+
+The test command excludes `*Integration.test.js` and removes the existing integration URI and browser opt-in variables from its child environment. Use the workflow audit's dedicated integration instructions for database testing. Keep unit and integration suites, even if they overlap in subject matter: they test different levels of the system.

@@ -264,11 +264,6 @@ const AdminSettingsPage = () => {
   const [values, setValues] = useState({});
   const [confirmReset, setConfirmReset] = useState(false);
 
-  const merged = FIELDS.map((k) => ({
-    ...k,
-    value: Object.hasOwn(settingsByKey, k.key) ? settingsByKey[k.key] : "",
-  }));
-
   const isDirty = Object.entries(values).some(([key, draftValue]) => {
     const field = FIELDS_BY_KEY.get(key);
     return field && !valuesMatch(field, draftValue, settingsByKey[key]);

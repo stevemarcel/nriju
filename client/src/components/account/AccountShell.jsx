@@ -26,13 +26,6 @@ import { useUnreadNotificationCount } from "../../hooks/useNotifications";
 import api from "../../services/api";
 import { toast } from "sonner";
 
-// Compatibility exports for locally modified account components; new JSX uses classes directly.
-export const accountPrimary = "btn-primary";
-export const accountOutline = "btn-outline";
-export const accountFocus = "nr-focus";
-export const accountCard = "account-card";
-export const accountField = "account-field";
-
 const ADMIN_ROLES = ["admin", "superAdmin"];
 
 const ACCOUNT_SECTIONS = [
