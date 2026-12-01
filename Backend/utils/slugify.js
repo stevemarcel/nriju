@@ -1,4 +1,4 @@
-// Server-side slugify — single source of truth for clean URLs
+// Server-side slugify - single source of truth for clean URLs
 // Strips punctuation, normalizes spaces, trims hyphens
 const slugify = (str) => {
   return str

@@ -10,7 +10,7 @@ const PrivacyPage = () => {
     <PublicPageShell
       eyebrow="Privacy"
       title="Privacy Policy"
-      description="How we handle your data — and how you can control it."
+      description="How we handle your data - and how you can control it."
       image="/assets/about/about-story.webp"
       compact
     >
@@ -54,28 +54,28 @@ const PrivacyPage = () => {
             <li className="flex items-start gap-3">
               <span className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" />
               <span>
-                <strong className="text-text">Account details</strong> — name, email, phone number,
+                <strong className="text-text">Account details</strong> - name, email, phone number,
                 and hashed password.
               </span>
             </li>
             <li className="flex items-start gap-3">
               <span className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" />
               <span>
-                <strong className="text-text">Shipping addresses</strong> — so we can deliver your
+                <strong className="text-text">Shipping addresses</strong> - so we can deliver your
                 order to the right place.
               </span>
             </li>
             <li className="flex items-start gap-3">
               <span className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" />
               <span>
-                <strong className="text-text">Order history</strong> — to track orders, process
+                <strong className="text-text">Order history</strong> - to track orders, process
                 payments, and send updates.
               </span>
             </li>
             <li className="flex items-start gap-3">
               <span className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" />
               <span>
-                <strong className="text-text">Payment tokens</strong> — Paystack handles card data;
+                <strong className="text-text">Payment tokens</strong> - Paystack handles card data;
                 we only store the reference and status.
               </span>
             </li>
@@ -99,7 +99,7 @@ const PrivacyPage = () => {
             {isPending ? (
               <div className="h-20 nr-skeleton w-full" />
             ) : policy ? (
-              <div className="text-text-secondary text-sm leading-relaxed whitespace-pre-line">
+              <div className="text-text-secondary text-sm leading-7 whitespace-pre-line">
                 {policy}
               </div>
             ) : (

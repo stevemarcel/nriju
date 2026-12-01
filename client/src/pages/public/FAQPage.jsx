@@ -121,7 +121,7 @@ const FAQPage = () => {
   };
 
   return (
-    <main className="bg-background">
+    <main className="bg-background-soft">
       {/* Hero */}
       <section className="relative bg-text py-16 sm:py-20">
         {heroImageAvailable ? (
@@ -165,7 +165,7 @@ const FAQPage = () => {
                 onChange={(e) => setQuery(e.target.value)}
                 placeholder="Search for a question or topic..."
                 aria-label="Search frequently asked questions"
-                className="h-14 w-full rounded-full border border-border bg-background pl-12 pr-12 text-sm text-text outline-none transition-colors placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/15 sm:text-base [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden appearance-none"
+                className="account-field h-14 bg-background pl-12 pr-12 sm:text-base [&::-webkit-search-cancel-button]:hidden [&::-webkit-search-decoration]:hidden appearance-none"
               />
               {query ? (
                 <button
@@ -201,7 +201,7 @@ const FAQPage = () => {
       <section className="px-3 pt-16 sm:px-4 sm:pt-20">
         <div className="mx-auto w-full max-w-screen-2xl">
           <div className="mb-8">
-            <p className="text-xs font-semibold uppercase tracking-[0.5em] text-primary">
+            <p className="text-xs font-bold uppercase tracking-widest text-primary">
               Browse by topic
             </p>
             <h2 className="mt-3 font-heading text-2xl font-bold text-text sm:text-3xl">
@@ -288,7 +288,7 @@ const FAQPage = () => {
               <div className="mb-4 flex items-end justify-between gap-4">
                 <div>
                   <h2 className="font-heading text-2xl font-bold text-text">{visibleHeading}</h2>
-                  <p className="mt-1 text-sm text-text-muted">{visibleCaption}</p>
+                  <p className="mt-1 text-sm text-text-secondary">{visibleCaption}</p>
                 </div>
                 {isSearching || activeCategory !== "popular" ? (
                   <button
@@ -310,22 +310,19 @@ const FAQPage = () => {
                   <h3 className="font-heading text-lg font-bold text-text">
                     No matching questions
                   </h3>
-                  <p className="mx-auto mt-2 max-w-md text-sm text-text-muted">
+                  <p className="mx-auto mt-2 max-w-md text-sm text-text-secondary">
                     We couldn't find an answer for "{query.trim()}". Try a different term or browse
-                    the topics above — our team is also happy to help directly.
+                    the topics above - our team is also happy to help directly.
                   </p>
                   <div className="mt-5 flex flex-wrap items-center justify-center gap-3">
                     <button
                       type="button"
                       onClick={resetFilters}
-                      className="btn-primary inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold"
+                      className="btn-primary px-4 py-2 text-sm font-semibold"
                     >
                       Clear search
                     </button>
-                    <Link
-                      to="/contact"
-                      className="btn-neutral inline-flex items-center gap-2 px-4 py-2 text-sm font-semibold"
-                    >
+                    <Link to="/contact" className="btn-outline px-4 py-2 text-sm font-semibold">
                       Contact us
                     </Link>
                   </div>
@@ -338,7 +335,7 @@ const FAQPage = () => {
                     return (
                       <div
                         key={key}
-                        className={`overflow-hidden rounded-xl border bg-surface transition-all ${
+                        className={`overflow-hidden rounded-card border bg-background transition-colors ${
                           isOpen ? "border-primary/30 shadow-sm" : "border-border"
                         }`}
                       >
@@ -346,7 +343,7 @@ const FAQPage = () => {
                           type="button"
                           onClick={() => toggleQuestion(key)}
                           aria-expanded={isOpen}
-                          className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left"
+                          className="nr-focus flex w-full items-center justify-between gap-4 rounded-card px-5 py-4 text-left nr-hover-tint"
                         >
                           <span className="min-w-0">
                             {isSearching ? (
@@ -354,7 +351,7 @@ const FAQPage = () => {
                                 {item.categoryLabel}
                               </span>
                             ) : null}
-                            <span className="font-medium text-text">{item.q}</span>
+                            <span className="font-semibold text-text">{item.q}</span>
                           </span>
                           {isOpen ? (
                             <ChevronDown
@@ -386,34 +383,31 @@ const FAQPage = () => {
       {/* Support card */}
       <section className="px-3 pb-16 sm:px-4 sm:pb-20">
         <div className="mx-auto w-full max-w-screen-2xl">
-          <div className="overflow-hidden rounded-card border border-border bg-surface p-8 text-center shadow-sm sm:p-12">
+          <div className="overflow-hidden account-card p-8 text-center sm:p-12">
             <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-primary/10">
               <Headset className="h-6 w-6 text-primary" aria-hidden="true" />
             </div>
             <h2 className="font-heading text-2xl font-bold text-text sm:text-3xl">
               Still need a hand?
             </h2>
-            <p className="mx-auto mt-3 max-w-xl text-sm text-text-muted sm:text-base">
+            <p className="mx-auto mt-3 max-w-xl text-sm text-text-secondary sm:text-base">
               Our team is here to help you with your questions.
             </p>
             <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-              <Link
-                to="/contact"
-                className="btn-primary inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold"
-              >
+              <Link to="/contact" className="btn-primary px-6 py-3 text-sm font-semibold">
                 Contact Us
               </Link>
               <a
                 href={whatsappHref(whatsapp)}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="btn-neutral inline-flex items-center gap-2 px-6 py-3 text-sm font-semibold"
+                className="btn-outline px-6 py-3 text-sm font-semibold"
               >
                 <FaWhatsapp className="h-4 w-4" aria-hidden="true" />
                 Chat on WhatsApp
               </a>
             </div>
-            <p className="mt-4 text-xs text-text-muted">{SUPPORT_HOURS}</p>
+            <p className="mt-4 text-xs text-text-secondary">{SUPPORT_HOURS}</p>
           </div>
         </div>
       </section>
@@ -421,7 +415,7 @@ const FAQPage = () => {
       {/* Quick Links */}
       <section className="px-3 pb-16 sm:px-4 sm:pb-20">
         <div className="mx-auto w-full max-w-screen-2xl">
-          <div className="overflow-hidden rounded-[20px] border border-border/60 bg-surface shadow-sm">
+          <div className="overflow-hidden rounded-card border border-border-soft bg-background shadow-sm">
             <div className="p-4 sm:px-5">
               <h2 className="font-heading text-lg font-semibold text-text">Quick Links</h2>
             </div>

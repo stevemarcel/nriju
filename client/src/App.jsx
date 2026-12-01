@@ -77,7 +77,7 @@ const App = () => {
   const navigate = useNavigate();
   const { user, loading } = useAppSelector((s) => s.auth);
 
-  // Bootstrap the session on first load — rehydrate user from the JWT cookie.
+  // Bootstrap the session on first load - rehydrate user from the JWT cookie.
   useEffect(() => {
     dispatch(fetchMe());
   }, [dispatch]);

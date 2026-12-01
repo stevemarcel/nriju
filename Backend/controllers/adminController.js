@@ -554,8 +554,8 @@ const updateUser = asyncHandler(async (req, res) => {
     let to = after;
 
     if (field === "role") {
-      from = ROLE_LABELS[before] || before || "—";
-      to = ROLE_LABELS[after] || after || "—";
+      from = ROLE_LABELS[before] || before || "-";
+      to = ROLE_LABELS[after] || after || "-";
     } else if (field === "isActive") {
       from = before ? "Active" : "Inactive";
       to = after ? "Active" : "Inactive";
@@ -563,8 +563,8 @@ const updateUser = asyncHandler(async (req, res) => {
       from = before ? "Verified" : "Unverified";
       to = after ? "Verified" : "Unverified";
     } else {
-      from = String(before ?? "—");
-      to = String(after ?? "—");
+      from = String(before ?? "-");
+      to = String(after ?? "-");
     }
 
     changes.push({ field: USER_FIELD_LABELS[field], from, to });

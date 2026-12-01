@@ -93,7 +93,7 @@ export default function AccountRecoveryPage() {
                 onChange={(event) =>
                   setForm((current) => ({ ...current, [field.name]: event.target.value }))
                 }
-                className="account-field min-h-12 rounded-xl py-3 nr-hover-border"
+                className="account-field min-h-12"
               />
             </RecoveryField>
           ))}
@@ -109,7 +109,7 @@ export default function AccountRecoveryPage() {
               rows={4}
               disabled={busy}
               placeholder="Explain why you lost access to your previous email."
-              className="account-field min-h-12 rounded-xl py-3 nr-hover-border"
+              className="account-field min-h-12"
             />
           </RecoveryField>
           <p className="text-xs leading-5 text-text-secondary">

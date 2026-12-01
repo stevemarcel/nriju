@@ -17,7 +17,7 @@ import Dropdown from "../ui/Dropdown";
 import { ConfirmModal } from "../ui/ConfirmModal";
 import api from "../../services/api";
 import usePageScrollLock from "../../hooks/usePageScrollLock";
-import { ADMIN_FIELD_CLASS, AdminModalHeader } from "./AdminModalPrimitives";
+import { AdminModalHeader } from "./AdminModalPrimitives";
 import { formatNaira, toKobo } from "../../utils/formatMoney";
 
 const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
@@ -166,7 +166,7 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
             {/* Customer + Shipping row */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {/* Customer info card */}
-              <div className="bg-background-soft/70 rounded-[20px] p-5 border border-border/60">
+              <div className="admin-section">
                 <div className="flex items-center gap-2 mb-4">
                   <User className="w-4 h-4 text-text-muted" />
                   <h3 className="font-heading font-semibold text-text">Customer Information</h3>
@@ -189,7 +189,7 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
                     <p className="font-medium text-text">
                       {order.user?.name || order.guestName || "Guest"}
                     </p>
-                    <p className="text-xs text-text-muted mt-1">
+                    <p className="text-xs text-text-secondary mt-1">
                       Email: {order.user?.email || "N/A"}
                       <br />
                       Phone: {order.user?.phone || order.guestPhone || "N/A"}
@@ -199,24 +199,24 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
               </div>
 
               {/* Shipping card */}
-              <div className="bg-background-soft/70 rounded-[20px] p-5 border border-border/60">
+              <div className="admin-section">
                 <div className="flex items-center gap-2 mb-4">
                   <MapPin className="w-4 h-4 text-text-muted" />
                   <h3 className="font-heading font-semibold text-text">Shipping Address</h3>
                 </div>
                 <div className="text-sm text-text bg-background-soft/30 rounded-xl px-4 py-3 space-y-0.5">
-                  <p>{order.shippingAddress?.name || "—"}</p>
-                  <p className="text-text-muted">{order.shippingAddress?.line1 || "—"}</p>
+                  <p>{order.shippingAddress?.name || "-"}</p>
+                  <p className="text-text-muted">{order.shippingAddress?.line1 || "-"}</p>
                   <p className="text-text-muted">
-                    {order.shippingAddress?.city || "—"}, {order.shippingAddress?.state || ""}
+                    {order.shippingAddress?.city || "-"}, {order.shippingAddress?.state || ""}
                   </p>
-                  <p className="text-text-muted">{order.shippingAddress?.country || "—"}</p>
+                  <p className="text-text-muted">{order.shippingAddress?.country || "-"}</p>
                 </div>
               </div>
             </div>
 
             {order.deliveryMethod === "own" ? (
-              <div className="bg-background-soft/70 rounded-[20px] p-5 border border-border/60">
+              <div className="admin-section">
                 <div className="flex items-center gap-2 mb-4">
                   <Truck className="w-4 h-4 text-text-muted" />
                   <h3 className="font-heading font-semibold text-text">Courier assignment</h3>
@@ -275,7 +275,7 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
                         >
                           <span className="flex-1">
                             <span className="block">{courier.name}</span>
-                            <span className="text-xs text-text-muted">
+                            <span className="text-xs text-text-secondary">
                               {courier.phone || courier.email}
                             </span>
                           </span>
@@ -313,7 +313,7 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
             ) : null}
 
             {/* Status & tracking card */}
-            <div className="bg-background-soft/70 rounded-[20px] p-5 border border-border/60">
+            <div className="admin-section">
               <div className="flex items-center gap-2 mb-4">
                 <Clock className="w-4 h-4 text-text-muted" />
                 <h3 className="font-heading font-semibold text-text">Status & Tracking</h3>
@@ -398,7 +398,7 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
                         onChange={(e) => setLogisticsProvider(e.target.value)}
                         disabled={!externalEditable}
                         maxLength={120}
-                        className={ADMIN_FIELD_CLASS}
+                        className="admin-field"
                         placeholder="External logistics partner"
                       />
                     </label>
@@ -410,7 +410,7 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
                         onChange={(e) => setTrackingCode(e.target.value)}
                         disabled={!externalEditable}
                         maxLength={200}
-                        className={ADMIN_FIELD_CLASS}
+                        className="admin-field"
                         placeholder="Shipment reference"
                       />
                     </label>
@@ -422,7 +422,7 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
                           onChange={(e) => setDeliveryEvidence(e.target.value)}
                           disabled={!externalEditable}
                           maxLength={500}
-                          className={ADMIN_FIELD_CLASS}
+                          className="admin-field"
                           placeholder="Record the provider’s proof-of-delivery reference or confirmation details"
                         />
                         <span className="block mt-1 text-xs text-text-secondary">
@@ -440,7 +440,7 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
             {order.status === "ready_for_pickup" &&
             order.deliveryMethod === "pickup" &&
             actions.canReissuePickupCode ? (
-              <div className="bg-background-soft/70 rounded-[20px] p-5 border border-border/60">
+              <div className="admin-section">
                 <div className="flex items-center gap-2 mb-4">
                   <CreditCard className="w-4 h-4 text-text-muted" />
                   <h3 className="font-heading font-semibold text-text">
@@ -467,7 +467,7 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
                         otp: event.target.value.replace(/\D/g, ""),
                       }))
                     }
-                    className={ADMIN_FIELD_CLASS}
+                    className="admin-field"
                   />
                   {order.paymentMethod === "pay_at_pickup" && (
                     <>
@@ -483,7 +483,7 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
                             amount: event.target.value,
                           }))
                         }
-                        className={ADMIN_FIELD_CLASS}
+                        className="admin-field"
                       />
                       <div className="flex gap-2 sm:col-span-2">
                         {["cash", "pos", "transfer"].map((method) => (
@@ -508,7 +508,7 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
                             reference: event.target.value,
                           }))
                         }
-                        className={`${ADMIN_FIELD_CLASS} sm:col-span-2`}
+                        className={`admin-field sm:col-span-2`}
                       />
                     </>
                   )}
@@ -539,7 +539,7 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
               </div>
             ) : null}
 
-            <div className="bg-background-soft/70 rounded-[20px] p-5 border border-border/60">
+            <div className="admin-section">
               <div className="flex items-center gap-2 mb-4">
                 <Package className="w-4 h-4 text-text-muted" />
                 <h3 className="font-heading font-semibold text-text">Order Items</h3>
@@ -560,7 +560,7 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
                     )}
                     <div className="flex-1 min-w-0">
                       <span className="font-medium text-text block">{item.name}</span>
-                      <span className="text-xs text-text-muted">Qty: {item.quantity}</span>
+                      <span className="text-xs text-text-secondary">Qty: {item.quantity}</span>
                     </div>
                     <span className="font-heading font-semibold text-text whitespace-nowrap">
                       {formatNaira(item.price * item.quantity)}
@@ -571,7 +571,7 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
             </div>
 
             {/* Order summary card */}
-            <div className="bg-background-soft/70 rounded-[20px] p-5 border border-border/60">
+            <div className="admin-section">
               <div className="flex items-center gap-2 mb-4">
                 <CreditCard className="w-4 h-4 text-text-muted" />
                 <h3 className="font-heading font-semibold text-text">Order Summary</h3>

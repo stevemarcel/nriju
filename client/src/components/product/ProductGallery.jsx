@@ -29,7 +29,7 @@ const ProductGallery = ({ product }) => {
   return (
     <section aria-label={`${product.name} images`} className="min-w-0">
       <div
-        className="relative aspect-square touch-pan-y overflow-hidden rounded-card border border-border bg-surface"
+        className="relative aspect-square touch-pan-y overflow-hidden rounded-card border border-border-soft bg-background shadow-sm"
         role="group"
         aria-roledescription="carousel"
         aria-label={`${product.name} product gallery`}
@@ -72,17 +72,17 @@ const ProductGallery = ({ product }) => {
               type="button"
               onClick={() => showImage(activeImageIndex - 1)}
               aria-label={`Show previous image of ${product.name}`}
-              className="absolute left-3 top-1/2 flex h-6 md:h-11 w-6 md:w-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface/95 text-primary shadow-soft transition-colors nr-hover-tint active:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+              className="absolute left-3 top-1/2 flex h-10 w-10 md:h-11 md:w-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background/95 text-primary transition-colors nr-hover-tint active:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
             >
-              <ChevronLeft className="h-3 md:h-5 w-3 md:w-5" aria-hidden="true" />
+              <ChevronLeft className="h-4 w-4 md:h-5 md:w-5" aria-hidden="true" />
             </button>
             <button
               type="button"
               onClick={() => showImage(activeImageIndex + 1)}
               aria-label={`Show next image of ${product.name}`}
-              className="absolute right-3 top-1/2 flex h-6 md:h-11 w-6 md:w-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-surface/95 text-primary shadow-soft transition-colors nr-hover-tint active:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+              className="absolute right-3 top-1/2 flex h-10 w-10 md:h-11 md:w-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background/95 text-primary transition-colors nr-hover-tint active:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
             >
-              <ChevronRight className="h-3 md:h-5 w-3 md:w-5" aria-hidden="true" />
+              <ChevronRight className="h-4 w-4 md:h-5 md:w-5" aria-hidden="true" />
             </button>
           </>
         ) : null}
@@ -97,7 +97,7 @@ const ProductGallery = ({ product }) => {
               onClick={() => setActiveImageIndex(index)}
               aria-label={`Show image ${index + 1} of ${product.name}`}
               aria-pressed={activeImageIndex === index}
-              className={`aspect-square overflow-hidden rounded-button border bg-surface transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
+              className={`aspect-square overflow-hidden rounded-button border bg-background transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 ${
                 activeImageIndex === index
                   ? "border-primary ring-1 ring-primary"
                   : "border-border nr-hover-border"

@@ -16,7 +16,7 @@ const subscribe = asyncHandler(async (req, res) => {
   }
 
   // Upserting with a unique index means duplicate re-submits are a no-op,
-  // not an error — a returning visitor should never see a 500.
+  // not an error - a returning visitor should never see a 500.
   const existing = await Subscriber.findOne({ email: trimmed });
   if (existing) {
     res.json({ success: true, message: "You're already subscribed." });
@@ -25,7 +25,7 @@ const subscribe = asyncHandler(async (req, res) => {
 
   await Subscriber.create({ email: trimmed });
 
-  // Best-effort confirmation — a failed email must not fail the signup,
+  // Best-effort confirmation - a failed email must not fail the signup,
   // since the subscriber record is already persisted.
   const emailContent = {
     to: trimmed,

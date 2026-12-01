@@ -642,7 +642,7 @@ const updateProduct = asyncHandler(async (req, res) => {
   const oldCategoryId = product.category?._id
     ? String(product.category._id)
     : String(product.category || "");
-  const oldCategoryName = product.category?.name || "—";
+  const oldCategoryName = product.category?.name || "-";
 
   const updates = {};
 
@@ -690,7 +690,7 @@ const updateProduct = asyncHandler(async (req, res) => {
   if (body.category !== undefined) {
     const categoryDocument = await assertCategoryExists(body.category, res);
     updates.category = categoryDocument._id;
-    newCategoryName = categoryDocument.name || "—";
+    newCategoryName = categoryDocument.name || "-";
   }
 
   if (updates.productType !== undefined && !PRODUCT_TYPES.includes(updates.productType)) {
@@ -904,7 +904,7 @@ const deleteProduct = asyncHandler(async (req, res) => {
   }
 
   // ------------------------------------------------------------
-  // Archive — default behaviour
+  // Archive - default behaviour
   // ------------------------------------------------------------
   if (!product.isActive) {
     skipActivityLog(req);

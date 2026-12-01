@@ -6,7 +6,7 @@ const api = axios.create({
   withCredentials: true, // send JWT cookie
 });
 
-// Request interceptor — attach access token if present
+// Request interceptor - attach access token if present
 api.interceptors.request.use(
   (config) => config,
   (error) => Promise.reject(error),
@@ -14,7 +14,7 @@ api.interceptors.request.use(
 
 // Endpoints that are safe to call without a session. A 401 on any of
 // these is a normal "not logged in" response and must NOT bounce the
-// user to the login page — that would lock them out of the storefront.
+// user to the login page - that would lock them out of the storefront.
 const PUBLIC_ENDPOINTS = [
   "/products",
   "/products/featured",
@@ -22,7 +22,7 @@ const PUBLIC_ENDPOINTS = [
   "/coupons/validate",
   "/reviews",
   "/settings/public",
-  // Session bootstrap — expected to 401 when nobody is logged in.
+  // Session bootstrap - expected to 401 when nobody is logged in.
   // The fetchMe thunk already clears state on rejection; it must not
   // bounce an anonymous visitor to the login page on app load.
   "/auth/me",
@@ -35,7 +35,7 @@ const isPublicEndpoint = (url = "") =>
   (url.startsWith("/recovery/") && !url.startsWith("/recovery/admin")) ||
   PUBLIC_ENDPOINTS.some((path) => url.includes(path));
 
-// Response interceptor — handle auth failures + global errors
+// Response interceptor - handle auth failures + global errors
 api.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -63,7 +63,7 @@ api.interceptors.response.use(
     } else if (status >= 500) {
       toast.error("Server error. Please try again later.");
     } else if (status === 409) {
-      toast.error(error?.response?.data?.message || "Conflict — item may be out of stock.");
+      toast.error(error?.response?.data?.message || "Conflict - item may be out of stock.");
     } else if (status === 422) {
       const msg = error?.response?.data?.message;
       toast.error(msg || "Please check your input and try again.");

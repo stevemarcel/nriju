@@ -60,7 +60,7 @@ const ReturnsPage = () => {
   const policy = s?.return_policy;
 
   return (
-    <main className="bg-background">
+    <main className="bg-background-soft">
       {/* Hero */}
       <section className="relative bg-text py-16 sm:py-20">
         {heroImageAvailable ? (
@@ -90,41 +90,38 @@ const ReturnsPage = () => {
       </section>
 
       {/* Features */}
-      <section className="py-16 px-3 sm:px-4 sm:py-20">
+      <section className="py-10 px-4 sm:px-6 sm:py-14">
         <div className="mx-auto w-full max-w-screen-2xl">
           <div className="grid sm:grid-cols-3 gap-6 mb-12">
             {FEATURES.map((c) => {
               const Icon = c.icon;
               return (
-                <div
-                  key={c.title}
-                  className="p-6 bg-surface rounded-xl border border-border text-center"
-                >
+                <div key={c.title} className="account-card text-center">
                   <div className="w-12 h-12 mx-auto rounded-full bg-primary/10 flex items-center justify-center mb-4">
                     <Icon className="w-6 h-6 text-primary" />
                   </div>
                   <h3 className="font-heading font-semibold mb-2">{c.title}</h3>
-                  <p className="text-sm text-text-muted">{c.desc}</p>
+                  <p className="text-sm text-text-secondary">{c.desc}</p>
                 </div>
               );
             })}
           </div>
 
           {/* Return Policy */}
-          <div className="bg-surface rounded-2xl border border-border p-8">
+          <div className="account-card sm:p-8">
             <h2 className="font-heading text-2xl font-bold mb-4">Return Policy</h2>
             {isPending ? (
               <div className="space-y-3">
                 {[1, 2, 3, 4].map((i) => (
-                  <div key={i} className="h-4 bg-background rounded animate-pulse" />
+                  <div key={i} className="nr-skeleton h-4 w-full" />
                 ))}
               </div>
             ) : policy ? (
-              <div className="text-text-muted text-sm leading-relaxed whitespace-pre-line">
+              <div className="text-text-secondary text-sm leading-relaxed whitespace-pre-line">
                 {policy}
               </div>
             ) : (
-              <p className="text-text-muted text-sm leading-relaxed">
+              <p className="text-text-secondary text-sm leading-relaxed">
                 Contact us within 30 minutes of delivery if anything is wrong with your order. For
                 cooked items we remake or refund; for packaged items we process refunds on a
                 case-by-case basis. We do not accept returns on opened or consumed food.
@@ -134,13 +131,13 @@ const ReturnsPage = () => {
             <div className="mt-8 pt-6 border-t border-border flex flex-col sm:flex-row gap-4">
               <a
                 href={`mailto:${email}`}
-                className="flex items-center gap-2 text-sm text-text-muted nr-hover-text"
+                className="flex items-center gap-2 text-sm text-text-secondary nr-hover-text"
               >
                 <Mail className="w-4 h-4" /> {email}
               </a>
               <a
                 href={phoneHref(phone)}
-                className="flex items-center gap-2 text-sm text-text-muted nr-hover-text"
+                className="flex items-center gap-2 text-sm text-text-secondary nr-hover-text"
               >
                 <Phone className="w-4 h-4" /> {phone}
               </a>
@@ -148,7 +145,7 @@ const ReturnsPage = () => {
           </div>
 
           {/* Quick Links */}
-          <div className="mt-12 overflow-hidden rounded-[20px] border border-border/60 bg-surface shadow-sm">
+          <div className="mt-12 overflow-hidden rounded-card border border-border-soft bg-background shadow-sm">
             <div className="p-4 sm:px-5">
               <h2 className="font-heading text-lg font-semibold text-text">Quick Links</h2>
             </div>
@@ -157,7 +154,7 @@ const ReturnsPage = () => {
                 <Link
                   key={label}
                   to={to}
-                  className={`justify-start gap-3 ${primary ? "btn-primary" : "btn-neutral"}`}
+                  className={`justify-start gap-3 ${primary ? "btn-primary" : "btn-outline"}`}
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span className="min-w-0 flex-1 truncate">{label}</span>
@@ -170,7 +167,7 @@ const ReturnsPage = () => {
       </section>
 
       {/* Social Links */}
-      <section className="py-16 px-3 sm:px-4 sm:py-20">
+      <section className="py-10 px-4 sm:px-6 sm:py-14">
         <div className="mx-auto w-full max-w-screen-2xl">
           <div className="flex gap-3 justify-center">
             <a
@@ -178,7 +175,7 @@ const ReturnsPage = () => {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Instagram"
-              className="w-10 h-10 rounded-full bg-surface border border-border flex items-center justify-center nr-hover-border transition-colors"
+              className="btn-outline h-10 min-h-10 w-10 p-0"
             >
               <FaInstagram className="w-4 h-4" />
             </a>
@@ -187,7 +184,7 @@ const ReturnsPage = () => {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Facebook"
-              className="w-10 h-10 rounded-full bg-surface border border-border flex items-center justify-center nr-hover-border transition-colors"
+              className="btn-outline h-10 min-h-10 w-10 p-0"
             >
               <FaFacebookF className="w-4 h-4" />
             </a>
@@ -196,7 +193,7 @@ const ReturnsPage = () => {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="WhatsApp"
-              className="w-10 h-10 rounded-full bg-surface border border-border flex items-center justify-center nr-hover-border transition-colors"
+              className="btn-outline h-10 min-h-10 w-10 p-0"
             >
               <FaWhatsapp className="w-4 h-4" />
             </a>

@@ -155,7 +155,7 @@ export default function StaffIdentityVerification({
                         id={passwordId}
                         type={showPassword ? "text" : "password"}
                         autoComplete="current-password"
-                        className="account-field min-h-12 rounded-xl py-3 pr-12 nr-hover-border"
+                        className="admin-field pr-12"
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         disabled={locked}
@@ -248,7 +248,7 @@ export default function StaffIdentityVerification({
                   type="text"
                   inputMode={step.allowRecovery ? "text" : "numeric"}
                   autoComplete="one-time-code"
-                  className="account-field min-h-12 rounded-xl py-3 nr-hover-border"
+                  className="admin-field"
                   maxLength={step.allowRecovery ? 40 : 6}
                   value={code}
                   onChange={(e) =>

@@ -231,7 +231,7 @@ for (const [id, method] of [
   add(
     "Payment receipts",
     `receipt-${id}`,
-    `Payment receipt — ${id}`,
+    `Payment receipt - ${id}`,
     paymentReceiptEmail({ ...receipt, method }, name),
   );
 add(

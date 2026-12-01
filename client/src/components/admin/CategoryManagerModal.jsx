@@ -15,7 +15,7 @@ import usePageScrollLock from "../../hooks/usePageScrollLock";
 import api from "../../services/api";
 import { getCategoryIcon } from "../../utils/categoryIcons";
 import ImageUpload from "../ui/ImageUpload";
-import { ADMIN_FIELD_CLASS, AdminModalHeader } from "./AdminModalPrimitives";
+import { AdminModalHeader } from "./AdminModalPrimitives";
 
 // * Default form shape for category creation and reset state.
 const EMPTY_FORM = {
@@ -235,14 +235,14 @@ const CategoryManagerModal = ({ categories, onClose, onCategoryRemoved }) => {
   const sortedCategories = sortCategories(categories);
 
   return (
-    // * Outer overlay — catches clicks on backdrop to dismiss when idle.
+    // * Outer overlay - catches clicks on backdrop to dismiss when idle.
     <div
       className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden overscroll-none bg-black/60 p-4 backdrop-blur-sm"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget && !isBusy) onClose();
       }}
     >
-      {/* Modal dialog root — contains focus trap and ARIA dialog role. */}
+      {/* Modal dialog root - contains focus trap and ARIA dialog role. */}
       <div
         ref={dialogRef}
         role="dialog"
@@ -301,7 +301,7 @@ const CategoryManagerModal = ({ categories, onClose, onCategoryRemoved }) => {
                       >
                         <div className="flex min-w-0 flex-1 items-center gap-3">
                           {category.image ? (
-                            // * Image thumbnail — use original asset or placeholder icon.
+                            // * Image thumbnail - use original asset or placeholder icon.
                             <img
                               src={category.image}
                               alt=""
@@ -317,13 +317,13 @@ const CategoryManagerModal = ({ categories, onClose, onCategoryRemoved }) => {
                             <p className="mt-0.5 line-clamp-1 text-sm text-text-secondary">
                               {category.description || "No description"}
                             </p>
-                            <p className="mt-1 text-xs text-text-muted">
+                            <p className="mt-1 text-xs text-text-secondary">
                               Display order {category.sortOrder ?? 0}
                             </p>
                           </div>
                         </div>
 
-                        {/* Item actions — edit and remove triggers */}
+                        {/* Item actions - edit and remove triggers */}
                         <div className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0">
                           <button
                             type="button"
@@ -410,7 +410,7 @@ const CategoryManagerModal = ({ categories, onClose, onCategoryRemoved }) => {
                       }))
                     }
                     aria-invalid={Boolean(formError) || undefined}
-                    className={ADMIN_FIELD_CLASS}
+                    className="admin-field"
                   />
                 </div>
 
@@ -432,7 +432,7 @@ const CategoryManagerModal = ({ categories, onClose, onCategoryRemoved }) => {
                       }))
                     }
                     placeholder="Optional short description"
-                    className={`${ADMIN_FIELD_CLASS} resize-y`}
+                    className={`admin-field resize-y`}
                   />
                 </div>
 
@@ -457,7 +457,7 @@ const CategoryManagerModal = ({ categories, onClose, onCategoryRemoved }) => {
                       }))
                     }
                     aria-describedby="category-sort-order-hint"
-                    className={ADMIN_FIELD_CLASS}
+                    className="admin-field"
                   />
                   <p id="category-sort-order-hint" className="mt-1.5 text-xs text-text-secondary">
                     Lower numbers appear first.
@@ -486,7 +486,7 @@ const CategoryManagerModal = ({ categories, onClose, onCategoryRemoved }) => {
                 </div>
               </div>
 
-              {/* Inline validation error — surfaces server-side message when present. */}
+              {/* Inline validation error - surfaces server-side message when present. */}
               {formError ? (
                 <p
                   role="alert"

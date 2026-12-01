@@ -395,7 +395,7 @@ const HomePage = () => {
       )}
 
       <section aria-label="Why shop with Nriju" className="bg-background px-3 py-5 sm:px-4 sm:py-6">
-        <div className="mx-auto w-full max-w-screen-2xl overflow-hidden rounded-card border border-border bg-surface shadow-soft">
+        <div className="mx-auto w-full max-w-screen-2xl overflow-hidden rounded-card border border-border-soft bg-background shadow-sm">
           <ul className="grid grid-cols-1 divide-y divide-border lg:grid-cols-5 lg:divide-x lg:divide-y-0">
             {TRUST_ITEMS.map(({ Icon, title, description }) => (
               <li key={title} className="flex min-h-24 items-start gap-3 px-5 py-5">
@@ -440,7 +440,7 @@ const HomePage = () => {
                   onChange={(event) => setEmail(event.target.value)}
                   placeholder="Your email"
                   disabled={submitting}
-                  className="h-12 min-w-0 flex-1 rounded-full border border-border bg-background px-5 text-sm text-text outline-none transition-colors placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/15 sm:max-w-xs"
+                  className="account-field h-12 min-w-0 flex-1 sm:max-w-xs"
                 />
                 <button
                   type="submit"

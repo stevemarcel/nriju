@@ -45,14 +45,12 @@ export function requireTrustedOrigin(req, res, next) {
   )
     return next();
   res.set?.("Cache-Control", "no-store");
-  return res
-    .status(403)
-    .json({
-      success: false,
-      code: "UNTRUSTED_CLIENT_ORIGIN",
-      message:
-        "This website address is not approved for secure requests. Open Nriju at an approved address and try again.",
-    });
+  return res.status(403).json({
+    success: false,
+    code: "UNTRUSTED_CLIENT_ORIGIN",
+    message:
+      "This website address is not approved for secure requests. Open Nriju at an approved address and try again.",
+  });
 }
 export function requireTrustedOriginExceptGoogleCallback(req, res, next) {
   // OAuth state, session and nonce checks still apply in the callback itself.

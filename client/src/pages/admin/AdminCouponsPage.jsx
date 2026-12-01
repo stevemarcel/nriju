@@ -69,7 +69,7 @@ const AdminCouponsPage = () => {
   const [deleteTarget, setDeleteTarget] = useState(null);
 
   // The old delete handler called api.delete without awaiting, then
-  // invalidated — which could fire before the request landed. A real
+  // invalidated - which could fire before the request landed. A real
   // mutation keeps the request in flight until the cache clears.
   const deleteMutation = useMutation({
     mutationFn: (id) => api.delete(`/coupons/${id}`),
@@ -108,7 +108,7 @@ const AdminCouponsPage = () => {
         }
       />
 
-      <div className="bg-surface rounded-[20px] shadow-sm border border-border/60 overflow-hidden">
+      <div className="admin-panel overflow-hidden">
         <AdminTableHeader
           title="Discount codes"
           description="Review availability, usage limits and expiry dates."
@@ -141,7 +141,7 @@ const AdminCouponsPage = () => {
                   <tr key={c._id} className="nr-hover-tint">
                     <td className="py-3 px-4">
                       <span className="font-medium text-text">{c.code}</span>
-                      <span className="block text-xs text-text-muted">
+                      <span className="block text-xs text-text-secondary">
                         {c.usedCount || 0}/{c.usageLimit || "∞"} used
                       </span>
                     </td>

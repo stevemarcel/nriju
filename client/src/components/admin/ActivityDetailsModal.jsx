@@ -34,7 +34,7 @@ export const ACTION_TYPE_MAP = {
 };
 
 // ? Formats an ISO timestamp into a human-readable datetime string.
-// Returns "N/A" when given a falsy value — the caller must null-check
+// Returns "N/A" when given a falsy value - the caller must null-check
 // because activity.createdAt can be absent on older entries.
 const formatTimestamp = (isoString) => {
   if (!isoString) return "N/A";
@@ -89,7 +89,7 @@ const ActivityDetailsModal = ({ activity, onClose }) => {
         />
 
         <div className="flex-1 space-y-5 overflow-y-auto overscroll-contain p-6">
-          {/* Info grid — date/time, performer, action type, entity */}
+          {/* Info grid - date/time, performer, action type, entity */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <div className="rounded-xl border border-border/60 bg-surface p-4">
               <span className="text-xs font-medium uppercase tracking-wide text-text-muted">
@@ -131,7 +131,7 @@ const ActivityDetailsModal = ({ activity, onClose }) => {
             </div>
           </div>
 
-          {/* Description — human-readable summary of what happened */}
+          {/* Description - human-readable summary of what happened */}
           {activity.description && (
             <div className="rounded-xl border border-border/60 bg-surface p-4">
               <span className="text-xs font-medium uppercase tracking-wide text-text-muted">
@@ -141,7 +141,7 @@ const ActivityDetailsModal = ({ activity, onClose }) => {
             </div>
           )}
 
-          {/* Changes made — field-level from/to diff list */}
+          {/* Changes made - field-level from/to diff list */}
           {activity.changes && activity.changes.length > 0 && (
             <div className="rounded-xl border border-border/60 bg-surface p-4">
               <span className="text-xs font-medium uppercase tracking-wide text-text-muted">
@@ -156,7 +156,7 @@ const ActivityDetailsModal = ({ activity, onClose }) => {
                     <span className="col-span-3 text-xs font-medium capitalize text-text-muted sm:col-span-1 sm:w-24">
                       {change.field}
                     </span>
-                    <span className="min-w-0 wrap-anywhere text-sm text-text-muted line-through">
+                    <span className="min-w-0 wrap-anywhere text-sm text-text-secondary line-through">
                       {formatChangeValue(change.field, change.from)}
                     </span>
                     <span className="shrink-0 text-text" aria-hidden="true">
@@ -171,7 +171,7 @@ const ActivityDetailsModal = ({ activity, onClose }) => {
             </div>
           )}
 
-          {/* Additional info — IP address and browser user-agent */}
+          {/* Additional info - IP address and browser user-agent */}
           {(activity.ip || activity.userAgent) && (
             <div className="rounded-xl border border-border/60 bg-surface p-4">
               <span className="text-xs font-medium uppercase tracking-wide text-text-muted">
@@ -194,20 +194,20 @@ const ActivityDetailsModal = ({ activity, onClose }) => {
             </div>
           )}
 
-          {/* Metadata — raw JSON payload for debugging or deep inspection */}
+          {/* Metadata - raw JSON payload for debugging or deep inspection */}
           {activity.metadata && Object.keys(activity.metadata).length > 0 && (
             <div className="rounded-xl border border-border/60 bg-surface p-4">
               <span className="text-xs font-medium uppercase tracking-wide text-text-muted">
                 Metadata
               </span>
-              <pre className="mt-2 overflow-x-auto rounded-lg bg-background p-3 font-mono text-xs text-text-muted">
+              <pre className="mt-2 overflow-x-auto rounded-lg bg-background p-3 font-mono text-xs text-text-secondary">
                 {JSON.stringify(activity.metadata, null, 2)}
               </pre>
             </div>
           )}
         </div>
 
-        {/* Footer — close button aligned to the right */}
+        {/* Footer - close button aligned to the right */}
         <div className="flex justify-end border-t border-border/60 bg-background px-6 py-4">
           <button type="button" onClick={onClose} className="btn-neutral">
             Close

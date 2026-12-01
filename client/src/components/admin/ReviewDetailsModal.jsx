@@ -5,7 +5,7 @@ import { Star, User, Package, Check, X } from "lucide-react";
 import api from "../../services/api";
 import usePageScrollLock from "../../hooks/usePageScrollLock";
 import { formatDate } from "../../utils/formatDate";
-import { ADMIN_FIELD_CLASS, ADMIN_LABEL_CLASS, AdminModalHeader } from "./AdminModalPrimitives";
+import { AdminModalHeader } from "./AdminModalPrimitives";
 
 const STATUS_BADGE = {
   pending: { label: "Pending", cls: "bg-amber-100 text-amber-700" },
@@ -102,7 +102,7 @@ const ReviewDetailsModal = ({ review, onClose }) => {
         {/* Review content */}
         <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain p-5 space-y-5">
           {/* Reviewer card */}
-          <div className="bg-background-soft/70 rounded-[20px] p-5 border border-border/60">
+          <div className="admin-section">
             <div className="flex items-center gap-2 mb-3">
               <User className="w-4 h-4 text-text-muted" />
               <h3 className="font-heading font-semibold text-text">Reviewer</h3>
@@ -123,13 +123,13 @@ const ReviewDetailsModal = ({ review, onClose }) => {
               </div>
               <div>
                 <p className="font-medium text-text">{review.user?.name || "Unknown"}</p>
-                <p className="text-xs text-text-muted mt-0.5">{review.user?.email || "—"}</p>
+                <p className="text-xs text-text-secondary mt-0.5">{review.user?.email || "-"}</p>
               </div>
             </div>
           </div>
 
           {/* Rating + product card */}
-          <div className="bg-background-soft/70 rounded-[20px] p-5 border border-border/60">
+          <div className="admin-section">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
                 <Package className="w-4 h-4 text-text-muted" />
@@ -168,7 +168,7 @@ const ReviewDetailsModal = ({ review, onClose }) => {
                       aria-hidden="true"
                     />
                   ))}
-                  <span className="ml-1 text-sm text-text-muted">{review.rating}/5</span>
+                  <span className="ml-1 text-sm text-text-secondary">{review.rating}/5</span>
                 </div>
               </div>
             </div>
@@ -195,8 +195,8 @@ const ReviewDetailsModal = ({ review, onClose }) => {
           </div>
 
           {/* Meta card */}
-          <div className="bg-background-soft/70 rounded-[20px] p-5 border border-border/60">
-            <div className="text-xs text-text-muted space-y-1">
+          <div className="admin-section">
+            <div className="text-xs text-text-secondary space-y-1">
               <p>Submitted: {formatDate(review.createdAt)}</p>
               {review.isVerifiedPurchase ? <p>Verified purchase</p> : null}
               {review.moderationNote ? (
@@ -209,7 +209,7 @@ const ReviewDetailsModal = ({ review, onClose }) => {
           {/* Reject reason (shown when rejecting) */}
           {rejecting && isPending ? (
             <div>
-              <label htmlFor="reject-reason" className={ADMIN_LABEL_CLASS}>
+              <label htmlFor="reject-reason" className="admin-label">
                 Reason for rejection *
               </label>
               <textarea
@@ -218,7 +218,7 @@ const ReviewDetailsModal = ({ review, onClose }) => {
                 onChange={(event) => setRejectReason(event.target.value)}
                 placeholder="e.g. Spam, irrelevant, offensive content…"
                 rows={3}
-                className={`${ADMIN_FIELD_CLASS} mt-1.5 resize-none`}
+                className={`admin-field mt-1.5 resize-none`}
               />
             </div>
           ) : null}

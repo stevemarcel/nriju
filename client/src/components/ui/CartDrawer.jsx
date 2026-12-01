@@ -307,7 +307,7 @@ const CartDrawer = () => {
 
           {items.length > 0 && (
             <footer className="relative shrink-0 space-y-3 border-t border-border-soft bg-background px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-8px_28px_rgba(39,10,10,0.06)] sm:px-6 sm:pt-5">
-              <div className="rounded-card border border-border-soft bg-background-soft p-3 sm:p-4">
+              <div className="account-card p-3 sm:p-4">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
                   <span className="text-sm font-semibold text-text-secondary">Subtotal</span>
                   <span
@@ -332,7 +332,7 @@ const CartDrawer = () => {
               <button
                 type="button"
                 onClick={closeDrawer}
-                className="btn-neutral inline-flex min-h-11 w-full items-center justify-center px-4 text-sm font-semibold motion-reduce:transition-none"
+                className="btn-outline w-full motion-reduce:transition-none"
               >
                 Continue shopping
               </button>

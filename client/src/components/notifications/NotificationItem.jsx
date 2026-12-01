@@ -28,6 +28,7 @@ const formatRelativeTime = (value) => {
 };
 
 const NotificationItem = ({ notification, onSelect, compact = false }) => {
+  // * Resolve the notification category and most recent event.
   const Icon = TYPE_ICONS[notification.type] || Bell;
   const occurredAt = notification.lastTriggeredAt || notification.createdAt;
 
@@ -37,15 +38,13 @@ const NotificationItem = ({ notification, onSelect, compact = false }) => {
       onClick={() => onSelect(notification)}
       className={`group flex w-full gap-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset ${
         compact
-          ? `items-start rounded-card border px-3 py-3 nr-hover-border nr-hover-tint ${notification.read ? "border-border bg-background" : "border-primary/20 bg-accent-soft/45"}`
-          : `items-start border-b border-border px-4 py-4 last:border-b-0 nr-hover-tint sm:px-5 ${notification.read ? "bg-background" : "bg-primary/[0.07]"}`
+          ? `items-start rounded-card border px-3 py-3 nr-hover-border nr-hover-tint ${notification.read ? "border-border-soft bg-background" : "border-primary/20 bg-accent-soft/45"}`
+          : `items-start border-b border-border px-4 py-4 last:border-b-0 nr-hover-tint sm:px-5 ${notification.read ? "bg-background" : "bg-accent-soft/45"}`
       }`}
       aria-label={`${notification.read ? "Read" : "Unread"} notification: ${notification.title}`}
     >
       <span
-        className={`mt-0.5 flex shrink-0 items-center justify-center ${
-          compact ? "h-10 w-10 rounded-xl" : "h-10 w-10 rounded-full"
-        } ${notification.read ? "bg-background-soft text-text-secondary" : "bg-accent-soft text-primary"}`}
+        className={`mt-0.5 flex shrink-0 items-center justify-center h-10 w-10 rounded-xl ${notification.read ? "bg-background-soft text-text-secondary" : "bg-accent-soft text-primary"}`}
       >
         <Icon className="h-4 w-4" aria-hidden="true" />
       </span>

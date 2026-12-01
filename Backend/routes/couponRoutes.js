@@ -12,7 +12,7 @@ const router = Router();
 
 router.post("/validate", validateCoupon);
 
-// Admin-only management routes — auth first, then role check
+// Admin-only management routes - auth first, then role check
 router.use(auth);
 router.use(admin);
 router.get("/", getCoupons);

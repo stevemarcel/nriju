@@ -237,7 +237,7 @@ const getInventory = asyncHandler(async (req, res) => {
         totalUnits: stock,
         complete: costedUnits >= stock,
       },
-      category: product.category?.name || "—",
+      category: product.category?.name || "-",
       categoryId: product.category?._id || null,
       isActive: product.isActive,
       productType: product.productType,

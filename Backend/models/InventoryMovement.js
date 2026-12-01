@@ -66,7 +66,7 @@ const inventoryMovementSchema = new mongoose.Schema(
     performedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User", index: true },
     metadata: { type: mongoose.Schema.Types.Mixed, default: {} },
   },
-  { timestamps: { createdAt: true, updatedAt: false } }
+  { timestamps: { createdAt: true, updatedAt: false } },
 );
 
 inventoryMovementSchema.index({ product: 1, createdAt: -1 });

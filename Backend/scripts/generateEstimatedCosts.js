@@ -30,7 +30,7 @@ const BATCH_COST_VARIATION = 0.01;
 
 const formatNaira = (kobo) =>
   kobo == null
-    ? "—"
+    ? "-"
     : `₦${(kobo / 100).toLocaleString("en-NG", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,

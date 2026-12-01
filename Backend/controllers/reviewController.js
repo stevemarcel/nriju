@@ -201,7 +201,7 @@ const moderateReview = asyncHandler(async (req, res) => {
     actionType: status === "approved" ? "status_toggle" : "update",
     changes: [
       { field: "status", from: oldStatus, to: status },
-      moderationNote ? { field: "note", from: "—", to: moderationNote } : null,
+      moderationNote ? { field: "note", from: "-", to: moderationNote } : null,
     ].filter(Boolean),
     description: `${req.user.name} ${status === "approved" ? "approved" : "rejected"} review ${reviewLabel}`,
   };

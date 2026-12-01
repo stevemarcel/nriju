@@ -275,7 +275,7 @@ export const handoffCodeReissuedEmail = ({
 };
 export const orderConfirmationEmail = (order, name) =>
   renderEmail({
-    subject: `Order ${order.orderNumber} confirmed — Nriju`,
+    subject: `Order ${order.orderNumber} confirmed - Nriju`,
     heading: "We received your order",
     eyebrow: "Your Nriju order",
     name,
@@ -287,13 +287,13 @@ const money = (kobo) =>
   `₦${(kobo / 100).toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 export const paymentReceiptEmail = (receipt, name) =>
   renderEmail({
-    subject: `Payment receipt — ${receipt.orderNumber}`,
+    subject: `Payment receipt - ${receipt.orderNumber}`,
     heading: "Payment received",
     eyebrow: "Nriju payment receipt",
     name,
     preheader: `Receipt ${receipt.receiptNumber} for your confirmed payment.`,
     paragraphs: ["Thank you for your payment. Keep this receipt for your records."],
-    ...(receipt.testMode ? { notice: "Test transaction — no real money was debited." } : {}),
+    ...(receipt.testMode ? { notice: "Test transaction - no real money was debited." } : {}),
     summary: { label: "Total paid", value: money(receipt.chargedAmount ?? receipt.total) },
     rows: [
       ["Receipt number", receipt.receiptNumber],

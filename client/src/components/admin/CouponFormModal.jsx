@@ -5,12 +5,7 @@ import api from "../../services/api";
 import usePageScrollLock from "../../hooks/usePageScrollLock";
 import { toKobo } from "../../utils/formatMoney";
 import Dropdown from "../ui/Dropdown";
-import {
-  ADMIN_FIELD_CLASS,
-  ADMIN_LABEL_CLASS,
-  AdminCircleCheckbox,
-  AdminModalHeader,
-} from "./AdminModalPrimitives";
+import { AdminCircleCheckbox, AdminModalHeader } from "./AdminModalPrimitives";
 
 // * Options list for the coupon-type Dropdown input.
 const COUPON_TYPE_OPTIONS = [
@@ -25,7 +20,7 @@ const CouponFormModal = ({ mode, coupon, onClose, onSaved }) => {
   // * Locks body scroll while the modal is open.
   usePageScrollLock(Boolean(mode));
 
-  // * Form state lazy initializer — converts kobo values from DB to display naira for edit mode.
+  // * Form state lazy initializer - converts kobo values from DB to display naira for edit mode.
   const [form, setForm] = useState(() => {
     if (mode === "edit" && coupon) {
       return {
@@ -57,7 +52,7 @@ const CouponFormModal = ({ mode, coupon, onClose, onSaved }) => {
 
   // * Mutation for creating or updating a coupon record via API.
   const saveMutation = useMutation({
-    // ? Form submission handler — converts naira form inputs to integer kobo before payload submission.
+    // ? Form submission handler - converts naira form inputs to integer kobo before payload submission.
     mutationFn: (e) => {
       e.preventDefault();
       // ! Percent value stays a raw number; flat amounts and thresholds are converted to kobo via toKobo().
@@ -94,7 +89,7 @@ const CouponFormModal = ({ mode, coupon, onClose, onSaved }) => {
     "We could not save this coupon. Check the details and try again.";
 
   return (
-    // * Backdrop overlay — fixed inset with blur background.
+    // * Backdrop overlay - fixed inset with blur background.
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden overscroll-none bg-black/60 p-4 backdrop-blur-sm">
       {/* Dialog container root */}
       <div
@@ -137,7 +132,7 @@ const CouponFormModal = ({ mode, coupon, onClose, onSaved }) => {
           <div className="grid gap-4 sm:grid-cols-2">
             {/* Coupon Code input */}
             <div className="sm:col-span-2">
-              <label htmlFor="coupon-code" className={ADMIN_LABEL_CLASS}>
+              <label htmlFor="coupon-code" className="admin-label">
                 Code *
               </label>
               <input
@@ -148,13 +143,13 @@ const CouponFormModal = ({ mode, coupon, onClose, onSaved }) => {
                 value={form.code}
                 onChange={(e) => setForm({ ...form, code: e.target.value.toUpperCase() })}
                 disabled={saveMutation.isPending}
-                className={`${ADMIN_FIELD_CLASS} font-mono`}
+                className={`admin-field font-mono`}
               />
             </div>
 
             {/* Coupon Type dropdown */}
             <div>
-              <label htmlFor="coupon-type" className={ADMIN_LABEL_CLASS}>
+              <label htmlFor="coupon-type" className="admin-label">
                 Type *
               </label>
               <Dropdown
@@ -196,7 +191,7 @@ const CouponFormModal = ({ mode, coupon, onClose, onSaved }) => {
             </div>
             {/* Discount Value input */}
             <div>
-              <label htmlFor="coupon-value" className={ADMIN_LABEL_CLASS}>
+              <label htmlFor="coupon-value" className="admin-label">
                 {form.type === "percent" ? "Percent value *" : "Flat amount (₦) *"}
               </label>
               <input
@@ -207,13 +202,13 @@ const CouponFormModal = ({ mode, coupon, onClose, onSaved }) => {
                 value={form.value}
                 onChange={(e) => setForm({ ...form, value: e.target.value })}
                 disabled={saveMutation.isPending}
-                className={ADMIN_FIELD_CLASS}
+                className="admin-field"
               />
             </div>
 
             {/* Min Order input */}
             <div>
-              <label htmlFor="coupon-min-order" className={ADMIN_LABEL_CLASS}>
+              <label htmlFor="coupon-min-order" className="admin-label">
                 Min Order (₦)
               </label>
               <input
@@ -223,12 +218,12 @@ const CouponFormModal = ({ mode, coupon, onClose, onSaved }) => {
                 value={form.minOrder}
                 onChange={(e) => setForm({ ...form, minOrder: e.target.value })}
                 disabled={saveMutation.isPending}
-                className={ADMIN_FIELD_CLASS}
+                className="admin-field"
               />
             </div>
             {/* Max Discount input */}
             <div>
-              <label htmlFor="coupon-max-discount" className={ADMIN_LABEL_CLASS}>
+              <label htmlFor="coupon-max-discount" className="admin-label">
                 Max Discount (₦)
               </label>
               <input
@@ -238,13 +233,13 @@ const CouponFormModal = ({ mode, coupon, onClose, onSaved }) => {
                 value={form.maxDiscount}
                 onChange={(e) => setForm({ ...form, maxDiscount: e.target.value })}
                 disabled={saveMutation.isPending}
-                className={ADMIN_FIELD_CLASS}
+                className="admin-field"
               />
             </div>
 
             {/* Expiry Date input */}
             <div>
-              <label htmlFor="coupon-expiry" className={ADMIN_LABEL_CLASS}>
+              <label htmlFor="coupon-expiry" className="admin-label">
                 Expiry Date *
               </label>
               <input
@@ -254,12 +249,12 @@ const CouponFormModal = ({ mode, coupon, onClose, onSaved }) => {
                 value={form.expiryDate}
                 onChange={(e) => setForm({ ...form, expiryDate: e.target.value })}
                 disabled={saveMutation.isPending}
-                className={ADMIN_FIELD_CLASS}
+                className="admin-field"
               />
             </div>
             {/* Usage Limit input */}
             <div>
-              <label htmlFor="coupon-usage-limit" className={ADMIN_LABEL_CLASS}>
+              <label htmlFor="coupon-usage-limit" className="admin-label">
                 Usage Limit
               </label>
               <input
@@ -271,7 +266,7 @@ const CouponFormModal = ({ mode, coupon, onClose, onSaved }) => {
                   setForm({ ...form, usageLimit: e.target.value ? Number(e.target.value) : "" })
                 }
                 disabled={saveMutation.isPending}
-                className={ADMIN_FIELD_CLASS}
+                className="admin-field"
                 placeholder="Unlimited"
               />
             </div>

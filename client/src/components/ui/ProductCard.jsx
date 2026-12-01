@@ -65,7 +65,7 @@ const ProductCard = ({ product }) => {
   const imageCount = productImages.length;
 
   // Resolve the category id whether it came populated (object) or as a
-  // bare ObjectId string — the coupon validator needs it to check
+  // bare ObjectId string - the coupon validator needs it to check
   // category-specific applicability.
   const categoryId =
     typeof product.category === "object" && product.category
@@ -166,7 +166,7 @@ const ProductCard = ({ product }) => {
   return (
     <Link
       to={`/product/${product.slug}`}
-      className="group block h-full rounded-card bg-surface border border-border shadow-soft p-3 transition-shadow nr-hover-elevation"
+      className="public-product-card group block h-full nr-hover-border nr-hover-elevation nr-focus"
     >
       {/* Image */}
       <div
@@ -262,7 +262,7 @@ const ProductCard = ({ product }) => {
 
       {/* Body */}
       <div className="px-1 pt-3 pb-1">
-        <div className="flex flex-col items-start gap-2 sm:flex-row sm:justify-between">
+        <div className="flex flex-col items-start gap-1.5">
           <h3 className="font-heading text-sm font-bold leading-snug transition-colors line-clamp-1 group-hover:text-primary sm:text-base">
             {product.name}
           </h3>
@@ -271,13 +271,13 @@ const ProductCard = ({ product }) => {
             reviewCount={product.reviewCount}
             className="flex sm:hidden"
           />
-          <div className="flex shrink-0 flex-row items-center gap-2">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-1.5">
             {discount ? (
-              <del className="rounded-chip bg-text-muted/15 px-2.5 py-1 text-xs font-medium text-text-muted">
+              <del className="rounded-chip bg-text-muted/15 px-2.5 py-1 text-xs font-medium text-text-secondary">
                 {formatNaira(product.compareAtPrice)}
               </del>
             ) : null}
-            <span className="rounded-chip bg-accent-soft px-2.5 py-1 text-xs font-semibold text-primary sm:bg-primary sm:px-3 sm:text-sm sm:text-on-accent">
+            <span className="font-heading text-sm font-bold tabular-nums text-primary sm:text-base">
               {price}
             </span>
           </div>
@@ -308,7 +308,7 @@ const ProductCard = ({ product }) => {
             <button
               type="button"
               onClick={handleDecrement}
-              className="w-8 h-8 flex items-center justify-center rounded-button bg-background border border-border text-text nr-hover-tint transition-colors"
+              className="btn-outline h-9 min-h-9 w-9 shrink-0 p-0"
               aria-label="Decrease quantity"
             >
               <Minus className="w-3.5 h-3.5" />
@@ -317,7 +317,7 @@ const ProductCard = ({ product }) => {
             <button
               type="button"
               onClick={handleIncrement}
-              className="btn-primary w-8 h-8 flex items-center justify-center min-h-0 p-0"
+              className="btn-primary h-9 min-h-9 w-9 shrink-0 p-0"
               aria-label="Increase quantity"
             >
               <Plus className="w-3.5 h-3.5" />

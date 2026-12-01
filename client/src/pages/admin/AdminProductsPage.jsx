@@ -616,7 +616,7 @@ const AdminProductsPage = () => {
           </Dropdown>
         </div>
       </AdminFilterBar>
-      <div className="bg-surface rounded-[20px] shadow-sm border border-border/60 overflow-hidden">
+      <div className="admin-panel overflow-hidden">
         <AdminTableHeader
           title="Product catalogue"
           description="Review product details, pricing and availability."
@@ -737,12 +737,12 @@ const AdminProductsPage = () => {
                         )}
                         <div className="min-w-0">
                           <span className="font-medium text-text truncate block">{p.name}</span>
-                          <span className="text-xs text-text-muted">{p.unit}</span>
+                          <span className="text-xs text-text-secondary">{p.unit}</span>
                         </div>
                       </div>
                     </td>
                     <td className="text-left py-3 px-4 text-text-muted">
-                      {p.category?.name || "—"}
+                      {p.category?.name || "-"}
                     </td>
                     <td className="py-3 px-4 text-left font-heading font-semibold">
                       {formatNaira(p.price)}

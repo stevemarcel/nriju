@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-// Separate token schema — purged automatically on expiry.
+// Separate token schema - purged automatically on expiry.
 // `used` prevents replay attacks after a successful reset.
 const passwordResetTokenSchema = new mongoose.Schema(
   {
@@ -22,7 +22,7 @@ const passwordResetTokenSchema = new mongoose.Schema(
       type: Date,
       required: true,
       index: true,
-      expireAfterSeconds: 0, // MongoDB TTL — auto-delete expired tokens
+      expireAfterSeconds: 0, // MongoDB TTL - auto-delete expired tokens
     },
     used: {
       type: Boolean,

@@ -3,7 +3,7 @@ import jwt from "jsonwebtoken";
 import { hashToken } from "../utils/authSecurity.js";
 import User from "../models/User.js";
 
-// JWT verification — prefers HttpOnly cookie, falls back to Authorization header
+// JWT verification - prefers HttpOnly cookie, falls back to Authorization header
 const authenticate = (allowUnverified = false) =>
   asyncHandler(async (req, res, next) => {
     const token = req.cookies?.jwt || req.headers.authorization?.split(" ")[1];
@@ -54,13 +54,11 @@ const authUnverified = authenticate(true);
 
 export const requireStaffEnrollment = (req, res, next) => {
   if (["admin", "superAdmin"].includes(req.user?.role) && req.user.staffAuthenticatorReady !== true)
-    return res
-      .status(403)
-      .json({
-        success: false,
-        code: "STAFF_AUTHENTICATOR_REQUIRED",
-        message: "Set up your staff authenticator to continue.",
-      });
+    return res.status(403).json({
+      success: false,
+      code: "STAFF_AUTHENTICATOR_REQUIRED",
+      message: "Set up your staff authenticator to continue.",
+    });
   next();
 };
 
@@ -68,16 +66,16 @@ export const requireStaffEnrollment = (req, res, next) => {
 const admin = asyncHandler(async (req, res, next) => {
   if (!req.user || (req.user.role !== "admin" && req.user.role !== "superAdmin")) {
     res.status(403);
-    throw new Error("Access denied — admin role required");
+    throw new Error("Access denied - admin role required");
   }
   return requireStaffEnrollment(req, res, next);
 });
 
-// Super admin only — cannot be edited or deleted by other admins
+// Super admin only - cannot be edited or deleted by other admins
 const superAdmin = asyncHandler(async (req, res, next) => {
   if (!req.user || req.user.role !== "superAdmin") {
     res.status(403);
-    throw new Error("Access denied — super admin role required");
+    throw new Error("Access denied - super admin role required");
   }
   return requireStaffEnrollment(req, res, next);
 });

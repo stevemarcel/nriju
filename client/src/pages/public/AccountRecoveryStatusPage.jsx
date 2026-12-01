@@ -185,7 +185,7 @@ export default function AccountRecoveryStatusPage() {
                       required
                       value={password}
                       onChange={(event) => setPassword(event.target.value)}
-                      className="account-field min-h-12 rounded-xl py-3 nr-hover-border"
+                      className="account-field min-h-12"
                       disabled={!!busy}
                     />
                   </RecoveryField>
@@ -269,7 +269,7 @@ export default function AccountRecoveryStatusPage() {
                         maxLength={1000}
                         value={message}
                         onChange={(event) => setMessage(event.target.value)}
-                        className="account-field min-h-12 rounded-xl py-3 nr-hover-border"
+                        className="account-field min-h-12"
                         placeholder="Never include passwords or security codes."
                       />
                     </RecoveryField>

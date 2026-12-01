@@ -1,0 +1,11 @@
+
+node_modules/
+dist/
+build/
+coverage/
+Backend/uploads/
+client/public/
+package-lock.json
+.env*
+.git/
+.tmp/

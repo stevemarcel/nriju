@@ -1,6 +1,15 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { renderEmail, ensureBrandedHtml, emailVerificationEmail, passwordResetEmail, passwordChangedEmail, orderStatusEmail, handoffCodeReissuedEmail, orderConfirmationEmail } from "../services/emailTemplates.js";
+import {
+  renderEmail,
+  ensureBrandedHtml,
+  emailVerificationEmail,
+  passwordResetEmail,
+  passwordChangedEmail,
+  orderStatusEmail,
+  handoffCodeReissuedEmail,
+  orderConfirmationEmail,
+} from "../services/emailTemplates.js";
 import { passwordErrorMessage, validPassword } from "../utils/authSecurity.js";
 
 process.env.CLIENT_URL = "https://nriju.example/";
@@ -22,15 +31,30 @@ test("reset email has branded action, exact fragment token, expiry, and text fal
 });
 test("HTML escaping covers dynamic name, heading, paragraph, action label and URL query", () => {
   const value = '<img src=x onerror="alert(1)">';
-  const email = renderEmail({ subject: value, name: value, paragraphs: [value], details: value, notice: value, action: { url: "https://nriju.example/?a=1&b=2#token=abc", label: value } });
+  const email = renderEmail({
+    subject: value,
+    name: value,
+    paragraphs: [value],
+    details: value,
+    notice: value,
+    action: { url: "https://nriju.example/?a=1&b=2#token=abc", label: value },
+  });
   assert.ok(!email.html.includes(value));
   assert.ok(email.html.includes("&lt;img"));
   assert.ok(email.html.includes("?a=1&amp;b=2#token=abc"));
   assert.ok(email.text.includes(value));
 });
 test("rejects non-web and credential-bearing action URLs", () => {
-  for (const url of ["javascript:alert(1)", "data:text/html,test", "https://user:password@nriju.example", "//evil.example"]) {
-    assert.throws(() => renderEmail({ subject: "Test", action: { url, label: "Open" } }), /Invalid/);
+  for (const url of [
+    "javascript:alert(1)",
+    "data:text/html,test",
+    "https://user:password@nriju.example",
+    "//evil.example",
+  ]) {
+    assert.throws(
+      () => renderEmail({ subject: "Test", action: { url, label: "Open" } }),
+      /Invalid/,
+    );
   }
 });
 test("legacy outbox body and original URL are preserved and not double-wrapped", () => {
@@ -48,16 +72,35 @@ test("verification and password-change notices retain security guidance", () => 
 });
 test("all order variants, review CTA, and handoff expiry are retained", () => {
   const order = { orderNumber: "NRJ-TEST", total: 150000 };
-  for (const status of ["received", "confirmed", "ready_for_delivery", "ready_for_pickup", "on_the_way", "delivered", "picked_up", "cancelled", "refunded"]) {
+  for (const status of [
+    "received",
+    "confirmed",
+    "ready_for_delivery",
+    "ready_for_pickup",
+    "on_the_way",
+    "delivered",
+    "picked_up",
+    "cancelled",
+    "refunded",
+  ]) {
     const email = orderStatusEmail({ order, name: "Test", status, link: "/account/orders" });
     assert.ok(email.html.includes(marker));
     assert.ok(email.text.includes("NRJ-TEST"));
     assert.ok(email.text.includes("https://nriju.example/account/orders"));
   }
-  const review = orderStatusEmail({ order, status: "delivered", link: "/account/orders", reviewItems: [{ name: "Zobo" }] });
+  const review = orderStatusEmail({
+    order,
+    status: "delivered",
+    link: "/account/orders",
+    reviewItems: [{ name: "Zobo" }],
+  });
   assert.match(review.text, /Review your products/);
   assert.match(review.text, /Zobo/);
-  const handoff = handoffCodeReissuedEmail({ order, link: "/account/orders", expiresAt: "2026-12-01T10:00:00Z" });
+  const handoff = handoffCodeReissuedEmail({
+    order,
+    link: "/account/orders",
+    expiresAt: "2026-12-01T10:00:00Z",
+  });
   assert.match(handoff.text, /previous code no longer works/);
   assert.match(handoff.text, /WAT/);
   assert.match(handoff.text, /only after you receive/);

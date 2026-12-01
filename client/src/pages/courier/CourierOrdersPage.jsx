@@ -112,7 +112,7 @@ const CourierOrdersPage = () => {
     reference: "",
   });
 
-  // * Data — returns both active deliveries and today's completed ones.
+  // * Data - returns both active deliveries and today's completed ones.
   const ordersQuery = useQuery({
     queryKey: ["courier", "orders"],
     queryFn: async () => {
@@ -217,7 +217,7 @@ const CourierOrdersPage = () => {
             type="button"
             onClick={() => navigate(-1)}
             aria-label="Go back"
-            className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-text-secondary transition-colors nr-hover-tint nr-hover-text"
+            className="btn-outline h-11 w-11 shrink-0 p-0"
           >
             <ChevronLeft className="h-5 w-5" />
           </button>
@@ -234,45 +234,45 @@ const CourierOrdersPage = () => {
           type="button"
           onClick={() => ordersQuery.refetch()}
           aria-label="Refresh deliveries"
-          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-text-secondary transition-colors nr-hover-tint nr-hover-text"
+          className="btn-outline h-11 w-11 shrink-0 p-0"
         >
           <RefreshCw className={`h-5 w-5 ${ordersQuery.isFetching ? "animate-spin" : ""}`} />
         </button>
       </header>
 
       {/* Today's summary strip */}
-      <div className="grid grid-cols-3 gap-3 sm:gap-4">
-        <div className="rounded-card border border-border-soft bg-surface p-4 shadow-soft">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+        <div className="admin-panel p-4">
           <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
               <Truck className="h-4 w-4" />
             </span>
             <div>
-              <p className="text-xs text-text-muted">Active</p>
+              <p className="text-xs text-text-secondary">Active</p>
               <p className="font-heading text-xl font-bold text-text">{activeOrders.length}</p>
             </div>
           </div>
         </div>
-        <div className="rounded-card border border-border-soft bg-surface p-4 shadow-soft">
+        <div className="admin-panel p-4">
           <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-100 text-indigo-600">
               <Navigation className="h-4 w-4" />
             </span>
             <div>
-              <p className="text-xs text-text-muted">In transit</p>
+              <p className="text-xs text-text-secondary">In transit</p>
               <p className="font-heading text-xl font-bold text-text">{inTransitCount}</p>
             </div>
           </div>
         </div>
-        <div className="rounded-card border border-border-soft bg-surface p-4 shadow-soft">
+        <div className="admin-panel p-4">
           <div className="flex items-center gap-3">
             <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-emerald-100 text-emerald-600">
               <Banknote className="h-4 w-4" />
             </span>
             <div>
-              <p className="text-xs text-text-muted">To collect</p>
+              <p className="text-xs text-text-secondary">To collect</p>
               <p className="font-heading text-xl font-bold text-text">
-                {collectTotalKobo > 0 ? formatNaira(collectTotalKobo) : "—"}
+                {collectTotalKobo > 0 ? formatNaira(collectTotalKobo) : "-"}
               </p>
             </div>
           </div>
@@ -289,7 +289,7 @@ const CourierOrdersPage = () => {
             onChange={(event) => setSearch(event.target.value)}
             placeholder="Search by order number, customer name or phone…"
             aria-label="Search deliveries"
-            className="w-full min-h-11 rounded-card border border-border bg-surface py-3 pl-10 pr-4 text-sm text-text outline-none transition-colors placeholder:text-text-muted focus:border-primary"
+            className="admin-field min-h-11 pl-10 pr-4"
           />
         </div>
 
@@ -307,7 +307,7 @@ const CourierOrdersPage = () => {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setStatusFilter(tab.value)}
-                className={`shrink-0 rounded-chip px-4 py-1.5 text-xs font-semibold transition-colors ${
+                className={`shrink-0 rounded-button px-4 py-2 text-xs font-semibold nr-focus transition-colors ${
                   active
                     ? "bg-primary text-on-accent"
                     : "border border-border bg-surface text-text-secondary nr-hover-tint nr-hover-text"
@@ -326,10 +326,7 @@ const CourierOrdersPage = () => {
         {ordersQuery.isPending ? (
           <div className="space-y-4">
             {[...Array(3)].map((_, i) => (
-              <div
-                key={i}
-                className="rounded-card border border-border-soft bg-surface p-5 shadow-soft sm:p-6"
-              >
+              <div key={i} className="admin-panel p-5 sm:p-6">
                 <div className="flex items-start justify-between gap-4 border-b border-border-soft pb-4">
                   <div className="space-y-2">
                     <div className="h-3 w-24 animate-pulse rounded bg-background-soft" />
@@ -379,7 +376,7 @@ const CourierOrdersPage = () => {
           return (
             <article
               key={order._id}
-              className={`overflow-hidden rounded-card border border-border-soft border-l-4 bg-surface shadow-soft ${cfg.strip || ""}`}
+              className={`admin-panel overflow-hidden border-l-4 ${cfg.strip || ""}`}
             >
               <div className="p-5 sm:p-6">
                 {/* Customer + status/total */}
@@ -554,7 +551,7 @@ const CourierOrdersPage = () => {
                               otp: event.target.value.replace(/\D/g, ""),
                             }))
                           }
-                          className="mt-2 min-h-11 w-full rounded-button border border-border bg-background px-3 tracking-[0.25em] outline-none focus:border-primary"
+                          className="admin-field mt-2 min-h-11 tracking-[0.25em]"
                         />
                       </label>
                       {!prepaid ? (
@@ -573,7 +570,7 @@ const CourierOrdersPage = () => {
                                   amount: event.target.value,
                                 }))
                               }
-                              className="mt-2 min-h-11 w-full rounded-button border border-border bg-background px-3 outline-none focus:border-primary"
+                              className="admin-field mt-2 min-h-11"
                             />
                           </label>
                           <div className="sm:col-span-2">
@@ -617,7 +614,7 @@ const CourierOrdersPage = () => {
                               placeholder={
                                 collection.method === "cash" ? "Optional for cash" : "Required"
                               }
-                              className="mt-2 min-h-11 w-full rounded-button border border-border bg-background px-3 outline-none focus:border-primary"
+                              className="admin-field mt-2 min-h-11"
                             />
                           </label>
                         </>
@@ -713,7 +710,7 @@ const CourierOrdersPage = () => {
 
       {/* Completed today */}
       {completedOrders.length > 0 ? (
-        <section className="rounded-card border border-border-soft bg-surface shadow-soft">
+        <section className="admin-panel">
           <button
             type="button"
             onClick={() => setShowCompleted((v) => !v)}
@@ -742,12 +739,14 @@ const CourierOrdersPage = () => {
                       <CheckCircle className="h-4 w-4 shrink-0 text-emerald-500" />
                       <div>
                         <p className="font-medium text-text">{order.orderNumber}</p>
-                        <p className="text-xs text-text-muted">{formatTimeAgo(order.updatedAt)}</p>
+                        <p className="text-xs text-text-secondary">
+                          {formatTimeAgo(order.updatedAt)}
+                        </p>
                       </div>
                     </div>
                     <div className="text-right">
                       <p className="font-heading font-bold text-text">{formatNaira(order.total)}</p>
-                      <p className="text-xs text-text-muted capitalize">
+                      <p className="text-xs text-text-secondary capitalize">
                         {order.status.replaceAll("_", " ")}
                         {order.collectionMethod ? ` · ${order.collectionMethod}` : ""}
                       </p>

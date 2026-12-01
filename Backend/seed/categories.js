@@ -1,10 +1,10 @@
-// 7 categories — NR-11
+// 7 categories - NR-11
 export default [
   {
     name: "Swallows",
     slug: "swallows",
     description:
-      "Fresh and packaged Nigerian swallows — fufu, amala, semo, pounded yam, eba and garri.",
+      "Fresh and packaged Nigerian swallows - fufu, amala, semo, pounded yam, eba and garri.",
     image:
       "https://res.cloudinary.com/dphlb0nsu/image/upload/c_fill,f_webp,h_630,q_auto,w_1200/nriju/categories/cat-drinks-hero.webp",
     isActive: true,
@@ -14,7 +14,7 @@ export default [
     name: "Soups & Stews",
     slug: "soups-stews",
     description:
-      "Fresh 500ml soups and packaged soup mixes — egusi, ogbono, banga, okra, ewedu and more.",
+      "Fresh 500ml soups and packaged soup mixes - egusi, ogbono, banga, okra, ewedu and more.",
     image:
       "https://res.cloudinary.com/dphlb0nsu/image/upload/c_fill,f_webp,h_630,q_auto,w_1200/nriju/categories/cat-oils-fats-hero.webp",
     isActive: true,
@@ -42,7 +42,7 @@ export default [
     name: "Snacks",
     slug: "snacks",
     description:
-      "Fresh snacks and packaged bites — puff puff, akara, moi moi, boli, chin chin, kilishi and more.",
+      "Fresh snacks and packaged bites - puff puff, akara, moi moi, boli, chin chin, kilishi and more.",
     image:
       "https://res.cloudinary.com/dphlb0nsu/image/upload/c_fill,f_webp,h_630,q_auto,w_1200/nriju/categories/cat-snacks-hero.webp",
     isActive: true,
@@ -61,7 +61,7 @@ export default [
     name: "Proteins",
     slug: "proteins",
     description:
-      "Dried, frozen and cooked proteins — stockfish, kika, beef, goat, chicken, fish and suya.",
+      "Dried, frozen and cooked proteins - stockfish, kika, beef, goat, chicken, fish and suya.",
     image:
       "https://res.cloudinary.com/dphlb0nsu/image/upload/c_fill,f_webp,h_630,q_auto,w_1200/nriju/categories/cat-swallows-hero.webp",
     isActive: true,

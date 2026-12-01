@@ -93,7 +93,7 @@ const ProductDetailPage = () => {
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="mt-6 inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-primary transition-colors nr-hover-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+          className="mt-6 btn-outline min-h-9 px-3 py-1.5 text-xs"
         >
           <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
           Back
@@ -147,12 +147,12 @@ const ProductDetailPage = () => {
   };
 
   return (
-    <main className="bg-background">
+    <main className="bg-background-soft">
       <div className="mx-auto w-full max-w-screen-2xl px-3 py-6 sm:px-4 sm:py-10">
         <button
           type="button"
           onClick={() => navigate(-1)}
-          className="inline-flex min-h-8 items-center gap-1 rounded-lg px-2 text-xs font-semibold text-primary transition-colors nr-hover-tint focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+          className="btn-outline min-h-9 px-3 py-1.5 text-xs"
         >
           <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
           Back
@@ -163,7 +163,7 @@ const ProductDetailPage = () => {
             <ProductGallery key={product._id} product={product} />
           </div>
 
-          <section className="min-w-0 xl:col-span-5 xl:py-3" aria-labelledby="product-title">
+          <section className="account-card min-w-0 xl:col-span-5" aria-labelledby="product-title">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
                 {categorySlug ? (
@@ -190,7 +190,7 @@ const ProductDetailPage = () => {
                 onClick={() => dispatch(toggleWishlist(product))}
                 aria-label={inWishlist ? "Remove from wishlist" : "Add to wishlist"}
                 aria-pressed={inWishlist}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-border bg-surface text-text-secondary transition-colors nr-hover-border nr-hover-text active:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                className="btn-outline h-11 w-11 shrink-0 p-0"
               >
                 <Heart
                   className={`h-5 w-5 ${inWishlist ? "fill-primary text-primary" : ""}`}
@@ -265,9 +265,9 @@ const ProductDetailPage = () => {
               )}
             </div>
 
-            <div className="mt-6 rounded-card border border-border bg-surface p-3 sm:flex sm:items-center sm:gap-3 sm:border-0 sm:bg-transparent sm:p-0">
+            <div className="mt-6 rounded-card border border-border-soft bg-background-soft p-3">
               <div
-                className="flex min-h-11 items-center justify-between rounded-button border border-border bg-background sm:h-12 sm:w-36 sm:bg-surface"
+                className="flex min-h-11 items-center justify-between rounded-button border border-border bg-background sm:max-w-44"
                 aria-label="Quantity selector"
               >
                 <button
@@ -275,7 +275,7 @@ const ProductDetailPage = () => {
                   onClick={() => setQuantity((current) => Math.max(1, current - 1))}
                   disabled={quantity <= 1 || soldOut}
                   aria-label="Decrease quantity"
-                  className="flex h-full w-11 items-center justify-center rounded-button text-text-secondary transition-colors nr-hover-tint nr-hover-text active:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="btn-ghost nr-quantity w-11"
                 >
                   <Minus className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -287,13 +287,13 @@ const ProductDetailPage = () => {
                   onClick={() => setQuantity((current) => Math.min(product.stock, current + 1))}
                   disabled={soldOut || quantity >= product.stock}
                   aria-label="Increase quantity"
-                  className="flex h-full w-11 items-center justify-center rounded-button text-text-secondary transition-colors nr-hover-tint nr-hover-text active:bg-accent-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-40"
+                  className="btn-ghost nr-quantity w-11"
                 >
                   <Plus className="h-4 w-4" aria-hidden="true" />
                 </button>
               </div>
 
-              <div className="mt-3 grid grid-cols-2 gap-2 sm:mt-0 sm:contents">
+              <div className="mt-3 grid grid-cols-2 gap-2">
                 <button
                   type="button"
                   onClick={() => addProductToCart()}
@@ -318,7 +318,7 @@ const ProductDetailPage = () => {
               </div>
             </div>
 
-            <ul className="mt-7 grid overflow-hidden rounded-card border border-border bg-surface divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+            <ul className="mt-7 grid overflow-hidden rounded-card border border-border-soft bg-background divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
               <li className="flex min-h-24 items-start gap-3 px-4 py-4">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-primary">
                   <Clock className="h-4 w-4" aria-hidden="true" />

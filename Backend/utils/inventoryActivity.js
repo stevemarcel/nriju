@@ -25,14 +25,14 @@ export const recordInventoryActivity = (
   if (unitCost !== undefined && unitCost !== null) {
     changes.push({
       field: "Batch unit cost",
-      from: "—",
+      from: "-",
       to: formatNairaFromKobo(unitCost),
     });
   }
-  if (batch) changes.push({ field: "Batch reference", from: "—", to: batch });
-  if (supplier) changes.push({ field: "Supplier", from: "—", to: supplier });
-  if (location) changes.push({ field: "Storage location", from: "—", to: location });
-  if (reason) changes.push({ field: "Reason", from: "—", to: reason });
+  if (batch) changes.push({ field: "Batch reference", from: "-", to: batch });
+  if (supplier) changes.push({ field: "Supplier", from: "-", to: supplier });
+  if (location) changes.push({ field: "Storage location", from: "-", to: location });
+  if (reason) changes.push({ field: "Reason", from: "-", to: reason });
 
   const quantityText = pluralUnit(quantity || Math.abs((after ?? 0) - (before ?? 0)), unit);
   const phrases = {

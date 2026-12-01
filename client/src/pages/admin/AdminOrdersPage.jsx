@@ -184,7 +184,7 @@ const AdminOrdersPage = () => {
 
       {/* Filter bar */}
       <AdminFilterBar
-        filterCount={3}
+        filterCount={4}
         ariaLabel="Order filters"
         search={
           <AdminSearchInput
@@ -239,7 +239,7 @@ const AdminOrdersPage = () => {
         </div>
         <select
           aria-label="Fulfilment method"
-          className="account-field"
+          className="admin-field"
           value={deliveryMethod}
           onChange={(e) => {
             setDeliveryMethod(e.target.value);
@@ -254,7 +254,7 @@ const AdminOrdersPage = () => {
         </select>
         <select
           aria-label="Payment status"
-          className="account-field"
+          className="admin-field"
           value={paymentStatus}
           onChange={(e) => {
             setPaymentStatus(e.target.value);
@@ -279,7 +279,7 @@ const AdminOrdersPage = () => {
         </select>
         <select
           aria-label="Courier assignment"
-          className="account-field"
+          className="admin-field"
           value={courierAssignment}
           disabled={!!deliveryMethod && deliveryMethod !== "own"}
           onChange={(e) => {
@@ -293,7 +293,7 @@ const AdminOrdersPage = () => {
         </select>
       </AdminFilterBar>
 
-      <div className="bg-surface rounded-[20px] shadow-sm border border-border/60 overflow-hidden">
+      <div className="admin-panel overflow-hidden">
         <AdminTableHeader
           title="Order list"
           description="Review purchases and update fulfilment status."
@@ -326,9 +326,9 @@ const AdminOrdersPage = () => {
                   <tr key={o._id} className="nr-hover-tint">
                     <td className="py-3 px-4">
                       <span className="font-medium text-text block truncate">
-                        {o.orderNumber || "—"}
+                        {o.orderNumber || "-"}
                       </span>
-                      <span className="text-xs text-text-muted">
+                      <span className="text-xs text-text-secondary">
                         {{
                           own: "Nriju own fleet",
                           thirdparty: "Third-party delivery",
@@ -345,9 +345,9 @@ const AdminOrdersPage = () => {
                     </td>
                     <td className="text-left py-3 px-4 text-text-muted">
                       <span className="block truncate text-text">
-                        {o.user?.name || o.guestName || "—"}
+                        {o.user?.name || o.guestName || "-"}
                       </span>
-                      <span className="text-xs text-text-muted">{o.user?.email || ""}</span>
+                      <span className="text-xs text-text-secondary">{o.user?.email || ""}</span>
                     </td>
                     <td className="text-center py-3 px-4">{o.items.length}</td>
                     <td className="text-left py-3 px-4 font-heading font-semibold">

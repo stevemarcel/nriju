@@ -60,7 +60,7 @@ const ProductInformationTabs = ({
       <div
         role="tablist"
         aria-label="Product details"
-        className="flex gap-1 overflow-x-auto border-b border-border"
+        className="flex gap-1 overflow-x-auto rounded-t-card border border-border-soft bg-background"
       >
         {TABS.map((tab, index) => {
           const selected = activeTab === tab.id;
@@ -96,7 +96,7 @@ const ProductInformationTabs = ({
         id="product-details-panel"
         aria-labelledby={`product-${activeTab}-tab`}
         tabIndex={0}
-        className="rounded-b-card border border-t-0 border-border bg-surface p-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:p-7"
+        className="rounded-b-card border border-t-0 border-border-soft bg-background p-5 shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:p-7"
       >
         {activeTab === "description" ? (
           <div className="max-w-3xl">
@@ -147,10 +147,7 @@ const ProductInformationTabs = ({
             {reviewsPending ? (
               <div className="mt-6 space-y-3" aria-label="Loading reviews">
                 {Array.from({ length: 2 }, (_, index) => (
-                  <div
-                    key={index}
-                    className="h-24 animate-pulse rounded-card bg-background motion-reduce:animate-none"
-                  />
+                  <div key={index} className="nr-skeleton h-24 w-full rounded-card" />
                 ))}
               </div>
             ) : reviews.length ? (
@@ -190,7 +187,7 @@ const ProductInformationTabs = ({
                       </div>
                       <time
                         dateTime={review.createdAt}
-                        className="shrink-0 text-xs text-text-muted"
+                        className="shrink-0 text-xs text-text-secondary"
                       >
                         {formatReviewDate(review.createdAt)}
                       </time>

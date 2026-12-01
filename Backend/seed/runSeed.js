@@ -22,7 +22,7 @@ const runSeed = async () => {
     await connectDB();
 
     // ------------------------------------------------------------
-    // Wipe existing data — safe: only collections this script owns
+    // Wipe existing data - safe: only collections this script owns
     // ------------------------------------------------------------
     await Promise.all([
       Category.deleteMany({}),
@@ -46,7 +46,7 @@ const runSeed = async () => {
     // ------------------------------------------------------------
     // 2. Users
     // ------------------------------------------------------------
-    // create(), NOT insertMany() — insertMany skips pre("save"),
+    // create(), NOT insertMany() - insertMany skips pre("save"),
     // which would store passwords in plaintext.
     const createdUsers = await User.create(users);
     console.log(`${createdUsers.length} users seeded.`.green);
@@ -67,7 +67,7 @@ const runSeed = async () => {
       ...rest,
       price: toKobo(rest.price),
       compareAtPrice: rest.compareAtPrice != null ? toKobo(rest.compareAtPrice) : null,
-      stock: 0, // provisional — recomputed from Inventory below
+      stock: 0, // provisional - recomputed from Inventory below
       category: categoryMap[categoryName],
       images: rest.images || [],
       createdBy: adminUser._id,
@@ -81,7 +81,7 @@ const runSeed = async () => {
     console.log(`${createdProducts.length} products seeded.`.green);
 
     // ------------------------------------------------------------
-    // 4. Inventory batches — create stock batches without expiry tracking.
+    // 4. Inventory batches - create stock batches without expiry tracking.
     // ------------------------------------------------------------
     const inventoryDocs = createdProducts.map((product, i) => {
       const isCooked = product.productType === "cooked";
@@ -113,7 +113,7 @@ const runSeed = async () => {
     console.log(`Product.stock recomputed from batches (${totalAvailable} total units).`.green);
 
     // ------------------------------------------------------------
-    // 5. Coupons — money fields naira → kobo (minOrder, maxDiscount,
+    // 5. Coupons - money fields naira → kobo (minOrder, maxDiscount,
     //    and flat `value`). percent `value` stays a plain percentage.
     // ------------------------------------------------------------
     const couponRows = coupons.map((c) => ({

@@ -59,22 +59,20 @@ const register = asyncHandler(async (req, res) => {
     /* Account remains unverified; resend is available. */
   }
   setAuthCookie(res, generateToken(user._id, user.sessionVersion ?? 0));
-  res
-    .status(201)
-    .json({
-      success: true,
-      message: verificationSent
-        ? "Registered. Check your email to verify."
-        : "Account created. Request another verification email.",
-      verificationSent,
-      data: {
-        _id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        isVerified: false,
-      },
-    });
+  res.status(201).json({
+    success: true,
+    message: verificationSent
+      ? "Registered. Check your email to verify."
+      : "Account created. Request another verification email.",
+    verificationSent,
+    data: {
+      _id: user._id,
+      name: user.name,
+      email: user.email,
+      role: user.role,
+      isVerified: false,
+    },
+  });
 });
 
 // @DESCRIPTION Log in with email and password
@@ -477,7 +475,7 @@ const updateMe = asyncHandler(async (req, res) => {
     if (fields[key] !== undefined && user[key] !== fields[key]) {
       changes.push({
         field: key,
-        from: user[key] || "—",
+        from: user[key] || "-",
         to: fields[key],
       });
       user[key] = fields[key];

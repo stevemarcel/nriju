@@ -44,7 +44,7 @@ const inventorySchema = new mongoose.Schema(
     },
     reason: { type: String, trim: true, default: "" },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 inventorySchema.index({ product: 1, receivedDate: 1, createdAt: 1 });

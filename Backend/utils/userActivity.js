@@ -63,7 +63,7 @@ export const buildAddressChanges = (previousAddresses = [], nextAddresses = []) 
     if (!oldAddress) {
       changes.push({
         field: `Shipping address added (${newAddress.label})`,
-        from: "—",
+        from: "-",
         to: addressSummary(newAddress),
       });
       continue;
@@ -77,13 +77,13 @@ export const buildAddressChanges = (previousAddresses = [], nextAddresses = []) 
           ? oldAddress[field]
             ? "Default"
             : "Not default"
-          : String(oldAddress[field] || "—");
+          : String(oldAddress[field] || "-");
       const to =
         field === "isDefault"
           ? newAddress[field]
             ? "Default"
             : "Not default"
-          : String(newAddress[field] || "—");
+          : String(newAddress[field] || "-");
 
       changes.push({
         field: `${ADDRESS_FIELD_LABELS[field]} (${newAddress.label || oldAddress.label} address)`,
@@ -109,7 +109,7 @@ const withoutRecipientPrefix = (value, targetName) => {
     : text;
 };
 
-const quoted = (value) => `"${String(value ?? "—")}"`;
+const quoted = (value) => `"${String(value ?? "-")}"`;
 
 const describeUserChange = (change, targetName) => {
   const { field, from, to } = change;

@@ -21,7 +21,7 @@ import {
   TableSkeleton,
 } from "../../components/admin/AdminPrimitives";
 import { useAdminRealtimeRefresh } from "../../hooks/useAdminRealtimeRefresh";
-import { ADMIN_FIELD_CLASS, ADMIN_LABEL_CLASS } from "../../components/admin/AdminModalPrimitives";
+
 import Dropdown from "../../components/ui/Dropdown";
 import { ConfirmModal } from "../../components/ui/ConfirmModal";
 import { toKobo } from "../../utils/formatMoney";
@@ -363,7 +363,7 @@ const AdminSettingsPage = () => {
           rows={4}
           value={current ?? ""}
           onChange={(e) => handleChange(k.key, e.target.value)}
-          className={`${ADMIN_FIELD_CLASS} resize-y`}
+          className={`admin-field resize-y`}
         />
       );
     }
@@ -420,7 +420,7 @@ const AdminSettingsPage = () => {
           max={k.type === "percentage" ? "100" : undefined}
           value={current ?? ""}
           onChange={(e) => handleChange(k.key, e.target.value)}
-          className={ADMIN_FIELD_CLASS}
+          className="admin-field"
         />
       );
     }
@@ -431,7 +431,7 @@ const AdminSettingsPage = () => {
         type={k.type}
         value={current ?? ""}
         onChange={(e) => handleChange(k.key, e.target.value)}
-        className={ADMIN_FIELD_CLASS}
+        className="admin-field"
       />
     );
   };
@@ -515,10 +515,7 @@ const AdminSettingsPage = () => {
           const Icon = section.icon;
 
           return (
-            <section
-              key={section.id}
-              className="overflow-hidden rounded-[20px] border border-border/60 bg-surface shadow-sm"
-            >
+            <section key={section.id} className="overflow-hidden admin-panel">
               <div className="flex items-start gap-3 border-b border-border/60 px-5 py-4">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                   <Icon className="h-5 w-5" />
@@ -528,7 +525,7 @@ const AdminSettingsPage = () => {
                   <h2 className="font-heading text-base font-semibold text-text">
                     {section.title}
                   </h2>
-                  <p className="mt-0.5 text-sm text-text-muted">{section.description}</p>
+                  <p className="mt-0.5 text-sm text-text-secondary">{section.description}</p>
                 </div>
               </div>
 
@@ -539,7 +536,7 @@ const AdminSettingsPage = () => {
                   return (
                     <div key={k.key} className="flex flex-col gap-3 px-5 py-4 sm:flex-row sm:gap-6">
                       <div className="sm:w-56 sm:shrink-0">
-                        <label htmlFor={id} className={ADMIN_LABEL_CLASS}>
+                        <label htmlFor={id} className="admin-label">
                           {k.label}
                         </label>
                         <span className="mt-1 block font-mono text-[11px] text-text-muted">

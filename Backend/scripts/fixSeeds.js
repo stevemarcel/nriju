@@ -129,7 +129,7 @@ for (const match of catMatches) {
 }
 
 // Write new categories file
-let newCatContent = "// 7 categories — NR-11\nexport default [\n";
+let newCatContent = "// 7 categories - NR-11\nexport default [\n";
 for (const cat of categories) {
   newCatContent += `  {\n`;
   newCatContent += `    name: "${cat.name}",\n`;

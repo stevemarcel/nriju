@@ -59,7 +59,7 @@ export const fetchCart = createAsyncThunk("cart/fetch", async (_, { rejectWithVa
     const res = await api.get("/cart");
     return res.data.data || [];
   } catch (err) {
-    // If 401, the user isn't logged in — keep guest cart
+    // If 401, the user isn't logged in - keep guest cart
     if (err?.response?.status === 401) return null;
     throw err;
   }

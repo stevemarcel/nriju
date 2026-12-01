@@ -98,7 +98,7 @@ const AdminNewsletterPage = () => {
         }
       />
 
-      <div className="bg-surface rounded-[20px] shadow-sm border border-border/60 overflow-hidden">
+      <div className="admin-panel overflow-hidden">
         <AdminTableHeader
           title="Subscribers"
           description="Audience members subscribed to receive email updates."

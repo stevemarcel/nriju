@@ -72,8 +72,11 @@ test("reissuing an OTP changes its value, expiration and attempt state", () => {
   }
 });
 
-test("invalid dates and unrelated payment methods are not pickup eligible",()=>{
-  assert.equal(codeStatus({handoffOtpVersion:"version",handoffOtpExpiresAt:"invalid"}),"expired");
-  assert.equal(paymentEligible({paymentMethod:"pay_on_delivery",paymentStatus:"paid"}),false);
-  assert.equal(paymentEligible({paymentMethod:"card",paymentStatus:"paid"}),false);
+test("invalid dates and unrelated payment methods are not pickup eligible", () => {
+  assert.equal(
+    codeStatus({ handoffOtpVersion: "version", handoffOtpExpiresAt: "invalid" }),
+    "expired",
+  );
+  assert.equal(paymentEligible({ paymentMethod: "pay_on_delivery", paymentStatus: "paid" }), false);
+  assert.equal(paymentEligible({ paymentMethod: "card", paymentStatus: "paid" }), false);
 });

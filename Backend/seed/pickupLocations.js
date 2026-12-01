@@ -1,4 +1,4 @@
-// 10 pickup locations — NR-07
+// 10 pickup locations - NR-07
 // `code` is the unique short identifier. Seed script upserts by `code`.
 export default [
   {

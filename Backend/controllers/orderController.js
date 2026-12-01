@@ -299,13 +299,11 @@ const getOrderById = asyncHandler(async (req, res) => {
   const isOwner = order.user && String(order.user._id) === String(req.user._id);
   if (!isAdmin && !isOwner) fail("Not authorized to view this order.", 403);
   if (!isOwner && isAdmin && req.user.staffAuthenticatorReady !== true)
-    return res
-      .status(403)
-      .json({
-        success: false,
-        code: "STAFF_AUTHENTICATOR_REQUIRED",
-        message: "Set up your staff authenticator to continue.",
-      });
+    return res.status(403).json({
+      success: false,
+      code: "STAFF_AUTHENTICATOR_REQUIRED",
+      message: "Set up your staff authenticator to continue.",
+    });
 
   res.json({
     success: true,
@@ -453,8 +451,8 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
           fail("Tracking changes are only available for active third-party shipments.", 409);
         changes.push({
           field: "Tracking code",
-          from: order.trackingCode || "—",
-          to: normalizedTrackingCode || "—",
+          from: order.trackingCode || "-",
+          to: normalizedTrackingCode || "-",
         });
         order.trackingCode = normalizedTrackingCode;
       }

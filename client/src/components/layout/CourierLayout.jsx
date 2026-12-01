@@ -25,7 +25,7 @@ const CourierLayout = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background lg:flex">
+    <div className="min-h-screen bg-background-soft lg:flex">
       {/* Mobile top bar */}
       <div className="sticky top-0 z-30 flex h-14 items-center justify-between bg-text px-4 text-white lg:hidden">
         <Link to="/courier" className="font-heading font-bold">
@@ -36,6 +36,7 @@ const CourierLayout = () => {
           onClick={() => setSidebarOpen((open) => !open)}
           aria-label={sidebarOpen ? "Close navigation" : "Open navigation"}
           aria-expanded={sidebarOpen}
+          className="flex h-10 w-10 items-center justify-center rounded-button nr-hover-inverse nr-focus"
         >
           {sidebarOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
@@ -69,7 +70,9 @@ const CourierLayout = () => {
                 onClick={() => setSidebarOpen(false)}
                 className={({ isActive }) =>
                   `flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors ${
-                    isActive ? "bg-primary text-white" : "text-white/70 nr-hover-inverse"
+                    isActive
+                      ? "bg-primary text-white"
+                      : "text-white/80 nr-hover-inverse nr-hover-inverse-text nr-focus"
                   }`
                 }
               >
@@ -83,7 +86,7 @@ const CourierLayout = () => {
         <div className="mt-6 border-t border-white/10 p-3">
           <Link
             to="/"
-            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-white/70 nr-hover-inverse"
+            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-white/80 nr-hover-inverse nr-hover-inverse-text nr-focus"
           >
             <Store className="h-5 w-5 shrink-0" />
             View Storefront
@@ -91,7 +94,7 @@ const CourierLayout = () => {
           <button
             type="button"
             onClick={handleLogout}
-            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-white/70 nr-hover-inverse"
+            className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-white/80 nr-hover-inverse nr-hover-inverse-text nr-focus"
           >
             <LogOut className="h-5 w-5 shrink-0" />
             Logout

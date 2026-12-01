@@ -135,7 +135,7 @@ const Header = () => {
           {/* Search */}
           <form onSubmit={handleSearchSubmit} className="hidden min-w-0 items-center lg:flex">
             <div className="flex h-11 w-full rounded-full overflow-hidden border border-border bg-background-soft p-0.5 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
-              <div className="flex items-center px-3 text-text-muted">
+              <div className="flex items-center px-3 text-text-secondary">
                 <SearchIcon className="w-4 h-4" />
               </div>
               <input
@@ -143,7 +143,7 @@ const Header = () => {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search products ..."
-                className="min-w-0 flex-1 py-2.5 text-sm bg-transparent text-text outline-none placeholder:text-text-muted"
+                className="min-w-0 flex-1 py-2.5 text-sm bg-transparent text-text outline-none placeholder:text-text-secondary"
               />
               <button
                 type="submit"
@@ -157,7 +157,7 @@ const Header = () => {
           {/* Actions */}
           <div className="flex shrink-0 justify-end">
             <div className="flex shrink-0 items-center gap-1.5">
-              {/* Account dropdown — hover on desktop, click on touch/keyboard */}
+              {/* Account dropdown - hover on desktop, click on touch/keyboard */}
               {loading ? (
                 <div className="nr-skeleton h-9 w-9 rounded-full" />
               ) : user ? (
@@ -201,7 +201,7 @@ const Header = () => {
                   </button>
 
                   <div
-                    className={`absolute right-0 top-full w-56 bg-background rounded-card shadow-soft border border-border-soft p-2 z-50 transition-opacity duration-150 ${
+                    className={`absolute right-0 top-full w-56 bg-background rounded-card shadow-sm border border-border-soft p-2 z-50 transition-opacity duration-150 ${
                       accountOpen ? "opacity-100 visible" : "opacity-0 invisible"
                     }`}
                   >
@@ -210,7 +210,7 @@ const Header = () => {
                       className="nr-focus rounded-button px-3 py-2.5 text-sm text-text nr-hover-tint nr-hover-text flex items-center gap-2"
                       onClick={() => setAccountOpen(false)}
                     >
-                      <User className="w-4 h-4 text-text-muted" />
+                      <User className="w-4 h-4 text-text-secondary" />
                       Account
                     </Link>
                     <Link
@@ -218,7 +218,7 @@ const Header = () => {
                       className="nr-focus rounded-button px-3 py-2.5 text-sm text-text nr-hover-tint nr-hover-text flex items-center gap-2"
                       onClick={() => setAccountOpen(false)}
                     >
-                      <Package className="w-4 h-4 text-text-muted" />
+                      <Package className="w-4 h-4 text-text-secondary" />
                       Orders
                     </Link>
                     {isAdmin && (
@@ -227,7 +227,7 @@ const Header = () => {
                         className="nr-focus rounded-button px-3 py-2.5 text-sm text-text nr-hover-tint nr-hover-text flex items-center gap-2"
                         onClick={() => setAccountOpen(false)}
                       >
-                        <Shield className="w-4 h-4 text-text-muted" />
+                        <Shield className="w-4 h-4 text-text-secondary" />
                         Admin
                       </Link>
                     )}
@@ -246,7 +246,7 @@ const Header = () => {
                         className="nr-focus rounded-button px-3 py-2.5 text-sm text-text nr-hover-tint nr-hover-text flex items-center gap-2"
                         onClick={() => setAccountOpen(false)}
                       >
-                        <Truck className="w-4 h-4 text-text-muted" />
+                        <Truck className="w-4 h-4 text-text-secondary" />
                         Courier portal
                       </Link>
                     )}
@@ -274,7 +274,7 @@ const Header = () => {
 
               {user && <NotificationBell />}
 
-              {/* Help dropdown — hover on desktop, click on touch/keyboard */}
+              {/* Help dropdown - hover on desktop, click on touch/keyboard */}
               <div
                 className="group relative"
                 onPointerEnter={(event) => {
@@ -300,7 +300,7 @@ const Header = () => {
                   <div className="hidden sm:block">Help</div>
                 </button>
                 <div
-                  className={`absolute right-0 top-full w-56 bg-background rounded-card shadow-soft border border-border-soft p-2 z-50 transition-opacity duration-150 ${
+                  className={`absolute right-0 top-full w-56 bg-background rounded-card shadow-sm border border-border-soft p-2 z-50 transition-opacity duration-150 ${
                     helpOpen ? "opacity-100 visible" : "opacity-0 invisible"
                   }`}
                 >
@@ -309,7 +309,7 @@ const Header = () => {
                     className="nr-focus rounded-button px-3 py-2.5 text-sm text-text nr-hover-tint nr-hover-text flex items-center gap-2"
                     onClick={() => setHelpOpen(false)}
                   >
-                    <BookOpen className="w-4 h-4 text-text-muted" />
+                    <BookOpen className="w-4 h-4 text-text-secondary" />
                     Help centre
                   </Link>
                   <Link
@@ -317,7 +317,7 @@ const Header = () => {
                     className="nr-focus rounded-button px-3 py-2.5 text-sm text-text nr-hover-tint nr-hover-text flex items-center gap-2"
                     onClick={() => setHelpOpen(false)}
                   >
-                    <Truck className="w-4 h-4 text-text-muted" />
+                    <Truck className="w-4 h-4 text-text-secondary" />
                     Delivery Info
                   </Link>
                   <Link
@@ -325,7 +325,7 @@ const Header = () => {
                     className="nr-focus rounded-button px-3 py-2.5 text-sm text-text nr-hover-tint nr-hover-text flex items-center gap-2"
                     onClick={() => setHelpOpen(false)}
                   >
-                    <RotateCcw className="w-4 h-4 text-text-muted" />
+                    <RotateCcw className="w-4 h-4 text-text-secondary" />
                     Returns
                   </Link>
                   <Link
@@ -333,7 +333,7 @@ const Header = () => {
                     className="nr-focus rounded-button px-3 py-2.5 text-sm text-text nr-hover-tint nr-hover-text flex items-center gap-2"
                     onClick={() => setHelpOpen(false)}
                   >
-                    <HelpCircle className="w-4 h-4 text-text-muted" />
+                    <HelpCircle className="w-4 h-4 text-text-secondary" />
                     FAQ
                   </Link>
                   <Link
@@ -341,7 +341,7 @@ const Header = () => {
                     className="nr-focus rounded-button px-3 py-2.5 text-sm text-text nr-hover-tint nr-hover-text flex items-center gap-2"
                     onClick={() => setHelpOpen(false)}
                   >
-                    <MessageCircle className="w-4 h-4 text-text-muted" />
+                    <MessageCircle className="w-4 h-4 text-text-secondary" />
                     Contact
                   </Link>
                   <Link
@@ -349,7 +349,7 @@ const Header = () => {
                     className="nr-focus rounded-button px-3 py-2.5 text-sm text-text nr-hover-tint nr-hover-text flex items-center gap-2"
                     onClick={() => setHelpOpen(false)}
                   >
-                    <Shield className="w-4 h-4 text-text-muted" />
+                    <Shield className="w-4 h-4 text-text-secondary" />
                     Privacy Policy
                   </Link>
                   <Link
@@ -357,7 +357,7 @@ const Header = () => {
                     className="nr-focus rounded-button px-3 py-2.5 text-sm text-text nr-hover-tint nr-hover-text flex items-center gap-2"
                     onClick={() => setHelpOpen(false)}
                   >
-                    <FileText className="w-4 h-4 text-text-muted" />
+                    <FileText className="w-4 h-4 text-text-secondary" />
                     Terms & Conditions
                   </Link>
                 </div>
@@ -382,7 +382,7 @@ const Header = () => {
                 )}
               </button>
 
-              {/* Cart — mobile only */}
+              {/* Cart - mobile only */}
               <button
                 onClick={() => dispatch(toggleCartDrawer())}
                 className="header-action relative inline-flex rounded-full p-2 md:hidden"

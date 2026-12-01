@@ -829,7 +829,7 @@ const AdminUserDetailPage = () => {
 
       <form onSubmit={handleSave} className="space-y-6">
         {/* ── Identity and profile ─────────────────────────────── */}
-        <section className="rounded-[20px] border border-border/60 bg-surface p-4 shadow-sm sm:p-6">
+        <section className="admin-panel p-4 sm:p-6">
           <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-start">
             <div className="flex flex-col items-center gap-2">
               <CropAvatar
@@ -844,7 +844,7 @@ const AdminUserDetailPage = () => {
                 error={avatarError}
                 onClearError={() => setAvatarError("")}
               />
-              <span className="text-xs text-text-muted">Click to crop and upload</span>
+              <span className="text-xs text-text-secondary">Click to crop and upload</span>
             </div>
 
             <div className="grid w-full flex-1 grid-cols-1 gap-4 md:grid-cols-2">
@@ -886,7 +886,7 @@ const AdminUserDetailPage = () => {
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-text">Role</label>
                 {isProtectedSuperAdmin ? (
-                  <div className="flex w-full items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm text-text-muted">
+                  <div className="flex w-full items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm text-text-secondary">
                     <ShieldCheck className="h-4 w-4 text-amber-500" />
                     {ROLE_MAP[user.role]?.label || user.role}
                   </div>
@@ -936,7 +936,7 @@ const AdminUserDetailPage = () => {
                   </div>
                 )}
                 {isProtectedSuperAdmin && (
-                  <p className="mt-1 text-xs text-text-muted">
+                  <p className="mt-1 text-xs text-text-secondary">
                     Super Admin role changes are restricted to a separately authorised workflow.
                   </p>
                 )}
@@ -950,7 +950,7 @@ const AdminUserDetailPage = () => {
                   <legend className="px-2 font-semibold text-text">
                     Assigned pickup locations
                   </legend>
-                  <p className="text-xs text-text-muted">
+                  <p className="text-xs text-text-secondary">
                     Select one or more locations. No assignment means no access to pickup orders.
                   </p>
                   {pickupLocations.isPending ? (
@@ -979,7 +979,7 @@ const AdminUserDetailPage = () => {
                         />
                         <span>
                           {loc.name} · {loc.code}
-                          {!loc.isActive && " (Inactive — existing orders only)"}
+                          {!loc.isActive && " (Inactive - existing orders only)"}
                         </span>
                       </label>
                     ))
@@ -1020,7 +1020,7 @@ const AdminUserDetailPage = () => {
         </section>
 
         {/* ── Shipping addresses ───────────────────────────────── */}
-        <section className="rounded-[20px] border border-border/60 bg-surface p-4 shadow-sm sm:p-6">
+        <section className="admin-panel p-4 sm:p-6">
           <div className="mb-4 flex flex-col items-stretch justify-between gap-3 sm:flex-row sm:items-center">
             <h2 className="flex items-center gap-2 font-heading text-lg font-semibold text-text">
               <MapPin className="h-5 w-5 text-primary" />
@@ -1101,7 +1101,7 @@ const AdminUserDetailPage = () => {
                               <p className="font-medium text-text">
                                 {address.name || "Untitled address"}
                               </p>
-                              <span className="rounded bg-background-soft px-1.5 py-0.5 text-xs text-text-muted">
+                              <span className="rounded bg-background-soft px-1.5 py-0.5 text-xs text-text-secondary">
                                 {ADDRESS_LABELS[address.label]?.label || "Other"}
                               </span>
                               {address.isDefault && (
@@ -1110,15 +1110,15 @@ const AdminUserDetailPage = () => {
                                 </span>
                               )}
                             </div>
-                            <p className="mt-1 wrap-break-word text-sm text-text-muted">
+                            <p className="mt-1 wrap-break-word text-sm text-text-secondary">
                               {address.line1}
                               {address.line2 ? `, ${address.line2}` : ""}
                             </p>
-                            <p className="text-sm text-text-muted">
+                            <p className="text-sm text-text-secondary">
                               {[address.city, address.state].filter(Boolean).join(", ")}
                             </p>
                             {address.phone && (
-                              <p className="mt-1 text-sm text-text-muted">{address.phone}</p>
+                              <p className="mt-1 text-sm text-text-secondary">{address.phone}</p>
                             )}
                           </div>
                         </div>
@@ -1154,7 +1154,7 @@ const AdminUserDetailPage = () => {
           )}
 
           {addressDraft && (
-            <p className="mt-3 text-xs text-text-muted">
+            <p className="mt-3 text-xs text-text-secondary">
               Save or cancel the address draft before saving the user profile.
             </p>
           )}

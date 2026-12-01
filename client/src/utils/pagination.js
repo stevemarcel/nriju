@@ -1,7 +1,5 @@
 const range = (start, end) =>
-  start > end
-    ? []
-    : Array.from({ length: end - start + 1 }, (_, index) => start + index);
+  start > end ? [] : Array.from({ length: end - start + 1 }, (_, index) => start + index);
 
 const pageItem = (value) => ({ type: "page", value });
 
@@ -13,10 +11,7 @@ const gapItem = (position, start, end) => ({
 
 export const getPaginationItems = (currentPage, pageCount) => {
   const totalPages = Math.max(1, Math.trunc(Number(pageCount)) || 1);
-  const selectedPage = Math.min(
-    Math.max(1, Math.trunc(Number(currentPage)) || 1),
-    totalPages,
-  );
+  const selectedPage = Math.min(Math.max(1, Math.trunc(Number(currentPage)) || 1), totalPages);
 
   if (totalPages <= 7) return range(1, totalPages).map(pageItem);
 

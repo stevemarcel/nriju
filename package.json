@@ -1,7 +1,7 @@
 {
   "name": "nriju",
   "version": "1.0.0",
-  "description": "Nriju \u2014 Nigerian prepared & cooked food store",
+  "description": "Nriju - Nigerian prepared & cooked food store",
   "type": "module",
   "main": "Backend/server.js",
   "scripts": {
@@ -12,6 +12,8 @@
     "dev": "concurrently \"npm run server\" \"npm run client\"",
     "seed": "node Backend/seed/runSeed.js",
     "seed:settings": "node Backend/scripts/seedSettings.js",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
     "repair:settings-delivery-fees": "node Backend/scripts/repairInflatedDeliveryFees.js",
     "migrate:remove-product-region": "node Backend/scripts/removeProductRegion.js",
     "migrate:rebuild-product-sales": "node Backend/scripts/rebuildProductSales.js",
@@ -43,6 +45,7 @@
   },
   "devDependencies": {
     "concurrently": "^8.2.1",
-    "nodemon": "^3.0.1"
+    "nodemon": "^3.0.1",
+    "prettier": "3.10.1"
   }
 }

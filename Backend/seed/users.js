@@ -1,4 +1,4 @@
-// Seed users — NR-11
+// Seed users - NR-11
 // Passwords are hashed by the User model's pre('save') hook.
 export default [
   {

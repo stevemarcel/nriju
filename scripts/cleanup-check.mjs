@@ -1,4 +1,4 @@
-import { readdirSync, existsSync } from "node:fs";
+import { readdirSync, existsSync, readFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
@@ -8,12 +8,47 @@ const backend = path.join(root, "Backend");
 const args = process.argv.slice(2);
 const excluded = new Set(["node_modules", "vendor", "uploads", "dist", ".git"]);
 
-function collect(directory) {
+function collect(directory, pattern = /\.(?:js|mjs|cjs)$/) {
   return readdirSync(directory, { withFileTypes: true }).flatMap((entry) => {
     const full = path.join(directory, entry.name);
-    if (entry.isDirectory() && !excluded.has(entry.name)) return collect(full);
-    return entry.isFile() && /\.(?:js|mjs|cjs)$/.test(entry.name) ? [full] : [];
+    if (entry.isDirectory() && !excluded.has(entry.name)) return collect(full, pattern);
+    return entry.isFile() && pattern.test(entry.name) ? [full] : [];
   });
+}
+
+// ? Check authored source and documentation, not customer data, dependencies or generated output.
+function checkPunctuation() {
+  const pattern = /\.(?:js|jsx|mjs|cjs|css|html|json|md|txt|svg)$/i;
+  const files = [
+    ...["Backend", "client/src", "scripts", "docs"].flatMap((folder) =>
+      collect(path.join(root, folder), pattern),
+    ),
+    ...[
+      "AGENTS.md",
+      "README.md",
+      ".env.example",
+      "package.json",
+      "client/index.html",
+      "client/package.json",
+    ].map((file) => path.join(root, file)),
+  ].filter(existsSync);
+  const prohibited = [
+    String.fromCodePoint(0x2014),
+    String.fromCharCode(92) + "u" + "2014",
+    "&md" + "ash;",
+    "&#" + "8212;",
+    "&#x" + "2014;",
+  ];
+  const failures = files.filter((file) => {
+    const source = readFileSync(file, "utf8").toLowerCase();
+    return prohibited.some((value) => source.includes(value));
+  });
+  for (const file of failures)
+    console.error(`Use an ASCII hyphen instead of U+2014: ${path.relative(root, file)}`);
+  console.log(
+    `Punctuation check: ${files.length} files checked (${failures.length ? "failed" : "passed"}).`,
+  );
+  return failures.length === 0;
 }
 
 function run(command, commandArgs, options = {}) {
@@ -44,6 +79,8 @@ if (args.length === 1 && args[0] === "--unit") {
     if (!run(process.execPath, ["--check", file])) valid = false;
   }
   console.log(`Backend syntax: ${files.length} files checked (${valid ? "passed" : "failed"}).`);
+
+  if (!checkPunctuation()) valid = false;
 
   // ! Invoke the project's installed ESLint directly, including on Windows, without network installs or shell quoting.
   const eslint = path.join(root, "client", "node_modules", "eslint", "bin", "eslint.js");

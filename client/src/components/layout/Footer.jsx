@@ -31,7 +31,7 @@ const Footer = () => {
                 className="w-40 h-full object-contain"
               />
             </div>
-            <p className="text-white/60 text-sm">
+            <p className="text-white/75 text-sm">
               Fresh Nigerian meals, soups, swallows, proteins and snacks - delivered or ready for
               pickup.
             </p>
@@ -151,7 +151,7 @@ const Footer = () => {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Instagram"
-                className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center nr-hover-yellow transition-colors"
+                className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center nr-hover-yellow nr-hover-ink nr-focus transition-colors"
               >
                 <FaInstagram className="w-4 h-4" />
               </a>
@@ -160,7 +160,7 @@ const Footer = () => {
                 target="_blank"
                 rel="noopener noreferrer"
                 aria-label="Facebook"
-                className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center nr-hover-yellow transition-colors"
+                className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center nr-hover-yellow nr-hover-ink nr-focus transition-colors"
               >
                 <FaFacebookF className="w-4 h-4" />
               </a>
@@ -168,7 +168,7 @@ const Footer = () => {
           </div>
         </div>
 
-        <div className="border-t border-white/10 mt-8 pt-6 text-center text-xs text-white/50">
+        <div className="border-t border-white/10 mt-8 pt-6 text-center text-xs text-white/75">
           <p>© 2026 Nriju. All rights reserved.</p>
         </div>
       </div>

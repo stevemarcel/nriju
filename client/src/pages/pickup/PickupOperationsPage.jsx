@@ -22,12 +22,7 @@ import { toast } from "sonner";
 import api from "../../services/api";
 import { useAppSelector } from "../../store/store";
 import { formatNaira, toKobo, toNaira } from "../../utils/formatMoney";
-import {
-  ADMIN_FIELD_CLASS as field,
-  ADMIN_LABEL_CLASS,
-  AdminModalHeader,
-  AdminCircleCheckbox,
-} from "../../components/admin/AdminModalPrimitives";
+import { AdminModalHeader, AdminCircleCheckbox } from "../../components/admin/AdminModalPrimitives";
 import { ConfirmModal } from "../../components/ui/ConfirmModal";
 import Dropdown from "../../components/ui/Dropdown";
 import usePageScrollLock from "../../hooks/usePageScrollLock";
@@ -54,11 +49,10 @@ const dateLabel = (value) =>
         dateStyle: "medium",
         timeStyle: "short",
       })
-    : "—";
+    : "-";
 const errorText = (error) =>
   error?.response?.data?.message || "Something went wrong. Please try again.";
-const statusLabel = (value) => value?.replaceAll("_", " ") || "—";
-const panel = "rounded-2xl border border-border bg-surface p-4 sm:p-5";
+const statusLabel = (value) => value?.replaceAll("_", " ") || "-";
 
 const PAYMENT_METHOD_OPTIONS = [
   { value: "cash", label: "Cash" },
@@ -133,7 +127,7 @@ function PickupDialog({ order, mode, pending, error, onClose, onConfirm }) {
                 <User className="h-4 w-4 text-text-muted" /> Customer information
               </h3>
               <p className="text-sm font-medium">{order.shippingAddress?.name || "Customer"}</p>
-              <p className="mt-1 text-sm text-text-muted">
+              <p className="mt-1 text-sm text-text-secondary">
                 {order.shippingAddress?.phone || "Not provided"}
               </p>
             </section>
@@ -144,7 +138,9 @@ function PickupDialog({ order, mode, pending, error, onClose, onConfirm }) {
               <p className="text-sm font-medium">
                 {order.pickupLocation?.name || "Unassigned location"}
               </p>
-              <p className="mt-1 text-sm text-text-muted">{order.pickupLocation?.code || "—"}</p>
+              <p className="mt-1 text-sm text-text-secondary">
+                {order.pickupLocation?.code || "-"}
+              </p>
             </section>
             <section className={card}>
               <h3 className="mb-3 flex items-center gap-2 font-heading font-semibold">
@@ -159,8 +155,8 @@ function PickupDialog({ order, mode, pending, error, onClose, onConfirm }) {
               <h3 className="mb-3 flex items-center gap-2 font-heading font-semibold">
                 <ClockAlert className="h-4 w-4 text-text-muted" /> Pickup code
               </h3>
-              <p className="text-sm font-medium">{codeLabels[order.codeStatus] || "—"}</p>
-              <p className="mt-1 text-sm text-text-muted">
+              <p className="text-sm font-medium">{codeLabels[order.codeStatus] || "-"}</p>
+              <p className="mt-1 text-sm text-text-secondary">
                 Expires: {dateLabel(order.handoffOtpExpiresAt)}
               </p>
             </section>
@@ -183,7 +179,7 @@ function PickupDialog({ order, mode, pending, error, onClose, onConfirm }) {
           {verifying && (
             <>
               <section className={card}>
-                <label htmlFor="pickup-otp" className={ADMIN_LABEL_CLASS}>
+                <label htmlFor="pickup-otp" className="admin-label">
                   Customer’s six-digit code
                 </label>
                 <input
@@ -192,7 +188,7 @@ function PickupDialog({ order, mode, pending, error, onClose, onConfirm }) {
                   inputMode="numeric"
                   autoComplete="one-time-code"
                   maxLength={6}
-                  className={`${field} tracking-widest`}
+                  className="admin-field tracking-widest"
                   value={otp}
                   onChange={(event) => setOtp(event.target.value.replace(/\D/g, ""))}
                   required
@@ -206,7 +202,7 @@ function PickupDialog({ order, mode, pending, error, onClose, onConfirm }) {
                   </h3>
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div>
-                      <label htmlFor="pickup-amount" className={ADMIN_LABEL_CLASS}>
+                      <label htmlFor="pickup-amount" className="admin-label">
                         Amount received (₦)
                       </label>
                       <input
@@ -217,11 +213,11 @@ function PickupDialog({ order, mode, pending, error, onClose, onConfirm }) {
                         required
                         value={amount}
                         onChange={(event) => setAmount(event.target.value)}
-                        className={field}
+                        className="admin-field"
                       />
                     </div>
                     <div>
-                      <label htmlFor="pickup-payment-method" className={ADMIN_LABEL_CLASS}>
+                      <label htmlFor="pickup-payment-method" className="admin-label">
                         Payment method
                       </label>
                       <Dropdown
@@ -267,7 +263,7 @@ function PickupDialog({ order, mode, pending, error, onClose, onConfirm }) {
                   {method !== "cash" && (
                     <div className="space-y-3">
                       <div>
-                        <label htmlFor="pickup-reference" className={ADMIN_LABEL_CLASS}>
+                        <label htmlFor="pickup-reference" className="admin-label">
                           {method === "pos"
                             ? "POS transaction reference"
                             : "Transfer reference / Session ID"}
@@ -293,7 +289,7 @@ function PickupDialog({ order, mode, pending, error, onClose, onConfirm }) {
                               ? "e.g. 631912048217"
                               : "Enter Session ID or transaction reference"
                           }
-                          className={field}
+                          className="admin-field"
                         />
 
                         <p
@@ -491,7 +487,7 @@ export default function PickupOperationsPage({ admin = false }) {
             {admin ? "Admin · Fulfilment" : "Pickup staff"}
           </p>
           <h1 className="mt-1 font-heading text-3xl font-bold">Pickup operations</h1>
-          <p className="mt-1 text-sm text-text-muted">
+          <p className="mt-1 text-sm text-text-secondary">
             Manage customer collections and verify handoff codes by location.
           </p>
         </div>
@@ -511,23 +507,25 @@ export default function PickupOperationsPage({ admin = false }) {
       {locationsQuery.isPending ? (
         <p role="status">Loading assigned locations…</p>
       ) : locationsQuery.isError ? (
-        <div className={panel} role="alert">
+        <div className="admin-panel p-4 sm:p-5" role="alert">
           {errorText(locationsQuery.error)}{" "}
           <button onClick={() => locationsQuery.refetch()} className="btn-neutral">
             Retry
           </button>
         </div>
       ) : !hasAccess ? (
-        <div className={panel}>
+        <div className="admin-panel p-4 sm:p-5">
           <MapPin className="mb-3 h-8 w-8 text-text-muted" />
           <h2 className="font-semibold">No pickup location assigned</h2>
-          <p className="text-sm text-text-muted">
+          <p className="text-sm text-text-secondary">
             Contact an administrator to assign your account to a pickup location.
           </p>
         </div>
       ) : (
         <>
-          <div className={`${panel} flex flex-wrap items-center justify-between gap-3`}>
+          <div
+            className={`admin-panel p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3`}
+          >
             <div className="min-w-0">
               <p className="text-xs font-semibold uppercase text-text-muted">Operating location</p>
               <h2 className="mt-1 flex items-center gap-2 font-heading text-xl font-bold">
@@ -535,7 +533,7 @@ export default function PickupOperationsPage({ admin = false }) {
                 {activeLocation?.name ||
                   (admin ? "All pickup locations" : "All assigned locations")}
               </h2>
-              <p className="text-sm text-text-muted">
+              <p className="text-sm text-text-secondary">
                 {activeLocation
                   ? `${activeLocation.code} · ${activeLocation.addressLine}`
                   : admin
@@ -596,7 +594,7 @@ export default function PickupOperationsPage({ admin = false }) {
           <section className="space-y-3" aria-label="Pickup overview">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-heading text-lg font-bold">Pickup overview</h2>
-              <span className="text-xs text-text-muted">
+              <span className="text-xs text-text-secondary">
                 {admin
                   ? activeLocation?.name || "All pickup locations"
                   : `Across ${locations.length} assigned ${locations.length === 1 ? "location" : "locations"}`}
@@ -619,14 +617,14 @@ export default function PickupOperationsPage({ admin = false }) {
                     disabled={busy}
                     aria-pressed={isActive}
                     onClick={() => handleStatClick(key)}
-                    className={`${panel} cursor-pointer text-left transition-all duration-200 nr-hover-border nr-hover-tint nr-hover-elevation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-60 ${isActive ? "border-primary/60 bg-primary/5 ring-1 ring-primary/20" : ""}`}
+                    className={`admin-panel p-4 sm:p-5 cursor-pointer text-left transition-all duration-200 nr-hover-border nr-hover-tint nr-hover-elevation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-60 ${isActive ? "border-primary/60 bg-primary/5 ring-1 ring-primary/20" : ""}`}
                   >
                     <div className="flex items-center justify-between gap-2 text-xs font-semibold text-text-muted">
                       <span>{label}</span>
                       <Icon className="h-5 w-5 shrink-0 text-primary" />
                     </div>
                     <p className="mt-3 font-heading text-3xl font-bold tabular-nums">
-                      {stats?.[key] ?? "—"}
+                      {stats?.[key] ?? "-"}
                     </p>
                   </button>
                 );
@@ -634,7 +632,7 @@ export default function PickupOperationsPage({ admin = false }) {
             </div>
           </section>
           {admin && (
-            <section className={panel}>
+            <section className="admin-panel p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <button
                   type="button"
@@ -677,7 +675,7 @@ export default function PickupOperationsPage({ admin = false }) {
                           </Link>
                         ))
                       ) : (
-                        <p className="mt-2 text-sm text-text-muted">No assigned staff</p>
+                        <p className="mt-2 text-sm text-text-secondary">No assigned staff</p>
                       )}
                     </div>
                   ))}
@@ -685,7 +683,7 @@ export default function PickupOperationsPage({ admin = false }) {
               )}
             </section>
           )}
-          <section className={`${panel} space-y-4`}>
+          <section className={`admin-panel p-4 sm:p-5 space-y-4`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="font-heading text-lg font-bold">Order queue</h2>
@@ -705,7 +703,7 @@ export default function PickupOperationsPage({ admin = false }) {
                 <Search className="absolute left-3 top-3 h-4 w-4 text-text-muted" />
                 <input
                   ref={searchRef}
-                  className={`${field} pl-9`}
+                  className="admin-field pl-9"
                   value={search}
                   onChange={(e) => {
                     setSearch(e.target.value.slice(0, 100));
@@ -762,7 +760,7 @@ export default function PickupOperationsPage({ admin = false }) {
                       <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
                           <p className="font-semibold">#{order.orderNumber}</p>
-                          <p className="text-xs text-text-muted">
+                          <p className="text-xs text-text-secondary">
                             {order.pickupLocation?.name || "Unassigned location"}
                           </p>
                         </div>
@@ -772,7 +770,9 @@ export default function PickupOperationsPage({ admin = false }) {
                       </div>
                       <div>
                         <p className="font-semibold">{order.shippingAddress?.name || "Customer"}</p>
-                        <p className="text-sm text-text-muted">{order.shippingAddress?.phone}</p>
+                        <p className="text-sm text-text-secondary">
+                          {order.shippingAddress?.phone}
+                        </p>
                       </div>
                       <div className="flex items-center justify-between gap-2 text-sm">
                         <span>
@@ -792,12 +792,12 @@ export default function PickupOperationsPage({ admin = false }) {
                             Expires {dateLabel(order.handoffOtpExpiresAt)}
                           </p>
                           {!order.paymentEligible && (
-                            <p className="text-rose-600">Payment not eligible — contact admin.</p>
+                            <p className="text-rose-600">Payment not eligible - contact admin.</p>
                           )}
                         </div>
                       )}
                       {order.status === "picked_up" && (
-                        <p className="text-xs text-text-muted">
+                        <p className="text-xs text-text-secondary">
                           Collected {dateLabel(order.completedAt)}
                           {order.pickupConfirmedBy?.name && ` · ${order.pickupConfirmedBy.name}`}
                         </p>
@@ -832,7 +832,7 @@ export default function PickupOperationsPage({ admin = false }) {
                 })}
               </div>
             )}
-            <div className="flex items-center justify-between gap-2 text-sm text-text-muted">
+            <div className="flex items-center justify-between gap-2 text-sm text-text-secondary">
               <span>
                 Page {page} of {pages} · {ordersQuery.data?.meta?.total || 0} orders
               </span>

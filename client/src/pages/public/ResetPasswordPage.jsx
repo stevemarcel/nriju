@@ -156,7 +156,7 @@ export default function ResetPasswordPage() {
     >
       {done ? (
         <div className="space-y-5" role="status">
-          <div className="flex items-start gap-3 rounded-xl border border-border-soft bg-background-soft p-4">
+          <div className="flex items-start gap-3 rounded-card border border-border-soft bg-background-soft p-4">
             <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden="true" />
             <div>
               <p className="font-semibold text-text">Password successfully changed</p>
@@ -173,7 +173,7 @@ export default function ResetPasswordPage() {
         <div className="space-y-4">
           <div
             role="alert"
-            className="flex items-start gap-3 rounded-xl border border-error-border bg-error-soft p-4 text-error"
+            className="flex items-start gap-3 rounded-card border border-error-border bg-error-soft p-4 text-error"
           >
             <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
             <div>
@@ -197,7 +197,7 @@ export default function ResetPasswordPage() {
             {error && (
               <div
                 role="alert"
-                className="flex items-start gap-3 rounded-xl border border-error-border bg-error-soft p-4 text-sm text-error"
+                className="flex items-start gap-3 rounded-card border border-error-border bg-error-soft p-4 text-sm text-error"
               >
                 <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
                 <div>
@@ -218,7 +218,7 @@ export default function ResetPasswordPage() {
             />
             <div
               id="password-guidance"
-              className="rounded-xl border border-border-soft bg-background-soft p-4"
+              className="rounded-card border border-border-soft bg-background-soft p-4"
             >
               <p className="mb-2 text-sm font-semibold text-text">Create a strong password</p>
               <ul className="space-y-2" aria-live="polite">

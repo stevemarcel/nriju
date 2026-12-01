@@ -44,7 +44,7 @@ const ContactPage = () => {
   const mapEmbedUrl = `https://maps.google.com/maps?q=${mapQuery}&z=15&output=embed`;
 
   return (
-    <main className="bg-background">
+    <main className="bg-background-soft">
       {/* Hero */}
       <section className="relative bg-text py-16 sm:py-20">
         {heroImageAvailable ? (
@@ -73,40 +73,43 @@ const ContactPage = () => {
         </div>
       </section>
 
-      <section className="py-16 px-3 sm:px-4 sm:py-20">
+      <section className="py-10 px-4 sm:px-6 sm:py-14">
         <div className="mx-auto w-full max-w-screen-2xl">
           <div className="grid lg:grid-cols-2 gap-12">
             {/* Contact details */}
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.5em] text-primary mb-4">
+              <p className="text-xs font-bold uppercase tracking-widest text-primary mb-4">
                 Find Us
               </p>
               <h2 className="font-heading text-3xl font-bold leading-tight mb-6">
                 Visit our kitchen
               </h2>
               <div className="space-y-5">
-                <div className="flex items-start gap-4">
-                  <div className="w-11 h-11 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                <div className="flex items-start gap-4 rounded-xl border border-border-soft bg-background p-4 shadow-sm">
+                  <div className="w-11 h-11 rounded-xl bg-accent-soft flex items-center justify-center shrink-0">
                     <MapPin className="w-5 h-5 text-primary" />
                   </div>
                   <div>
                     <h3 className="font-semibold text-sm">Visit Us</h3>
-                    <p className="text-text-muted text-sm">{address}</p>
+                    <p className="text-text-secondary text-sm">{address}</p>
                   </div>
                 </div>
-                <div className="flex items-start gap-4">
-                  <div className="w-11 h-11 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                <div className="flex items-start gap-4 rounded-xl border border-border-soft bg-background p-4 shadow-sm">
+                  <div className="w-11 h-11 rounded-xl bg-accent-soft flex items-center justify-center shrink-0">
                     <Phone className="w-5 h-5 text-primary" />
                   </div>
                   <div>
                     <h3 className="font-semibold text-sm">Call us</h3>
-                    <a href={phoneHref(phone)} className="text-text-muted text-sm nr-hover-text">
+                    <a
+                      href={phoneHref(phone)}
+                      className="text-text-secondary text-sm nr-hover-text"
+                    >
                       {phone}
                     </a>
                   </div>
                 </div>
-                <div className="flex items-start gap-4">
-                  <div className="w-11 h-11 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                <div className="flex items-start gap-4 rounded-xl border border-border-soft bg-background p-4 shadow-sm">
+                  <div className="w-11 h-11 rounded-xl bg-accent-soft flex items-center justify-center shrink-0">
                     <FaWhatsapp className="w-5 h-5 text-primary" />
                   </div>
                   <div>
@@ -115,30 +118,33 @@ const ContactPage = () => {
                       href={whatsappHref(whatsapp)}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="text-text-muted text-sm nr-hover-text"
+                      className="text-text-secondary text-sm nr-hover-text"
                     >
                       {whatsapp}
                     </a>
                   </div>
                 </div>
-                <div className="flex items-start gap-4">
-                  <div className="w-11 h-11 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                <div className="flex items-start gap-4 rounded-xl border border-border-soft bg-background p-4 shadow-sm">
+                  <div className="w-11 h-11 rounded-xl bg-accent-soft flex items-center justify-center shrink-0">
                     <Mail className="w-5 h-5 text-primary" />
                   </div>
                   <div>
                     <h3 className="font-semibold text-sm">Email</h3>
-                    <a href={`mailto:${email}`} className="text-text-muted text-sm nr-hover-text">
+                    <a
+                      href={`mailto:${email}`}
+                      className="text-text-secondary text-sm nr-hover-text"
+                    >
                       {email}
                     </a>
                   </div>
                 </div>
-                <div className="flex items-start gap-4">
-                  <div className="w-11 h-11 rounded-lg bg-primary/10 flex items-center justify-center shrink-0">
+                <div className="flex items-start gap-4 rounded-xl border border-border-soft bg-background p-4 shadow-sm">
+                  <div className="w-11 h-11 rounded-xl bg-accent-soft flex items-center justify-center shrink-0">
                     <Clock className="w-5 h-5 text-primary" />
                   </div>
                   <div>
                     <h3 className="font-semibold text-sm">Opening Hours</h3>
-                    <p className="text-text-muted text-sm">{hours}</p>
+                    <p className="text-text-secondary text-sm">{hours}</p>
                   </div>
                 </div>
               </div>
@@ -167,7 +173,7 @@ const ContactPage = () => {
 
             {/* Map */}
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.5em] text-primary mb-4">
+              <p className="text-xs font-bold uppercase tracking-widest text-primary mb-4">
                 Our Location
               </p>
               <h2 className="font-heading text-3xl font-bold leading-tight mb-6">
@@ -199,7 +205,7 @@ const ContactPage = () => {
           </div>
 
           {/* Quick Links */}
-          <div className="mt-12 overflow-hidden rounded-[20px] border border-border/60 bg-surface shadow-sm">
+          <div className="mt-12 overflow-hidden rounded-card border border-border-soft bg-background shadow-sm">
             <div className="p-4 sm:px-5">
               <h2 className="font-heading text-lg font-semibold text-text">Quick Links</h2>
             </div>
@@ -208,7 +214,7 @@ const ContactPage = () => {
                 <Link
                   key={label}
                   to={to}
-                  className={`justify-start gap-3 ${primary ? "btn-primary" : "btn-neutral"}`}
+                  className={`justify-start gap-3 ${primary ? "btn-primary" : "btn-outline"}`}
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span className="min-w-0 flex-1 truncate">{label}</span>

@@ -105,12 +105,10 @@ router.use((error, _req, res, next) => {
   if (Number.isInteger(status) && status >= 400 && status < 500 && error.name === "Error")
     return res.status(status).json({ success: false, message: error.message });
   if (status === 503)
-    return res
-      .status(503)
-      .json({
-        success: false,
-        message: "Account recovery is temporarily unavailable. Contact support.",
-      });
+    return res.status(503).json({
+      success: false,
+      message: "Account recovery is temporarily unavailable. Contact support.",
+    });
   console.error("Account recovery request failed:", error.name);
   return res
     .status(500)

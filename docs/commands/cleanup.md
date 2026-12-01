@@ -1,4 +1,4 @@
-# Cleanup command — reusable instruction
+# Cleanup command - reusable instruction
 
 Use this document as an agent prompt, not a shell formatter. The agent must first read `AGENTS.md` and the entire target files.
 
@@ -55,3 +55,5 @@ npm run build --prefix client
 Client lint uses the already declared ESLint and React Hooks plugin. Unused-variable and effect-dependency reports are warnings for manual review; hook-order, debugger, unreachable-code and syntax errors fail the check. It cannot enforce prose quality, reliably identify all dead files or safely reorder components automatically. Do not use `--fix` as a substitute for this workflow.
 
 The test command excludes `*Integration.test.js` and removes the existing integration URI and browser opt-in variables from its child environment. Use the workflow audit's dedicated integration instructions for database testing. Keep unit and integration suites, even if they overlap in subject matter: they test different levels of the system.
+
+Use ASCII hyphens in authored text and comments. The read-only cleanup check rejects U+2014 in first-party source; do not rewrite customer data or generated/vendor files.

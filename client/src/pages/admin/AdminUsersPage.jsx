@@ -312,7 +312,7 @@ const AdminUsersPage = () => {
         </div>
       </AdminFilterBar>
 
-      <div className="bg-surface rounded-[20px] shadow-sm border border-border/60 overflow-hidden">
+      <div className="admin-panel overflow-hidden">
         <AdminTableHeader
           title="User accounts"
           description="Review access, roles and account status."
@@ -394,7 +394,7 @@ const AdminUsersPage = () => {
                       <div className="flex justify-center gap-1">
                         <button
                           onClick={() => navigate(`/admin/users/${u._id}`)}
-                          className="w-7 h-7 rounded bg-background-soft nr-hover-tint text-text-muted nr-hover-text transition-colors"
+                          className="btn-ghost btn-compact h-7 w-7 p-0"
                           title="View full profile"
                         >
                           <Eye className="w-3.5 h-3.5 mx-auto" />

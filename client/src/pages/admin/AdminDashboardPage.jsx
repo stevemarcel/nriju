@@ -272,13 +272,11 @@ const PanelLink = ({ to, children }) => (
 );
 
 const DashboardPanel = ({ title, description, action, children, className = "" }) => (
-  <section
-    className={`min-w-0 overflow-hidden rounded-[20px] border border-border/60 bg-surface shadow-sm ${className}`}
-  >
+  <section className={`min-w-0 overflow-hidden admin-panel ${className}`}>
     <header className="flex flex-col gap-3 border-b border-border/60 p-4 sm:flex-row sm:items-start sm:justify-between sm:px-5">
       <div className="min-w-0">
         <h2 className="font-heading text-lg font-semibold text-text">{title}</h2>
-        {description ? <p className="text-xs text-text-muted">{description}</p> : null}
+        {description ? <p className="text-xs text-text-secondary">{description}</p> : null}
       </div>
       {action ? <div className="shrink-0">{action}</div> : null}
     </header>
@@ -287,11 +285,11 @@ const DashboardPanel = ({ title, description, action, children, className = "" }
 );
 
 const SummaryCard = ({ title, description, to, linkLabel, icon: Icon, tone, children }) => (
-  <section className="rounded-[20px] border border-border/60 bg-surface p-4 shadow-sm sm:p-5">
+  <section className="admin-panel p-4 sm:p-5">
     <div className="mb-4 flex items-start justify-between gap-3 border-b border-border/60 pb-3">
       <div>
         <h2 className="font-heading font-semibold text-text">{title}</h2>
-        <p className="text-xs text-text-muted">{description}</p>
+        <p className="text-xs text-text-secondary">{description}</p>
       </div>
       <PanelLink to={to}>{linkLabel}</PanelLink>
     </div>
@@ -340,28 +338,28 @@ const AdminDashboardPage = () => {
       value: formatNaira(stats?.inventory?.stockValue || 0),
       icon: Boxes,
       tone: "success",
-      meta: <span className="text-right text-xs text-text-muted">Known stock costs</span>,
+      meta: <span className="text-right text-xs text-text-secondary">Known stock costs</span>,
     },
     {
       label: "Customers",
       value: Number(stats?.counts?.customers || 0).toLocaleString("en-NG"),
       icon: Users,
       tone: "warning",
-      meta: <span className="text-right text-xs text-text-muted">Customer accounts</span>,
+      meta: <span className="text-right text-xs text-text-secondary">Customer accounts</span>,
     },
     {
       label: "Active products",
       value: Number(stats?.counts?.activeProducts || 0).toLocaleString("en-NG"),
       icon: Package,
       tone: "primary",
-      meta: <span className="text-right text-xs text-text-muted">Active catalogue</span>,
+      meta: <span className="text-right text-xs text-text-secondary">Active catalogue</span>,
     },
     {
       label: "Low stock alerts",
       value: Number(stats?.counts?.lowStock || 0).toLocaleString("en-NG"),
       icon: TriangleAlert,
       tone: "danger",
-      meta: <span className="text-right text-xs text-text-muted">Needs replenishment</span>,
+      meta: <span className="text-right text-xs text-text-secondary">Needs replenishment</span>,
     },
   ];
 
@@ -613,7 +611,7 @@ const AdminDashboardPage = () => {
             ].map(([value, label]) => (
               <div key={label}>
                 <strong className="block font-heading text-xl text-text">{value}</strong>
-                <span className="text-xs text-text-muted">{label}</span>
+                <span className="text-xs text-text-secondary">{label}</span>
               </div>
             ))}
           </div>
@@ -632,13 +630,13 @@ const AdminDashboardPage = () => {
               <strong className="block font-heading text-xl text-text">
                 {stats?.reviews?.averageRating || 0} / 5
               </strong>
-              <span className="text-xs text-text-muted">Approved rating</span>
+              <span className="text-xs text-text-secondary">Approved rating</span>
             </div>
             <div>
               <strong className="block font-heading text-xl text-text">
                 {stats?.reviews?.total || 0}
               </strong>
-              <span className="text-xs text-text-muted">Total reviews</span>
+              <span className="text-xs text-text-secondary">Total reviews</span>
             </div>
           </div>
         </SummaryCard>

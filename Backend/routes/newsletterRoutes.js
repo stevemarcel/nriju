@@ -12,7 +12,7 @@ const router = Router();
 // Public subscription endpoint
 router.post("/", subscribe);
 
-// Admin-only management routes — auth middleware must be applied upstream
+// Admin-only management routes - auth middleware must be applied upstream
 router.use(auth);
 router.use(admin);
 router.get("/", getSubscribers);

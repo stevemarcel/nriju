@@ -8,7 +8,7 @@ import { getCategoryIcon } from "../../utils/categoryIcons";
 import { toKobo } from "../../utils/formatMoney";
 import Dropdown from "../ui/Dropdown";
 import ImageUpload from "../ui/ImageUpload";
-import { ADMIN_FIELD_CLASS, AdminCircleCheckbox, AdminModalHeader } from "./AdminModalPrimitives";
+import { AdminCircleCheckbox, AdminModalHeader } from "./AdminModalPrimitives";
 
 // * Product units available for selection
 const PRODUCT_UNITS = [
@@ -325,7 +325,7 @@ const ProductFormModal = ({ mode, product, categories, onClose, onSaved }) => {
                     required
                     value={form.name}
                     onChange={(event) => handleChange("name", event.target.value)}
-                    className={ADMIN_FIELD_CLASS}
+                    className="admin-field"
                   />
                 </FormField>
 
@@ -341,7 +341,7 @@ const ProductFormModal = ({ mode, product, categories, onClose, onSaved }) => {
                     onChange={(event) => handleChange("description", event.target.value)}
                     rows={4}
                     aria-describedby="product-description-hint"
-                    className={`${ADMIN_FIELD_CLASS} resize-y`}
+                    className={`admin-field resize-y`}
                   />
                 </FormField>
               </div>
@@ -360,7 +360,7 @@ const ProductFormModal = ({ mode, product, categories, onClose, onSaved }) => {
                     onChange={(event) => handleChange("price", event.target.value)}
                     placeholder="0.00"
                     aria-describedby="product-price-hint"
-                    className={ADMIN_FIELD_CLASS}
+                    className="admin-field"
                   />
                 </FormField>
 
@@ -378,7 +378,7 @@ const ProductFormModal = ({ mode, product, categories, onClose, onSaved }) => {
                     onChange={(event) => handleChange("compareAtPrice", event.target.value)}
                     placeholder="0.00"
                     aria-describedby="product-compare-price-hint"
-                    className={ADMIN_FIELD_CLASS}
+                    className="admin-field"
                   />
                 </FormField>
 
@@ -396,7 +396,7 @@ const ProductFormModal = ({ mode, product, categories, onClose, onSaved }) => {
                     onChange={(event) => handleChange("costPrice", event.target.value)}
                     placeholder="0.00"
                     aria-describedby="product-cost-price-hint"
-                    className={ADMIN_FIELD_CLASS}
+                    className="admin-field"
                   />
                 </FormField>
 
@@ -415,7 +415,7 @@ const ProductFormModal = ({ mode, product, categories, onClose, onSaved }) => {
                       onChange={(event) => handleChange("stock", event.target.value)}
                       placeholder="0"
                       aria-describedby="product-opening-stock-hint"
-                      className={ADMIN_FIELD_CLASS}
+                      className="admin-field"
                     />
                   </FormField>
                 ) : null}
@@ -570,7 +570,7 @@ const ProductFormModal = ({ mode, product, categories, onClose, onSaved }) => {
                   onChange={(event) => handleChange("tags", event.target.value)}
                   placeholder="jollof, party, bestseller"
                   aria-describedby="product-tags-hint"
-                  className={ADMIN_FIELD_CLASS}
+                  className="admin-field"
                 />
               </FormField>
             </FormSection>

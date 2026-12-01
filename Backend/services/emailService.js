@@ -2,7 +2,7 @@ import { recipientName } from "../utils/securityActivity.js";
 import { BrevoClient } from "@getbrevo/brevo";
 import { ensureBrandedHtml } from "./emailTemplates.js";
 
-// Lazily created — avoids crashing at import time if env is missing.
+// Lazily created - avoids crashing at import time if env is missing.
 let _client = null;
 const getClient = () => {
   if (_client) return _client;

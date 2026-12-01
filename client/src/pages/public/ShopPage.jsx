@@ -128,9 +128,9 @@ const ShopPage = () => {
   };
 
   return (
-    <main className="bg-background px-3 py-6 sm:px-4 sm:py-10">
+    <main className="bg-background-soft px-3 py-6 sm:px-6 sm:py-8 lg:px-8">
       <div className="mx-auto w-full max-w-screen-2xl">
-        <header className="grid gap-5 border-b border-border pb-6 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,32rem)] lg:items-end">
+        <header className="account-card grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,32rem)] lg:items-end">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">Nriju shop</p>
             <h1 className="mt-2 max-w-3xl font-heading text-3xl font-bold leading-tight text-text sm:text-4xl">
@@ -163,7 +163,7 @@ const ShopPage = () => {
               }}
               placeholder="Search products"
               aria-label="Search products"
-              className="h-12 w-full min-w-0 rounded-input border border-border bg-surface pl-11 pr-4 text-sm text-text outline-none transition-colors placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/15"
+              className="account-field h-12 min-w-0 pl-11 pr-4"
             />
           </form>
         </header>
@@ -187,7 +187,7 @@ const ShopPage = () => {
 
         <div className="mt-6 grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)]">
           <aside
-            className="hidden self-start lg:sticky lg:top-24 lg:block"
+            className="account-card hidden self-start lg:sticky lg:top-24 lg:block lg:p-4"
             aria-label="Shop filters"
           >
             <div className="border-b border-border pb-5">
@@ -240,7 +240,7 @@ const ShopPage = () => {
                 <h2 id="shop-results-heading" className="font-heading text-xl font-bold text-text">
                   Products
                 </h2>
-                <p className="mt-1 text-xs text-text-muted" aria-live="polite">
+                <p className="mt-1 text-xs text-text-secondary" aria-live="polite">
                   {isPending
                     ? "Loading products"
                     : `${products.length} of ${meta?.total || 0} products`}
@@ -289,7 +289,7 @@ const ShopPage = () => {
             {isPending ? (
               <ProductGridSkeleton />
             ) : isError ? (
-              <div className="flex min-h-72 flex-col items-center justify-center rounded-card border border-border bg-surface px-6 text-center">
+              <div className="flex min-h-72 flex-col items-center justify-center account-card px-6 text-center">
                 <PackageSearch className="h-9 w-9 text-primary" aria-hidden="true" />
                 <h3 className="mt-4 font-heading text-lg font-bold text-text">
                   Products could not be loaded
@@ -299,7 +299,7 @@ const ShopPage = () => {
                 </p>
               </div>
             ) : products.length === 0 ? (
-              <div className="flex min-h-72 flex-col items-center justify-center rounded-card border border-border bg-surface px-6 text-center">
+              <div className="flex min-h-72 flex-col items-center justify-center account-card px-6 text-center">
                 <PackageSearch className="h-9 w-9 text-primary" aria-hidden="true" />
                 <h3 className="mt-4 font-heading text-lg font-bold text-text">No products found</h3>
                 <p className="mt-2 max-w-md text-sm leading-6 text-text-secondary">
@@ -333,7 +333,7 @@ const ShopPage = () => {
 
         {recommendations.length > 0 ? (
           <section
-            className="mt-16 border-t border-border pt-10 sm:mt-20"
+            className="mt-10 border-t border-border-soft pt-8 sm:mt-14"
             aria-labelledby="recommendations-title"
           >
             <div className="mb-5 flex items-end justify-between gap-4">
@@ -353,7 +353,7 @@ const ShopPage = () => {
                   type="button"
                   onClick={() => scrollRecommendations(-1)}
                   aria-label="Scroll recommendations left"
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface text-text-secondary transition-colors nr-hover-border nr-hover-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                  className="btn-outline h-10 min-h-10 w-10 p-0"
                 >
                   <ChevronLeft className="h-4 w-4" aria-hidden="true" />
                 </button>
@@ -361,7 +361,7 @@ const ShopPage = () => {
                   type="button"
                   onClick={() => scrollRecommendations(1)}
                   aria-label="Scroll recommendations right"
-                  className="flex h-10 w-10 items-center justify-center rounded-full border border-border bg-surface text-text-secondary transition-colors nr-hover-border nr-hover-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30"
+                  className="btn-outline h-10 min-h-10 w-10 p-0"
                 >
                   <ChevronRight className="h-4 w-4" aria-hidden="true" />
                 </button>

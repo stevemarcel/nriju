@@ -28,7 +28,7 @@ const paymentSchema = new mongoose.Schema(
         validator: Number.isInteger,
         message: "Payment amount must be integer kobo.",
       },
-    }, // integer kobo — Paystack expects this natively, passes through unchanged
+    }, // integer kobo - Paystack expects this natively, passes through unchanged
     channel: {
       type: String,
       trim: true,

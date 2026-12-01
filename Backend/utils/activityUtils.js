@@ -67,7 +67,7 @@ export const skipActivityLog = (req) => {
 };
 
 export const formatNairaFromKobo = (value) => {
-  if (value === null || value === undefined || value === "") return "—";
+  if (value === null || value === undefined || value === "") return "-";
   const amount = Number(value);
   if (!Number.isFinite(amount)) return String(value);
 

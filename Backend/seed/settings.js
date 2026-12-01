@@ -1,4 +1,4 @@
-// Seed store settings — NR-05
+// Seed store settings - NR-05
 // Money values (delivery fees) are stored as INTEGER KOBO, matching the
 // convention used everywhere else in the app. Naira only appears at render
 // time (AdminSettingsPage converts naira -> kobo on save, DeliveryPage

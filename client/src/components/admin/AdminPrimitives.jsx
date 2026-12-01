@@ -12,15 +12,15 @@ const AdminPageHeader = ({ title, subtitle, action }) => (
   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
     <div>
       <h1 className="font-heading text-2xl md:text-3xl font-bold text-text">{title}</h1>
-      {subtitle && <p className="text-text-muted text-sm mt-1">{subtitle}</p>}
+      {subtitle && <p className="text-text-secondary text-sm mt-1">{subtitle}</p>}
     </div>
-    {/* Action button slot — renders whatever action prop passes through */}
+    {/* Action button slot - renders whatever action prop passes through */}
     {action && <div>{action}</div>}
   </div>
 );
 
 // ? Card used for stats on admin dashboards; colour codes by `tone`.
-// Calls pass a `tones` map — primary/success/warning/danger — to drive icon background.
+// Calls pass a `tones` map - primary/success/warning/danger - to drive icon background.
 const AdminStatCard = ({ label, value, icon: Icon, tone = "primary", meta, loading = false }) => {
   // * Maps shorthand tone names to their Tailwind classes.
   const tones = {
@@ -31,8 +31,8 @@ const AdminStatCard = ({ label, value, icon: Icon, tone = "primary", meta, loadi
   };
 
   return (
-    <div className="relative min-w-0 overflow-hidden rounded-[20px] border border-border/60 bg-surface p-4 shadow-sm sm:p-5">
-      {/* Top row — icon + label on the left, optional meta chip on the right */}
+    <div className="relative min-w-0 overflow-hidden admin-panel p-4 sm:p-5">
+      {/* Top row - icon + label on the left, optional meta chip on the right */}
       <div className="relative z-10 mb-3 flex items-start justify-between gap-3">
         <span className={`rounded-xl p-2 ${tones[tone] || tones.primary}`}>
           <Icon className="h-5 w-5" aria-hidden="true" />
@@ -40,11 +40,11 @@ const AdminStatCard = ({ label, value, icon: Icon, tone = "primary", meta, loadi
         {meta}
       </div>
       {/* Stat label */}
-      <p className="relative z-10 text-sm font-medium text-text-muted">{label}</p>
-      {/* Stat value — spinner while loading, otherwise the passed `value` */}
+      <p className="relative z-10 text-sm font-medium text-text-secondary">{label}</p>
+      {/* Stat value - spinner while loading, otherwise the passed `value` */}
       <div className="relative z-10 mt-1 min-h-8 wrap-break-word font-heading text-2xl font-bold text-text">
         {loading ? (
-          // * Spinner — uses role="status" so screen readers announce it as a live update.
+          // * Spinner - uses role="status" so screen readers announce it as a live update.
           <span className="inline-flex items-center gap-2" role="status">
             <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden="true" />
             <span className="sr-only">Loading {label.toLowerCase()}</span>
@@ -53,7 +53,7 @@ const AdminStatCard = ({ label, value, icon: Icon, tone = "primary", meta, loadi
           value
         )}
       </div>
-      {/* Decorative curve — pointer-events-none, purely visual branding accent */}
+      {/* Decorative curve - pointer-events-none, purely visual branding accent */}
       <svg
         className="pointer-events-none absolute -bottom-2 -right-2 h-20 w-20 text-primary/5"
         viewBox="0 0 100 100"
@@ -72,11 +72,11 @@ const AdminTableHeader = ({ title, description, total, countLabel = "items" }) =
     {/* Title and optional description */}
     <div>
       <h2 className="font-heading text-lg font-semibold text-text">{title}</h2>
-      {description ? <p className="text-xs text-text-muted">{description}</p> : null}
+      {description ? <p className="text-xs text-text-secondary">{description}</p> : null}
     </div>
-    {/* Item count — right-aligned; only shown when `total` is a finite number */}
+    {/* Item count - right-aligned; only shown when `total` is a finite number */}
     {Number.isFinite(Number(total)) ? (
-      <span className="shrink-0 text-xs text-text-muted">
+      <span className="shrink-0 text-xs text-text-secondary">
         {Number(total).toLocaleString("en-NG")} {countLabel}
       </span>
     ) : null}
@@ -84,7 +84,7 @@ const AdminTableHeader = ({ title, description, total, countLabel = "items" }) =
 );
 
 // ? Small badge that displays a status value using a caller-provided colour map.
-// When `dot=true`, renders a small dot instead of an icon — useful for binary on/off fields.
+// When `dot=true`, renders a small dot instead of an icon - useful for binary on/off fields.
 const StatusPill = ({ status, map, dot = false }) => {
   // * Falls back to plain unstyled label if the caller's map doesn't have this status.
   const cfg = map[status] || {
@@ -95,7 +95,7 @@ const StatusPill = ({ status, map, dot = false }) => {
     <span
       className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium ${cfg.cls}`}
     >
-      {/* Dot or icon — dot mode for binary fields, icon otherwise */}
+      {/* Dot or icon - dot mode for binary fields, icon otherwise */}
       {dot ? (
         <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${cfg.dotColor || "bg-current"}`} />
       ) : (
@@ -116,7 +116,7 @@ const TableSkeleton = ({ rows = 6, cols = 4 }) => (
       {[...Array(rows)].map((_, r) => (
         <div key={r} className="flex items-center gap-4 p-4">
           {[...Array(cols)].map((_, c) => (
-            <div key={c} className="h-4 bg-background rounded flex-1 animate-pulse" />
+            <div key={c} className="nr-skeleton h-4 flex-1" />
           ))}
         </div>
       ))}
@@ -128,11 +128,11 @@ const TableSkeleton = ({ rows = 6, cols = 4 }) => (
 // Calls pass their own icon/title/description/action so the message stays contextual.
 const EmptyState = ({ icon, title, description, action }) => (
   <div className="text-center py-16 bg-surface rounded-xl border border-dashed border-border">
-    {/* Icon — large decorative symbol at the top */}
+    {/* Icon - large decorative symbol at the top */}
     {icon && <div className="text-4xl mb-4">{icon}</div>}
     <h3 className="font-heading text-lg font-semibold mb-1">{title}</h3>
     {description && <p className="text-text-muted text-sm mb-6 max-w-md mx-auto">{description}</p>}
-    {/* Optional action button — typically "Add new" to encourage returning from empty state */}
+    {/* Optional action button - typically "Add new" to encourage returning from empty state */}
     {action}
   </div>
 );
@@ -140,7 +140,7 @@ const EmptyState = ({ icon, title, description, action }) => (
 // ? Dropdown-triggered ellipsis between page-number groups in Pagination.
 // Renders a compact pop-over with every skipped page so the user can jump without clicking through each one.
 const PaginationGap = ({ pages, position, onSelect }) => {
-  // * Captures the gap boundaries once — used for the screen-reader label only.
+  // * Captures the gap boundaries once - used for the screen-reader label only.
   const firstPage = pages[0];
   const lastPage = pages[pages.length - 1];
 
@@ -159,7 +159,7 @@ const PaginationGap = ({ pages, position, onSelect }) => {
       menuClassName="max-h-60 min-w-24 overflow-y-auto overscroll-contain p-1"
       triggerClassName="h-6 w-6 shrink-0 justify-center rounded-full p-0 text-xs font-semibold text-text-secondary nr-hover-tint nr-hover-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 sm:h-8 sm:w-8 sm:text-sm"
     >
-      {/* Skip-page options — rendered from the hidden pages the visible range omitted */}
+      {/* Skip-page options - rendered from the hidden pages the visible range omitted */}
       {pages.map((hiddenPage) => (
         <button
           key={hiddenPage}
@@ -176,14 +176,14 @@ const PaginationGap = ({ pages, position, onSelect }) => {
   );
 };
 
-// ? Full-pagination control — prev button, numbered page list with gap dropdowns, next button.
+// ? Full-pagination control - prev button, numbered page list with gap dropdowns, next button.
 // Delegates the visible-range calculation to getPaginationItems() so this component stays dumb about algorithm details.
 const Pagination = ({ page, total, limit, onChange }) => {
   // * Guard: nothing to paginate when there's at most one page.
   const pages = Math.max(1, Math.ceil(total / limit));
   if (pages <= 1) return null;
 
-  // * Clamped navigation handler — prevents going below 1 or above the final page.
+  // * Clamped navigation handler - prevents going below 1 or above the final page.
   const go = (p) => onChange(Math.min(Math.max(1, p), pages));
 
   // * Computes which page numbers and gaps to render for the current window.
@@ -194,7 +194,7 @@ const Pagination = ({ page, total, limit, onChange }) => {
       aria-label="Table pagination"
       className="flex w-full min-w-0 items-center justify-center gap-0.5 sm:gap-3"
     >
-      {/* Previous page button — disabled on the first page */}
+      {/* Previous page button - disabled on the first page */}
       <button
         type="button"
         onClick={() => go(page - 1)}
@@ -205,7 +205,7 @@ const Pagination = ({ page, total, limit, onChange }) => {
         <ChevronLeft className="h-4 w-4" aria-hidden="true" />
       </button>
 
-      {/* Page number strip — renders each visible page or a PaginationGap dropdown */}
+      {/* Page number strip - renders each visible page or a PaginationGap dropdown */}
       <div className="flex min-w-0 items-center gap-0.5 rounded-full border border-border bg-surface px-1 py-1 sm:gap-1 sm:px-2">
         {items.map((item) => {
           if (item.type === "gap") {
@@ -240,7 +240,7 @@ const Pagination = ({ page, total, limit, onChange }) => {
         })}
       </div>
 
-      {/* Next page button — disabled on the final page */}
+      {/* Next page button - disabled on the final page */}
       <button
         type="button"
         onClick={() => go(page + 1)}
@@ -254,7 +254,7 @@ const Pagination = ({ page, total, limit, onChange }) => {
   );
 };
 
-// ? Wraps Pagination in a bottom bar with a subtle top border — matches the admin table footer style.
+// ? Wraps Pagination in a bottom bar with a subtle top border - matches the admin table footer style.
 const AdminTablePagination = (props) => {
   // * Re-computes the page count here rather than letting Pagination do it, so we can short-circuit before rendering anything when there's only one page.
   const pages = Math.ceil(Number(props.total || 0) / Number(props.limit || 1));
@@ -267,12 +267,13 @@ const AdminTablePagination = (props) => {
   );
 };
 
-// * Responsive grid classes for the filter bar search column across 0–3 filters.
+// * Responsive grid classes accommodate up to four filters.
 const FILTER_GRID_CLASSES = {
   0: "grid-cols-1",
   1: "grid-cols-1 sm:grid-cols-[minmax(0,1.75fr)_minmax(170px,1fr)]",
   2: "grid-cols-1 sm:grid-cols-2 xl:grid-cols-[minmax(220px,1.5fr)_repeat(2,minmax(170px,1fr))]",
   3: "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-[minmax(220px,1.5fr)_repeat(3,minmax(150px,1fr))]",
+  4: "grid-cols-1 sm:grid-cols-2 xl:grid-cols-4",
 };
 
 // * Class overrides for the search input cell within the filter-grid, scoped by filter-count.
@@ -281,9 +282,10 @@ const SEARCH_GRID_CLASSES = {
   1: "",
   2: "sm:col-span-2 xl:col-span-1",
   3: "sm:col-span-2 lg:col-span-3 xl:col-span-1",
+  4: "sm:col-span-2 xl:col-span-4",
 };
 
-// ? Search input styled for the admin filter bar — left-padded for the optional icon.
+// ? Search input styled for the admin filter bar - left-padded for the optional icon.
 // Accepts a custom lucide icon via the `icon` prop; defaults to the imported Search glyph.
 const AdminSearchInput = ({
   value,
@@ -304,23 +306,20 @@ const AdminSearchInput = ({
       onChange={(event) => onChange(event.target.value)}
       placeholder={placeholder}
       aria-label={ariaLabel || placeholder}
-      className="w-full rounded-lg border border-border bg-primary/5 py-2.5 pl-9 pr-3 text-sm transition-colors focus:border-primary focus:outline-none"
+      className="admin-field pl-9 pr-3"
     />
   </div>
 );
 
-// ? Filter bar container used by admin list pages; wraps a search input and up to three select-based filters.
-// `filterCount` drives responsive grid layout (0–3); values outside that range clamp silently.
+// ? Filter bar container used by admin list pages; wraps a search input and up to four select-based filters.
+// `filterCount` drives responsive grid layout (0–4); values outside that range clamp silently.
 const AdminFilterBar = ({ search, filterCount = 0, children, ariaLabel = "List filters" }) => {
-  // * Clamps filterCount to [0, 3] — any value beyond 3 gets treated as 3 so the CSS class map stays valid.
-  const supportedCount = Math.min(Math.max(Number(filterCount) || 0, 0), 3);
+  // * Clamps filterCount to [0, 4] - any value beyond 4 gets treated as 4 so the CSS class map stays valid.
+  const supportedCount = Math.min(Math.max(Number(filterCount) || 0, 0), 4);
 
   return (
-    <section
-      aria-label={ariaLabel}
-      className="rounded-[20px] border border-border/60 bg-surface p-4 shadow-sm"
-    >
-      {/* Responsive filter grid — search takes a larger share on wider screens */}
+    <section aria-label={ariaLabel} className="admin-panel p-4">
+      {/* Responsive filter grid - search takes a larger share on wider screens */}
       <div className={`grid gap-3 ${FILTER_GRID_CLASSES[supportedCount]}`}>
         <div className={`min-w-0 ${SEARCH_GRID_CLASSES[supportedCount]}`}>{search}</div>
         {children}

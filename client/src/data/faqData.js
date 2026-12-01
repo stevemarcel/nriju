@@ -10,7 +10,7 @@ import {
   UserRound,
 } from "lucide-react";
 
-// Category metadata — icon + label per the help-centre spec.
+// Category metadata - icon + label per the help-centre spec.
 export const CATEGORY_META = [
   { id: "orders", label: "Orders & Shopping", icon: ShoppingBag },
   { id: "delivery", label: "Delivery & Pickup", icon: Truck },

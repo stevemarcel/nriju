@@ -36,7 +36,7 @@ passport.use(
 
         // Case 3: brand-new Google signup
         // Download and upload the Google photo server-side so it lands in
-        // Cloudinary with a proper publicId — required for the crop editor.
+        // Cloudinary with a proper publicId - required for the crop editor.
         let avatarPublicId = "";
         let avatarUrl = "";
         if (profile.photos?.[0]?.value) {

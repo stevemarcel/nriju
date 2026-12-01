@@ -62,7 +62,7 @@ export default function AuthPageShell({
               </div>
               <Link
                 to="/shop"
-                className="inline-flex items-center gap-2 text-sm font-semibold text-white transition-opacity hover:opacity-85"
+                className="nr-focus inline-flex items-center gap-2 rounded-button px-3 py-2 text-sm font-semibold text-white nr-hover-inverse"
               >
                 <ShoppingBag className="h-4 w-4" aria-hidden="true" /> Continue browsing the shop
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />

@@ -213,7 +213,7 @@ const AdminInventoryPage = () => {
           tone="primary"
           loading={statsPending}
           meta={
-            <span className="max-w-28 text-right text-xs text-text-muted">
+            <span className="max-w-28 text-right text-xs text-text-secondary">
               Active catalogue items
             </span>
           }
@@ -225,7 +225,7 @@ const AdminInventoryPage = () => {
           tone="success"
           loading={statsPending}
           meta={
-            <span className="max-w-28 text-right text-xs text-text-muted">
+            <span className="max-w-28 text-right text-xs text-text-secondary">
               Batch cost with product fallback
             </span>
           }
@@ -237,7 +237,9 @@ const AdminInventoryPage = () => {
           tone="warning"
           loading={statsPending}
           meta={
-            <span className="max-w-28 text-right text-xs text-text-muted">Needs replenishment</span>
+            <span className="max-w-28 text-right text-xs text-text-secondary">
+              Needs replenishment
+            </span>
           }
         />
         <AdminStatCard
@@ -247,7 +249,9 @@ const AdminInventoryPage = () => {
           tone="danger"
           loading={statsPending}
           meta={
-            <span className="max-w-28 text-right text-xs text-text-muted">No available units</span>
+            <span className="max-w-28 text-right text-xs text-text-secondary">
+              No available units
+            </span>
           }
         />
       </section>
@@ -348,7 +352,7 @@ const AdminInventoryPage = () => {
       </AdminFilterBar>
 
       {/* Inventory list */}
-      <section className="overflow-hidden rounded-[20px] border border-border/60 bg-surface shadow-sm">
+      <section className="overflow-hidden admin-panel">
         <AdminTableHeader
           title="Stock by product"
           description="Manage available quantities and record stock movements."
@@ -392,7 +396,7 @@ const AdminInventoryPage = () => {
                     Number.isSafeInteger(Number(product.costPrice)) &&
                     Number(product.costPrice) >= 0;
                   const { Icon: CategoryIcon } =
-                    product.category && product.category !== "—"
+                    product.category && product.category !== "-"
                       ? getCategoryIcon(product.category)
                       : { Icon: FolderOpen };
 
@@ -414,14 +418,14 @@ const AdminInventoryPage = () => {
                           )}
                           <div className="min-w-0">
                             <p className="truncate font-medium text-text">{product.name}</p>
-                            <p className="text-xs text-text-muted">{product.unit || "—"}</p>
+                            <p className="text-xs text-text-secondary">{product.unit || "-"}</p>
                           </div>
                         </div>
                       </td>
                       <td className="px-4 py-3 text-text-muted">
                         <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
                           <CategoryIcon className="h-3.5 w-3.5" />
-                          {product.category || "—"}
+                          {product.category || "-"}
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right font-medium tabular-nums">
@@ -439,7 +443,7 @@ const AdminInventoryPage = () => {
                           <span className="font-semibold tabular-nums text-text">
                             {Number(product.stock ?? 0).toLocaleString("en-NG")}
                           </span>
-                          <span className="text-xs text-text-muted">{product.unit}</span>
+                          <span className="text-xs text-text-secondary">{product.unit}</span>
                         </span>
                       </td>
                       <td className="px-4 py-3 text-center">
@@ -497,7 +501,7 @@ const AdminInventoryPage = () => {
           />
         ) : null}
 
-        <p className="flex items-start gap-2 border-t border-border/60 bg-background-soft/30 px-4 py-3 text-xs text-text-muted sm:px-5">
+        <p className="flex items-start gap-2 border-t border-border/60 bg-background-soft/30 px-4 py-3 text-xs text-text-secondary sm:px-5">
           <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
           Stock cost value uses each batch's acquisition cost, with the product's saved cost as a
           fallback when a batch has no cost.

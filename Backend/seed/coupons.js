@@ -1,4 +1,4 @@
-// Seed coupons — NR-11
+// Seed coupons - NR-11
 // expiryDate is required by the Coupon schema.
 const expiry = (days) => new Date(Date.now() + days * 24 * 60 * 60 * 1000);
 

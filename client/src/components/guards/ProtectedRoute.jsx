@@ -24,7 +24,7 @@ const ProtectedRoute = ({ children }) => {
       </div>
     );
   // replace, not push: a pushed /login leaves the protected route behind in
-  // history, so Back re-enters it and gets bounced forward again — a trap.
+  // history, so Back re-enters it and gets bounced forward again - a trap.
   if (!user) return <Navigate to="/login" state={{ from: location }} replace />;
 
   if (user?.isVerified === false) return <Navigate to="/verify-email" replace />;

@@ -6,7 +6,6 @@ import { toast } from "sonner";
 import api from "../../services/api";
 import { AdminPageHeader, EmptyState, TableSkeleton } from "../../components/admin/AdminPrimitives";
 import { useAdminRealtimeRefresh } from "../../hooks/useAdminRealtimeRefresh";
-import { ADMIN_FIELD_CLASS, ADMIN_LABEL_CLASS } from "../../components/admin/AdminModalPrimitives";
 
 const EMPTY_LOCATION = {
   name: "",
@@ -88,7 +87,7 @@ const LocationForm = ({
 
         return (
           <div key={key} className={isWide ? "sm:col-span-2" : ""}>
-            <label htmlFor={`${initialValue._id || "new"}-${key}`} className={ADMIN_LABEL_CLASS}>
+            <label htmlFor={`${initialValue._id || "new"}-${key}`} className="admin-label">
               {label}
             </label>
             {isCoordinates ? (
@@ -108,7 +107,7 @@ const LocationForm = ({
                       },
                     }))
                   }
-                  className={`${ADMIN_FIELD_CLASS} flex-1`}
+                  className={`admin-field flex-1`}
                 />
                 <input
                   id={`${initialValue._id || "new"}-longitude`}
@@ -125,7 +124,7 @@ const LocationForm = ({
                       },
                     }))
                   }
-                  className={`${ADMIN_FIELD_CLASS} flex-1`}
+                  className={`admin-field flex-1`}
                 />
                 <button
                   type="button"
@@ -158,14 +157,14 @@ const LocationForm = ({
                 onChange={(event) =>
                   setValue((current) => ({ ...current, [key]: event.target.value }))
                 }
-                className={`${ADMIN_FIELD_CLASS} mt-1.5`}
+                className={`admin-field mt-1.5`}
               />
             )}
           </div>
         );
       })}
       <div>
-        <label htmlFor={`${initialValue._id || "new"}-sortOrder`} className={ADMIN_LABEL_CLASS}>
+        <label htmlFor={`${initialValue._id || "new"}-sortOrder`} className="admin-label">
           Display order
         </label>
         <input
@@ -180,13 +179,13 @@ const LocationForm = ({
               sortOrder: event.target.value,
             }))
           }
-          className={`${ADMIN_FIELD_CLASS} mt-1.5`}
+          className={`admin-field mt-1.5`}
         />
       </div>
       <div>
         <div>
-          <span className={ADMIN_LABEL_CLASS}>Availability</span>
-          <p className="mt-0.5 text-xs text-text-muted">
+          <span className="admin-label">Availability</span>
+          <p className="mt-0.5 text-xs text-text-secondary">
             Select so customers can see this location for pickup at checkout
           </p>
         </div>
@@ -270,7 +269,7 @@ const AdminPickupLocationsPage = () => {
       />
 
       {adding ? (
-        <section className="rounded-card border border-border-soft bg-surface p-5 shadow-sm">
+        <section className="admin-panel p-5">
           <h2 className="mb-5 font-heading text-lg font-bold text-text">New pickup location</h2>
           <LocationForm
             submitLabel="Create location"
@@ -292,10 +291,7 @@ const AdminPickupLocationsPage = () => {
 
       <div className="space-y-4">
         {locationsQuery.data?.map((location) => (
-          <section
-            key={location._id}
-            className="rounded-card border border-border-soft bg-surface p-5 shadow-sm"
-          >
+          <section key={location._id} className="admin-panel p-5">
             {editingId === location._id ? (
               <LocationForm
                 initialValue={location}
@@ -322,7 +318,7 @@ const AdminPickupLocationsPage = () => {
                     <p className="mt-1 text-sm text-text-secondary">
                       {location.addressLine}, {location.city}, {location.state}
                     </p>
-                    <p className="mt-1 text-xs text-text-muted">
+                    <p className="mt-1 text-xs text-text-secondary">
                       {location.code} · {location.openingHours}
                     </p>
                   </div>

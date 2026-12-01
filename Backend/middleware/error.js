@@ -1,6 +1,6 @@
-// Centralized error handler — never exposes stack traces or DB internals
+// Centralized error handler - never exposes stack traces or DB internals
 const notFound = (req, res, next) => {
-  const error = new Error(`Not Found — ${req.originalUrl}`);
+  const error = new Error(`Not Found - ${req.originalUrl}`);
   res.status(404);
   next(error);
 };

@@ -18,7 +18,7 @@ for (const byte of secret) {
   }
 }
 if (bits) base32 += alphabet[(accumulator << (5 - bits)) & 31];
-console.log("PRIVATE — provision only for this staff member. Do not share or commit the output.");
+console.log("PRIVATE - provision only for this staff member. Do not share or commit the output.");
 console.log(
   `Staff ID: ${staffId}\nManual authenticator key (Base32): ${base32}\nType: time-based / SHA1 / 6 digits / 30 seconds`,
 );

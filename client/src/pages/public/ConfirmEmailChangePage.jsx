@@ -59,7 +59,10 @@ export default function ConfirmEmailChangePage() {
       }
     >
       {error && (
-        <p role="alert" className="mb-4 rounded-xl bg-error-soft p-3 text-sm text-destructive">
+        <p
+          role="alert"
+          className="mb-4 rounded-card border border-error-border bg-error-soft p-4 text-sm text-destructive"
+        >
           {error}
         </p>
       )}

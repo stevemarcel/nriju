@@ -159,7 +159,7 @@ export const downloadAvatarFromCloudinary = async (publicId) => {
 
 /**
  * Download an image from any HTTPS URL and return its raw bytes with MIME type.
- * Used for Google OAuth avatars — fetched server-side so CORS is never an issue.
+ * Used for Google OAuth avatars - fetched server-side so CORS is never an issue.
  */
 export const downloadBufferFromUrl = async (url) => {
   if (!url) throw new Error("Source URL is empty.");

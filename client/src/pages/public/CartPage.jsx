@@ -201,7 +201,7 @@ const CartPage = () => {
   if (items.length === 0) {
     return (
       <main className="bg-background-soft px-3 py-10 sm:px-4 sm:py-16">
-        <div className="mx-auto flex min-h-112 w-full max-w-2xl flex-col items-center justify-center rounded-card border border-border-soft bg-background px-5 py-12 text-center shadow-soft sm:px-10">
+        <div className="mx-auto flex min-h-112 w-full max-w-2xl flex-col items-center justify-center rounded-card border border-border-soft bg-background px-5 py-12 text-center shadow-sm sm:px-10">
           <div className="relative flex h-24 w-24 items-center justify-center rounded-full border border-primary/15 bg-accent-soft text-primary">
             <div
               aria-hidden="true"
@@ -215,7 +215,7 @@ const CartPage = () => {
           <p className="mt-3 max-w-md text-sm leading-6 text-text-secondary sm:text-base">
             Discover your favourites and add something delicious to your cart.
           </p>
-          <Link to="/shop" className="btn-primary group min-h-12 w-full mt-7 max-w-xs">
+          <Link to="/shop" className="btn-primary group min-h-12 mt-7 w-full max-w-xs">
             Browse the shop
             <ChevronRight
               className="h-4 w-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none"
@@ -230,7 +230,7 @@ const CartPage = () => {
   return (
     <main className="bg-background-soft px-3 py-7 sm:px-4 sm:py-10 lg:py-14">
       <div className="mx-auto w-full max-w-7xl">
-        <header className="mb-7 flex flex-wrap items-end justify-between gap-4 border-b border-border-soft pb-6 sm:mb-8 sm:pb-7">
+        <header className="public-hero mb-6 flex flex-wrap items-center justify-between gap-4 p-5 sm:p-7">
           <div className="flex items-center gap-3 sm:gap-5">
             <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-card border border-primary/15 bg-accent-soft text-primary sm:h-18 sm:w-18">
               <ShoppingBag className="h-7 w-7 sm:h-9 sm:w-9" aria-hidden="true" />
@@ -305,7 +305,7 @@ const CartPage = () => {
           <aside
             id="order-summary"
             aria-labelledby="order-summary-title"
-            className="scroll-mt-28 rounded-card border border-border-soft bg-background shadow-soft lg:sticky lg:top-24"
+            className="scroll-mt-28 rounded-card border border-border-soft bg-background shadow-sm lg:sticky lg:top-24"
           >
             <header className="relative overflow-hidden rounded-t-[15px] bg-primary p-5 text-on-accent sm:p-6">
               <div

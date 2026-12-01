@@ -63,12 +63,18 @@ export default function VerifyEmailPage() {
       }
     >
       {error && (
-        <p role="alert" className="mb-4 rounded-xl bg-error-soft p-3 text-sm text-destructive">
+        <p
+          role="alert"
+          className="mb-4 rounded-card border border-error-border bg-error-soft p-4 text-sm text-destructive"
+        >
           {error}
         </p>
       )}
       {message && (
-        <p role="status" className="mb-4 rounded-xl bg-accent-soft p-3 text-sm text-text">
+        <p
+          role="status"
+          className="mb-4 rounded-card border border-primary/15 bg-accent-soft p-4 text-sm text-text"
+        >
           {message}
         </p>
       )}

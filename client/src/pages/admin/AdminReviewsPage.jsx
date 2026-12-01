@@ -130,7 +130,7 @@ const AdminReviewsPage = () => {
         </div>
       </AdminFilterBar>
 
-      <div className="bg-surface rounded-[20px] shadow-sm border border-border/60 overflow-hidden">
+      <div className="admin-panel overflow-hidden">
         <AdminTableHeader
           title="Customer reviews"
           description="Moderate feedback before it appears in the store."
@@ -160,8 +160,8 @@ const AdminReviewsPage = () => {
               <tbody className="divide-y divide-border admin-table">
                 {reviews.map((r) => (
                   <tr key={r._id} className="nr-hover-tint">
-                    <td className="py-3 px-4 text-text">{`${r.product?.name} review` || "—"}</td>
-                    <td className="py-3 px-4 text-text-muted">{r.user?.name || "—"}</td>
+                    <td className="py-3 px-4 text-text">{`${r.product?.name} review` || "-"}</td>
+                    <td className="py-3 px-4 text-text-muted">{r.user?.name || "-"}</td>
                     <td className="py-3 px-4 text-center">
                       <div className="flex items-center justify-center gap-1">
                         <Star className="w-4 h-4 fill-amber-400 text-amber-400" />

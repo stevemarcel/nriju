@@ -21,8 +21,7 @@ const lockPageScroll = () => {
   body.style.overscrollBehavior = "none";
 
   if (scrollbarWidth > 0) {
-    const currentPadding =
-      Number.parseFloat(window.getComputedStyle(body).paddingRight) || 0;
+    const currentPadding = Number.parseFloat(window.getComputedStyle(body).paddingRight) || 0;
     body.style.paddingRight = `${currentPadding + scrollbarWidth}px`;
   }
 

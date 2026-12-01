@@ -34,14 +34,14 @@ const ShopPagination = ({ page, pageCount, onChange }) => {
 
   return (
     <nav
-      className="mt-10 flex items-center justify-between gap-3 border-t border-border pt-5"
+      className="account-card mt-8 flex flex-wrap items-center justify-between gap-2 p-3 sm:p-4"
       aria-label="Shop pages"
     >
       <button
         type="button"
         onClick={() => onChange(page - 1)}
         disabled={page <= 1}
-        className="inline-flex min-h-10 items-center gap-1 rounded-button px-2 text-xs font-semibold text-text-secondary transition-colors nr-hover-tint nr-hover-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-40 sm:px-3"
+        className="btn-outline min-h-10 gap-1 px-2 text-xs sm:px-3"
       >
         <ChevronLeft className="h-4 w-4" aria-hidden="true" />
         <span className="hidden sm:inline">Previous</span>
@@ -74,7 +74,7 @@ const ShopPagination = ({ page, pageCount, onChange }) => {
         type="button"
         onClick={() => onChange(page + 1)}
         disabled={page >= pageCount}
-        className="inline-flex min-h-10 items-center gap-1 rounded-button px-2 text-xs font-semibold text-text-secondary transition-colors nr-hover-tint nr-hover-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 disabled:cursor-not-allowed disabled:opacity-40 sm:px-3"
+        className="btn-outline min-h-10 gap-1 px-2 text-xs sm:px-3"
       >
         <span className="hidden sm:inline">Next</span>
         <ChevronRight className="h-4 w-4" aria-hidden="true" />

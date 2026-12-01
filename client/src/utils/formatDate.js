@@ -7,6 +7,6 @@ export const formatDate = (d) =>
         month: "short",
         day: "numeric",
       })
-    : "—";
+    : "-";
 
 export default formatDate;

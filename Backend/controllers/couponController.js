@@ -158,8 +158,8 @@ const updateCoupon = asyncHandler(async (req, res) => {
         c.from = `₦${Math.round(c.from / 100).toLocaleString()}`;
         c.to = `₦${Math.round(c.to / 100).toLocaleString()}`;
       } else if (c.field === "expiryDate") {
-        c.from = c.from ? new Date(c.from).toLocaleDateString() : "—";
-        c.to = c.to ? new Date(c.to).toLocaleDateString() : "—";
+        c.from = c.from ? new Date(c.from).toLocaleDateString() : "-";
+        c.to = c.to ? new Date(c.to).toLocaleDateString() : "-";
       }
     });
 

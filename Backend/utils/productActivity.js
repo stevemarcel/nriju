@@ -27,7 +27,7 @@ const formatValue = (field, value) => {
   if (field === "isFeatured" || field === "notifyOnOutOfStock") {
     return value ? "Enabled" : "Disabled";
   }
-  if (value === null || value === undefined || value === "") return "—";
+  if (value === null || value === undefined || value === "") return "-";
   return String(value);
 };
 
@@ -73,7 +73,7 @@ export const recordProductCreated = (req, product) => {
     entityId: product._id,
     entityName: product.name,
     actionType: "create",
-    changes: [{ field: "Product", from: "—", to: product.name }],
+    changes: [{ field: "Product", from: "-", to: product.name }],
     description: `created product "${product.name}"`,
   });
 };

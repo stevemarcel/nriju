@@ -69,13 +69,13 @@ const DeliveryPage = () => {
   const maxOrderKobo = s?.pay_on_delivery_max_order_kobo || 10000000;
   const canPayOnDelivery = s?.pay_on_delivery_enabled !== false;
 
-  const formatFee = (kobo) => (kobo == null || kobo === "" ? "—" : formatNaira(Number(kobo)));
+  const formatFee = (kobo) => (kobo == null || kobo === "" ? "-" : formatNaira(Number(kobo)));
 
   const instagramUrl = socialProfileHref(s?.instagram_handle, "https://instagram.com");
   const facebookUrl = socialProfileHref(s?.facebook_page, "https://facebook.com");
 
   return (
-    <main className="bg-background">
+    <main className="bg-background-soft">
       {/* Hero */}
       <section className="relative bg-text py-16 sm:py-20">
         {heroImageAvailable ? (
@@ -105,21 +105,18 @@ const DeliveryPage = () => {
       </section>
 
       {/* Delivery options */}
-      <section className="py-16 px-3 sm:px-4 sm:py-20">
+      <section className="py-10 px-4 sm:px-6 sm:py-14">
         <div className="mx-auto w-full max-w-screen-2xl">
           <div className="grid md:grid-cols-3 gap-6 mb-12">
             {DELIVERY_OPTIONS.map((m) => {
               const Icon = m.icon;
               return (
-                <div
-                  key={m.title}
-                  className="p-6 bg-surface rounded-xl border border-border text-center"
-                >
+                <div key={m.title} className="account-card text-center">
                   <div className="w-12 h-12 mx-auto rounded-full bg-primary/10 flex items-center justify-center mb-4">
                     <Icon className="w-6 h-6 text-primary" />
                   </div>
                   <h3 className="font-heading font-semibold mb-2">{m.title}</h3>
-                  <p className="text-sm text-text-muted">{m.desc}</p>
+                  <p className="text-sm text-text-secondary">{m.desc}</p>
                 </div>
               );
             })}
@@ -127,7 +124,7 @@ const DeliveryPage = () => {
 
           <div className="grid lg:grid-cols-2 gap-8">
             {/* Pricing */}
-            <div className="bg-surface rounded-2xl border border-border p-8">
+            <div className="account-card sm:p-8">
               <h2 className="font-heading text-2xl font-bold mb-6 flex items-center gap-2">
                 <Truck className="w-6 h-6 text-primary" /> Delivery Fees
               </h2>
@@ -146,7 +143,7 @@ const DeliveryPage = () => {
                   <div className="flex items-center justify-between p-4 bg-background rounded-lg">
                     <div>
                       <p className="font-medium text-sm">Own-fleet delivery</p>
-                      <p className="text-xs text-text-muted">
+                      <p className="text-xs text-text-secondary">
                         Base fee, same-day cooked and packaged
                       </p>
                     </div>
@@ -155,14 +152,14 @@ const DeliveryPage = () => {
                   <div className="flex items-center justify-between p-4 bg-background rounded-lg">
                     <div>
                       <p className="font-medium text-sm">Third-party delivery</p>
-                      <p className="text-xs text-text-muted">Base fee, packaged items only</p>
+                      <p className="text-xs text-text-secondary">Base fee, packaged items only</p>
                     </div>
                     <span className="font-heading font-bold text-text">{formatFee(thirdFee)}</span>
                   </div>
                   <div className="flex items-center justify-between p-4 bg-background rounded-lg">
                     <div>
                       <p className="font-medium text-sm">Pickup</p>
-                      <p className="text-xs text-text-muted">Collect from our kitchen</p>
+                      <p className="text-xs text-text-secondary">Collect from our kitchen</p>
                     </div>
                     <span className="font-heading font-bold text-emerald-600">Free</span>
                   </div>
@@ -172,11 +169,11 @@ const DeliveryPage = () => {
 
             {/* Service info */}
             <div className="space-y-6">
-              <div className="bg-surface rounded-2xl border border-border p-8">
+              <div className="account-card sm:p-8">
                 <h2 className="font-heading text-2xl font-bold mb-4 flex items-center gap-2">
                   <MapPin className="w-5 h-5 text-primary" /> Service Areas
                 </h2>
-                <p className="text-text-muted text-sm leading-relaxed mb-4">
+                <p className="text-text-secondary text-sm leading-relaxed mb-4">
                   We deliver across Lagos and surrounding areas. For addresses outside our coverage
                   zone, we'll notify you at checkout and offer pickup as an alternative.
                 </p>
@@ -187,11 +184,11 @@ const DeliveryPage = () => {
               </div>
 
               {canPayOnDelivery && (
-                <div className="bg-surface rounded-2xl border border-border p-8">
+                <div className="account-card sm:p-8">
                   <h2 className="font-heading text-2xl font-bold mb-4 flex items-center gap-2">
                     <Banknote className="w-5 h-5 text-primary" /> Pay on Delivery
                   </h2>
-                  <p className="text-text-muted text-sm leading-relaxed mb-4">
+                  <p className="text-text-secondary text-sm leading-relaxed mb-4">
                     Pay with cash, POS or transfer - your driver will confirm a one-time OTP code
                     before handing over your order. Available on orders up to{" "}
                     {formatFee(maxOrderKobo)}.
@@ -210,11 +207,11 @@ const DeliveryPage = () => {
                 </div>
               )}
 
-              <div className="bg-surface rounded-2xl border border-border p-8">
+              <div className="account-card sm:p-8">
                 <h2 className="font-heading text-2xl font-bold mb-4 flex items-center gap-2">
                   <Clock className="w-5 h-5 text-primary" /> Opening Hours
                 </h2>
-                <p className="text-text-muted text-sm leading-relaxed">{hours}</p>
+                <p className="text-text-secondary text-sm leading-relaxed">{hours}</p>
               </div>
             </div>
           </div>
@@ -226,7 +223,7 @@ const DeliveryPage = () => {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Instagram"
-              className="w-10 h-10 rounded-full bg-surface border border-border flex items-center justify-center nr-hover-border transition-colors"
+              className="btn-outline h-10 min-h-10 w-10 p-0"
             >
               <FaInstagram className="w-4 h-4" />
             </a>
@@ -235,7 +232,7 @@ const DeliveryPage = () => {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="Facebook"
-              className="w-10 h-10 rounded-full bg-surface border border-border flex items-center justify-center nr-hover-border transition-colors"
+              className="btn-outline h-10 min-h-10 w-10 p-0"
             >
               <FaFacebookF className="w-4 h-4" />
             </a>
@@ -244,7 +241,7 @@ const DeliveryPage = () => {
               target="_blank"
               rel="noopener noreferrer"
               aria-label="WhatsApp"
-              className="w-10 h-10 rounded-full bg-surface border border-border flex items-center justify-center nr-hover-border transition-colors"
+              className="btn-outline h-10 min-h-10 w-10 p-0"
             >
               <FaWhatsapp className="w-4 h-4" />
             </a>
@@ -253,9 +250,9 @@ const DeliveryPage = () => {
       </section>
 
       {/* Quick Links */}
-      <section className="py-16 px-3 sm:px-4 sm:py-20">
+      <section className="py-10 px-4 sm:px-6 sm:py-14">
         <div className="mx-auto w-full max-w-screen-2xl">
-          <div className="overflow-hidden rounded-[20px] border border-border/60 bg-surface shadow-sm">
+          <div className="overflow-hidden rounded-card border border-border-soft bg-background shadow-sm">
             <div className="p-4 sm:px-5">
               <h2 className="font-heading text-lg font-semibold text-text">Quick Links</h2>
             </div>
@@ -264,7 +261,7 @@ const DeliveryPage = () => {
                 <Link
                   key={label}
                   to={to}
-                  className={`justify-start gap-3 ${primary ? "btn-primary" : "btn-neutral"}`}
+                  className={`justify-start gap-3 ${primary ? "btn-primary" : "btn-outline"}`}
                 >
                   <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
                   <span className="min-w-0 flex-1 truncate">{label}</span>

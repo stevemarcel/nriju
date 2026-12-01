@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import api from "../../services/api";
 import usePageScrollLock from "../../hooks/usePageScrollLock";
 import { ConfirmModal } from "../ui/ConfirmModal";
-import { ADMIN_FIELD_CLASS, AdminCircleCheckbox, AdminModalHeader } from "./AdminModalPrimitives";
+import { AdminCircleCheckbox, AdminModalHeader } from "./AdminModalPrimitives";
 
 // * Configuration object for different stock action types
 const ACTION_CONFIG = {
@@ -189,7 +189,7 @@ const StockActionModal = ({ product, action, onClose }) => {
               </div>
 
               {action === "adjust" && (
-                <p className="text-xs text-text-muted mt-2">
+                <p className="text-xs text-text-secondary mt-2">
                   Enter the exact physical stock count.
                 </p>
               )}
@@ -210,7 +210,7 @@ const StockActionModal = ({ product, action, onClose }) => {
                 placeholder={action === "adjust" ? "0" : "1"}
                 autoFocus
                 disabled={saveMutation.isPending}
-                className={ADMIN_FIELD_CLASS}
+                className="admin-field"
               />
             </div>
 
@@ -230,10 +230,10 @@ const StockActionModal = ({ product, action, onClose }) => {
                     onChange={(e) => setUnitCost(e.target.value)}
                     placeholder="Leave blank to use product default"
                     disabled={costUnknown || saveMutation.isPending}
-                    className={ADMIN_FIELD_CLASS}
+                    className="admin-field"
                   />
 
-                  <p className="text-xs text-text-muted mt-1.5">
+                  <p className="text-xs text-text-secondary mt-1.5">
                     This cost applies to the new stock batch.
                   </p>
                 </div>
@@ -246,7 +246,7 @@ const StockActionModal = ({ product, action, onClose }) => {
                   Cost unknown
                 </AdminCircleCheckbox>
 
-                <p className="text-xs text-text-muted">
+                <p className="text-xs text-text-secondary">
                   {costUnknown
                     ? "This batch will be saved without a known unit cost."
                     : unitCost.trim() === ""
@@ -273,7 +273,7 @@ const StockActionModal = ({ product, action, onClose }) => {
                   action === "damage" ? "Describe what was damaged..." : "Optional note..."
                 }
                 disabled={saveMutation.isPending}
-                className={`${ADMIN_FIELD_CLASS} resize-none`}
+                className={`admin-field resize-none`}
               />
             </div>
           </div>

@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 
-// Separate token schema — purged automatically on expiry.
+// Separate token schema - purged automatically on expiry.
 // Never pollutes the User document with raw token strings.
 const emailVerificationTokenSchema = new mongoose.Schema(
   {
@@ -22,7 +22,7 @@ const emailVerificationTokenSchema = new mongoose.Schema(
       type: Date,
       required: true,
       index: true,
-      expireAfterSeconds: 0, // MongoDB TTL — auto-delete expired tokens
+      expireAfterSeconds: 0, // MongoDB TTL - auto-delete expired tokens
     },
   },
   { timestamps: true },

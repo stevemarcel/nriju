@@ -25,7 +25,7 @@ const MobileTabBar = () => {
   const hideTabs = location.pathname.startsWith("/admin");
 
   // When the user is signed out, the protected tabs don't navigate to
-  // /login directly — they carry the page they actually wanted, so the
+  // /login directly - they carry the page they actually wanted, so the
   // login/register page can resume that flow instead of always dropping
   // them on the account dashboard.
   const tabs = [
@@ -71,7 +71,7 @@ const MobileTabBar = () => {
               to={tab.to}
               state={linkState}
               aria-current={isActive ? "page" : undefined}
-              className={`nr-focus relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-xl px-1 py-1.5 transition-colors ${isActive ? "bg-accent-soft text-primary" : "text-text-secondary nr-hover-tint"}`}
+              className={`nr-focus relative flex min-w-0 flex-col items-center justify-center gap-1 min-h-12 rounded-button px-1 py-1.5 transition-colors ${isActive ? "bg-accent-soft text-primary" : "text-text-secondary nr-hover-tint nr-hover-text"}`}
             >
               <Icon
                 className={`w-5 h-5 transition-colors ${

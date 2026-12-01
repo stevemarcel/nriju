@@ -27,6 +27,8 @@ Use plain section labels, and `// ---` between meaningful groups. Do not add tra
 - Navigation and directional actions use `ChevronLeft` / `ChevronRight` instead of `ArrowLeft` / `ArrowRight`. Preserve arrow-key names, data-change arrows, sorting and external-link icons when they convey different meaning.
 - All application button and hover colours belong in `client/src/styles/index.css`. Use direct semantic `btn-*` and `nr-hover-*` classes; no local button style aliases, new stylesheets or hardcoded hover colour copies. Preserve active/selected state, keyboard focus, disabled state, reduced motion and control-specific dimensions. Use `btn-compact` for dense table actions and `nr-quantity` for cart stepper controls. Semantic danger/success/warning colours and contextual inverse controls are intentional variants, not separate style systems.
 
+- Use an ordinary ASCII hyphen (`-`) in place of U+2014 in all first-party source, documentation, comments and authored app copy. Do not introduce U+2014 via escapes or HTML entities. Preserve user-entered content and vendor/generated files.
+
 ## Hard constraints
 
 - Never change UI or layout without prior proposal and approval. A cleanup-only request is not UI-redesign approval.

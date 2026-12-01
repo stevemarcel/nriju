@@ -97,7 +97,7 @@ app.use(passport.initialize());
 // Passport session persistence is disabled; express-session holds OAuth state only.
 
 // API rate limiting. Auth endpoints are limited per-route inside
-// authRoutes.js (login/register/forgot-password only) — NOT at the
+// authRoutes.js (login/register/forgot-password only) - NOT at the
 // router level, otherwise GET /auth/me (called on every app mount to
 // rehydrate the session) would trip the limit and lock out users.
 app.use("/api/v1", apiLimiter);
@@ -128,7 +128,7 @@ app.use("/api/v1/pickup-locations", pickupLocationRoutes);
 app.use("/api/v1/courier", courierRoutes);
 app.use("/api/v1/pickup", pickupRoutes);
 
-// Serve frontend in production — single-platform deployment
+// Serve frontend in production - single-platform deployment
 if (process.env.NODE_ENV === "production") {
   const __dirname = path.resolve();
   app.use(express.static(path.join(__dirname, "client/dist")));

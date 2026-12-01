@@ -135,7 +135,7 @@ export default function StaffAuthenticatorPage() {
             <LogOut className="h-4 w-4" /> Sign out
           </button>
         </div>
-        <header className="account-card p-4 shadow-soft sm:p-6">
+        <header className="admin-panel p-4 sm:p-6">
           <div className="flex items-center gap-4">
             <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-accent-soft text-primary">
               <ShieldCheck className="h-7 w-7" />
@@ -155,7 +155,7 @@ export default function StaffAuthenticatorPage() {
         {query.isPending ? (
           <RecoveryLoading label="Checking authenticator status…" />
         ) : query.isError && !data ? (
-          <section className="account-card p-4 shadow-soft sm:p-6">
+          <section className="admin-panel p-4 sm:p-6">
             <RecoveryError message={errorMessage(query.error)} />
             <button type="button" className="btn-outline mt-3" onClick={() => query.refetch()}>
               Try again
@@ -165,7 +165,7 @@ export default function StaffAuthenticatorPage() {
           <>
             <RecoveryError message={error} />
             {codes.length > 0 ? (
-              <section className="account-card p-4 shadow-soft sm:p-6 space-y-4">
+              <section className="admin-panel p-4 sm:p-6 space-y-4">
                 <h2 className="flex items-center gap-2 font-heading text-xl font-bold">
                   <KeyRound className="h-5 w-5 text-primary" /> Save emergency recovery codes
                 </h2>
@@ -213,7 +213,7 @@ export default function StaffAuthenticatorPage() {
                 </button>
               </section>
             ) : enrollment ? (
-              <section className="account-card p-4 shadow-soft sm:p-6 space-y-4">
+              <section className="admin-panel p-4 sm:p-6 space-y-4">
                 <h2 className="flex items-center gap-2 font-heading text-xl font-bold">
                   <Smartphone className="h-5 w-5 text-primary" /> Connect your authenticator
                 </h2>
@@ -235,7 +235,7 @@ export default function StaffAuthenticatorPage() {
                 </details>
                 <RecoveryField label="Code from your new authenticator" required>
                   <input
-                    className="account-field min-h-12 rounded-xl py-3 nr-hover-border"
+                    className="admin-field"
                     value={code}
                     inputMode="numeric"
                     autoComplete="one-time-code"
@@ -268,7 +268,7 @@ export default function StaffAuthenticatorPage() {
                 </div>
               </section>
             ) : (
-              <section className="account-card p-4 shadow-soft sm:p-6 space-y-4">
+              <section className="admin-panel p-4 sm:p-6 space-y-4">
                 <h2 className="font-heading text-xl font-bold">
                   {data.ready ? "Authenticator connected" : "Authenticator setup required"}
                 </h2>

@@ -67,7 +67,7 @@ const NotificationPanel = ({
           type="button"
           onClick={onMarkAll}
           disabled={markingAll || unread === 0}
-          className="nr-focus inline-flex min-h-9 items-center gap-1.5 rounded-button px-2.5 text-xs font-semibold text-primary transition-colors nr-hover-tint disabled:opacity-50"
+          className="btn-outline min-h-9 gap-1.5 px-2.5 py-1.5 text-xs"
         >
           {markingAll ? (
             <RefreshCw

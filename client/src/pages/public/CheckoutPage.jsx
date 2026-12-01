@@ -226,7 +226,7 @@ const CheckoutError = ({ children, onRetry, retrying }) => (
   </div>
 );
 
-const money = (kobo) => (Number.isSafeInteger(kobo) ? formatNaira(kobo) : "—");
+const money = (kobo) => (Number.isSafeInteger(kobo) ? formatNaira(kobo) : "-");
 
 const OrderSummary = ({
   quote,
@@ -309,7 +309,7 @@ const OrderSummary = ({
           <dd
             className={`font-medium tabular-nums ${quote?.deliveryFee === 0 ? "text-success" : "text-text"}`}
           >
-            {quote ? (quote.deliveryFee === 0 ? "Free" : money(quote.deliveryFee)) : "—"}
+            {quote ? (quote.deliveryFee === 0 ? "Free" : money(quote.deliveryFee)) : "-"}
           </dd>
         </div>
       </dl>

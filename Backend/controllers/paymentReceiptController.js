@@ -13,13 +13,10 @@ export const getPaymentReceipt = asyncHandler(async (req, res) => {
     (await Order.findOne({ _id: req.params.id, user: req.user._id }).lean());
   const receipt = order && (await findReceipt(order));
   if (!receipt)
-    return res
-      .status(404)
-      .set("Cache-Control", "no-store")
-      .json({
-        success: false,
-        message: "A verified payment receipt is not available for this order.",
-      });
+    return res.status(404).set("Cache-Control", "no-store").json({
+      success: false,
+      message: "A verified payment receipt is not available for this order.",
+    });
   const baseName = receipt.receiptNumber.replace(/[^a-zA-Z0-9_-]/g, "-");
   const refunded = order.status === "refunded" || order.paymentStatus === "refunded";
   res.set({
@@ -34,14 +31,11 @@ export const getPaymentReceipt = asyncHandler(async (req, res) => {
     } catch (error) {
       // Do not log customer data or the receipt document.
       console.error("Receipt PDF generation failed:", error.code || error.name);
-      return res
-        .status(503)
-        .set("Retry-After", "10")
-        .json({
-          success: false,
-          message:
-            "The PDF receipt is temporarily unavailable. Please try again or open the receipt to print it.",
-        });
+      return res.status(503).set("Retry-After", "10").json({
+        success: false,
+        message:
+          "The PDF receipt is temporarily unavailable. Please try again or open the receipt to print it.",
+      });
     }
     return res
       .set("Content-Disposition", `attachment; filename="${baseName}.pdf"`)

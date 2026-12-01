@@ -57,9 +57,7 @@ const TermsPage = () => {
               ))}
             </div>
           ) : terms ? (
-            <div className="text-text-secondary text-sm leading-relaxed whitespace-pre-line">
-              {terms}
-            </div>
+            <div className="text-text-secondary text-sm leading-7 whitespace-pre-line">{terms}</div>
           ) : (
             <div className="text-text-secondary text-sm leading-relaxed space-y-6">
               <div>

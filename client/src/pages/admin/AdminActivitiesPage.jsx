@@ -239,7 +239,7 @@ const AdminActivitiesPage = () => {
         </div>
       </AdminFilterBar>
 
-      <div className="bg-surface rounded-[20px] shadow-sm border border-border/60 overflow-hidden">
+      <div className="admin-panel overflow-hidden">
         <AdminTableHeader
           title="Recent activity"
           description="Review important changes across the complete order workflow."
@@ -288,7 +288,7 @@ const AdminActivitiesPage = () => {
                               )}
                             </div>
 
-                            <span className="text-xs text-text-muted capitalize w-fit">
+                            <span className="text-xs text-text-secondary capitalize w-fit">
                               {(a.actorRole || a.user?.role)
                                 .replace(/([A-Z])/g, " $1")
                                 .trim()
@@ -303,7 +303,7 @@ const AdminActivitiesPage = () => {
                     </td>
                     <td className="py-3 px-4 max-w-md">
                       <span className="text-text text-sm truncate block">
-                        {a.description || "—"}
+                        {a.description || "-"}
                       </span>
                     </td>
                     <td className="py-3 px-4 text-center">

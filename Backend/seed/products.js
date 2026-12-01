@@ -1,4 +1,4 @@
-// Seed products — NR-11 (FINAL), 62 products across 7 categories.
+// Seed products - NR-11 (FINAL), 62 products across 7 categories.
 //
 // Regional mix: Western, Eastern, South-South, Northern.
 // productType: "cooked" (fresh, same-day own-fleet/pickup) or "packaged" (3-4 days).

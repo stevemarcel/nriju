@@ -69,11 +69,11 @@ const AboutPage = () => {
       </section>
 
       {/* Founding story */}
-      <section className="py-16 px-3 sm:px-4 sm:py-20">
+      <section className="py-10 px-4 sm:px-6 sm:py-14">
         <div className="mx-auto w-full max-w-screen-2xl">
           <div className="grid md:grid-cols-2 gap-12 items-center">
             <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.5em] text-primary mb-4">
+              <p className="text-xs font-bold uppercase tracking-widest text-primary mb-4">
                 Our Story
               </p>
               <h2 className="font-heading text-3xl font-bold leading-tight mb-4">
@@ -82,7 +82,7 @@ const AboutPage = () => {
               <p className="text-text-muted leading-relaxed mb-4">
                 Every dish is prepped the same day it goes out. Our stews simmer for hours, our
                 swallows are pounded fresh, and our soups are made from recipes passed down through
-                generations — not a packet in sight.
+                generations - not a packet in sight.
               </p>
               <p className="text-text-muted leading-relaxed">
                 We source our ingredients locally wherever we can, and we partner with small
@@ -106,7 +106,7 @@ const AboutPage = () => {
                   <p className="font-heading text-lg font-bold text-text">
                     Fresh, Authentic, Local
                   </p>
-                  <p className="mt-2 text-xs text-text-muted max-w-xs">
+                  <p className="mt-2 text-xs text-text-secondary max-w-xs">
                     Every dish is prepped to order using traditional recipes and locally sourced
                     ingredients.
                   </p>
@@ -121,7 +121,7 @@ const AboutPage = () => {
       <section className="py-16 px-3 sm:px-4 bg-surface">
         <div className="mx-auto w-full max-w-screen-2xl">
           <div className="text-center mb-12">
-            <p className="text-xs font-semibold uppercase tracking-[0.5em] text-primary mb-4">
+            <p className="text-xs font-bold uppercase tracking-widest text-primary mb-4">
               Why Nriju
             </p>
             <h2 className="font-heading text-3xl font-bold">Why Nriju</h2>
@@ -132,13 +132,13 @@ const AboutPage = () => {
               return (
                 <div
                   key={value.title}
-                  className="flex flex-col items-center rounded-card border border-border bg-background p-6 text-center shadow-soft"
+                  className="flex flex-col items-center rounded-card border border-border bg-background p-6 text-center shadow-sm"
                 >
                   <div className="w-12 h-12 mx-auto rounded-full bg-primary/10 flex items-center justify-center mb-4">
                     <Icon className="w-6 h-6 text-primary" />
                   </div>
                   <h3 className="font-heading font-semibold mb-2">{value.title}</h3>
-                  <p className="text-sm text-text-muted">{value.desc}</p>
+                  <p className="text-sm text-text-secondary">{value.desc}</p>
                 </div>
               );
             })}

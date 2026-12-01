@@ -111,7 +111,7 @@ export default function AdminAccountRecoveryDetailPage() {
       ) : (
         record && (
           <>
-            <header className="account-card p-4 shadow-soft sm:p-6">
+            <header className="admin-panel p-4 sm:p-6">
               <p className="text-xs font-bold uppercase tracking-widest text-primary">
                 Account security
               </p>
@@ -125,7 +125,7 @@ export default function AdminAccountRecoveryDetailPage() {
               </p>
             </header>
             <div className="grid gap-4 xl:grid-cols-2">
-              <section className="account-card p-4 shadow-soft sm:p-6">
+              <section className="admin-panel p-4 sm:p-6">
                 <h2 className="mb-4 flex items-center gap-2 font-heading text-lg font-bold">
                   <UserRound className="h-5 w-5 text-primary" /> Submitted details
                 </h2>
@@ -148,7 +148,7 @@ export default function AdminAccountRecoveryDetailPage() {
                   </div>
                 </dl>
               </section>
-              <section className="account-card p-4 shadow-soft sm:p-6">
+              <section className="admin-panel p-4 sm:p-6">
                 <h2 className="mb-4 flex items-center gap-2 font-heading text-lg font-bold">
                   <ShieldCheck className="h-5 w-5 text-primary" /> Identity & approvals
                 </h2>
@@ -166,7 +166,7 @@ export default function AdminAccountRecoveryDetailPage() {
                     >
                       {record.proofMethod
                         ? `${record.proofMethod} proof · ${recoveryDate(record.proofAt)}`
-                        : "Not proven — cannot recommend approval"}
+                        : "Not proven - cannot recommend approval"}
                     </dd>
                   </div>
                   {record.user && (
@@ -206,7 +206,7 @@ export default function AdminAccountRecoveryDetailPage() {
                 </dl>
               </section>
             </div>
-            <section className="account-card p-4 shadow-soft sm:p-6">
+            <section className="admin-panel p-4 sm:p-6">
               <h2 className="mb-3 font-heading text-lg font-bold">Customer conversation</h2>
               <p className="mb-4 text-xs text-text-secondary">
                 Never ask for passwords, PINs, card numbers, OTPs or personal identity documents.
@@ -229,7 +229,7 @@ export default function AdminAccountRecoveryDetailPage() {
                 </div>
               )}
             </section>
-            <section className="account-card p-4 shadow-soft sm:p-6">
+            <section className="admin-panel p-4 sm:p-6">
               <h2 className="mb-2 font-heading text-lg font-bold">Review actions</h2>
               <p className="mb-4 text-sm text-text-secondary">
                 The Super Admin must independently approve. Recommendation, approval and rejection
@@ -279,7 +279,7 @@ export default function AdminAccountRecoveryDetailPage() {
                         minLength={10}
                         maxLength={1000}
                         rows={3}
-                        className="account-field min-h-12 rounded-xl py-3 nr-hover-border"
+                        className="admin-field"
                         value={note}
                         onChange={(event) => setNote(event.target.value)}
                         disabled={busy}
@@ -321,7 +321,7 @@ export default function AdminAccountRecoveryDetailPage() {
                 </form>
               )}
             </section>
-            <section className="account-card p-4 shadow-soft sm:p-6">
+            <section className="admin-panel p-4 sm:p-6">
               <h2 className="mb-4 font-heading text-lg font-bold">Security audit trail</h2>
               <ol className="space-y-3">
                 {query.data.audit.map((event) => (
