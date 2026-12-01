@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import { X, AlertCircle, AlertTriangle, CheckCircle } from "lucide-react";
 import usePageScrollLock from "../../hooks/usePageScrollLock";
 
@@ -78,10 +78,11 @@ export const ConfirmModal = ({
     if (!visible && ref.current) ref.current.classList.remove("animate-in");
   };
 
-  const handleCancel = () => {
+  // ? Preserve the closing delay while keeping Escape bound to the current callback.
+  const handleCancel = useCallback(() => {
     setVisible(false);
     setTimeout(onCancel, 150);
-  };
+  }, [onCancel]);
 
   const handleConfirm = () => {
     setVisible(false);
@@ -95,7 +96,7 @@ export const ConfirmModal = ({
     };
     window.addEventListener("keydown", handleKey);
     return () => window.removeEventListener("keydown", handleKey);
-  }, [visible]);
+  }, [visible, handleCancel]);
 
   if (!open) return null;
 

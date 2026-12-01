@@ -39,7 +39,6 @@ const AboutPage = () => {
 
   // * Declarations
   const [storyImageAvailable, setStoryImageAvailable] = useState(true);
-  const [heroImageAvailable, setHeroImageAvailable] = useState(true);
   const [ctaImageAvailable, setCtaImageAvailable] = useState(true);
 
   return (
@@ -49,7 +48,6 @@ const AboutPage = () => {
         <img
           src={HERO_IMAGE}
           alt=""
-          onError={() => setHeroImageAvailable(false)}
           className="absolute inset-0 h-full w-full object-cover object-center"
           aria-hidden="true"
         />

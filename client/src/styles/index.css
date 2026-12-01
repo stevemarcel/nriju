@@ -342,6 +342,9 @@
       animation: none;
     }
   }
+  .public-hero {
+    @apply rounded-card border border-primary/15 bg-background shadow-sm;
+  }
   .card {
     @apply bg-surface border border-border rounded-card p-5;
   }

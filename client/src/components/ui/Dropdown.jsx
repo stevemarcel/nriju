@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown } from "lucide-react";
 
@@ -80,15 +80,19 @@ const Dropdown = ({
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : internalOpen;
 
-  const setOpen = (next) => {
-    const value = typeof next === "function" ? next(open) : next;
+  // ? Keep controlled and uncontrolled updates consistent for event listeners.
+  const setOpen = useCallback(
+    (next) => {
+      const value = typeof next === "function" ? next(open) : next;
 
-    if (isControlled) {
-      onOpenChange?.(value);
-    } else {
-      setInternalOpen(value);
-    }
-  };
+      if (isControlled) {
+        onOpenChange?.(value);
+      } else {
+        setInternalOpen(value);
+      }
+    },
+    [isControlled, onOpenChange, open],
+  );
 
   // Close when clicking outside both the trigger and portaled menu.
   useEffect(() => {
@@ -108,7 +112,7 @@ const Dropdown = ({
     return () => {
       document.removeEventListener("mousedown", handleClick);
     };
-  }, [open, portal]);
+  }, [open, portal, setOpen]);
 
   // Position the portaled menu relative to its trigger.
   useLayoutEffect(() => {
@@ -174,7 +178,7 @@ const Dropdown = ({
       window.removeEventListener("resize", updatePosition);
       observer?.disconnect();
     };
-  }, [portal, open, direction, align, fullWidth]);
+  }, [portal, open, direction, align, fullWidth, setOpen]);
 
   const triggerClass =
     color === "header"

@@ -1,16 +1,21 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { AlertCircle, CheckCircle, ChevronLeft, ChevronRight, Mail } from "lucide-react";
+import AuthPageShell from "../../components/public/AuthPageShell";
 import api from "../../services/api";
-import { Mail, ChevronLeft, ChevronRight, CheckCircle, AlertCircle } from "lucide-react";
 
-const ForgotPasswordPage = () => {
+const AUTH_IMAGE = "/assets/contact/contact-hero.webp";
+
+export default function ForgotPasswordPage() {
+  // * Declarations
   const [email, setEmail] = useState("");
   const [loading, setLoading] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
 
-  const handleSubmit = async (e) => {
-    e.preventDefault();
+  // ? Password reset requests stay intentionally generic for privacy.
+  const handleSubmit = async (event) => {
+    event.preventDefault();
     setError("");
     setLoading(true);
 
@@ -25,79 +30,90 @@ const ForgotPasswordPage = () => {
   };
 
   return (
-    <div className="container mx-auto px-4 py-16 max-w-md">
-      <div className="text-center mb-8">
-        <h1 className="font-heading text-3xl font-bold text-text">Reset Your Password</h1>
-        <p className="text-text-secondary mt-1">We'll send a reset link to your email</p>
-      </div>
-
-      <div className="bg-background rounded-card border border-border-soft p-6 shadow-soft sm:p-8">
-        {sent ? (
-          <div className="text-center py-6">
-            <CheckCircle className="w-16 h-16 text-emerald-500 mx-auto mb-4" />
-            <h2 className="font-heading text-xl font-bold mb-2">Check Your Email</h2>
-            <p className="text-text-secondary text-sm mb-6">
-              If <strong>{email}</strong> is registered, you'll receive a password reset link
+    <AuthPageShell
+      eyebrow="Password reset"
+      title="Regain access without the stress"
+      description="Request a secure password reset link. If you no longer control the original inbox, switch to the dedicated recovery flow instead."
+      image={AUTH_IMAGE}
+      helper={
+        <div>
+          <p className="text-xs font-bold uppercase tracking-[0.22em] text-primary">
+            Need help signing in?
+          </p>
+          <h2 className="mt-2 font-heading text-2xl font-bold text-text">Reset your password</h2>
+          <p className="mt-2 text-sm leading-6 text-text-secondary">
+            Enter the email address on your account. If it exists, we&apos;ll send a reset link.
+          </p>
+        </div>
+      }
+      footer={
+        <div className="flex flex-col gap-3 text-sm text-text-secondary sm:flex-row sm:items-center sm:justify-between">
+          <Link
+            to="/login"
+            className="inline-flex items-center gap-1 font-semibold text-primary hover:underline"
+          >
+            <ChevronLeft className="h-4 w-4" /> Back to login
+          </Link>
+          <Link to="/account-recovery" className="font-semibold text-primary hover:underline">
+            No access to your email?
+          </Link>
+        </div>
+      }
+    >
+      {sent ? (
+        <div className="space-y-5 rounded-card border border-success/20 bg-success-soft p-6 text-center text-success">
+          <CheckCircle className="mx-auto h-14 w-14" />
+          <div>
+            <h3 className="font-heading text-xl font-bold text-text">Check your email</h3>
+            <p className="mt-2 text-sm leading-6 text-text-secondary">
+              If <strong>{email}</strong> is registered, you&apos;ll receive a password reset link
               shortly.
             </p>
-            <Link to="/login" className="text-primary font-medium hover:underline">
-              Back to Login
-            </Link>
           </div>
-        ) : (
-          <>
-            {error && (
-              <div className="flex items-center gap-2 p-3 bg-red-50 text-red-600 rounded-lg text-sm mb-6">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                {error}
-              </div>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-5">
-              <div>
-                <label className="block text-sm font-medium text-text mb-2">Email Address</label>
-                <div className="relative">
-                  <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary" />
-                  <input
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                    className="w-full pl-10 pr-4 py-2.5 bg-background border border-border rounded-lg focus:outline-none focus:border-primary transition-colors"
-                    placeholder="you@example.com"
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="btn-primary w-full py-3 font-medium flex items-center justify-center gap-2"
-              >
-                {loading ? "Sending..." : "Send Reset Link"}
-                {!loading && <ChevronRight className="w-4 h-4" />}
-              </button>
-            </form>
-
-            <div className="mt-6 text-center text-sm">
-              <Link
-                to="/login"
-                className="inline-flex items-center gap-1 text-text-secondary nr-hover-text"
-              >
-                <ChevronLeft className="w-4 h-4" /> Back to Login
-              </Link>
+          <Link to="/login" className="btn-outline w-full sm:w-auto">
+            Return to sign in <ChevronRight className="h-4 w-4" />
+          </Link>
+        </div>
+      ) : (
+        <>
+          {error ? (
+            <div className="mb-5 flex items-start gap-3 rounded-xl border border-error-border bg-error-soft p-4 text-sm text-destructive">
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" aria-hidden="true" />
+              <p>{error}</p>
             </div>
-          </>
-        )}
-        <Link
-          to="/account-recovery"
-          className="mt-5 block text-center text-sm font-semibold text-primary hover:underline"
-        >
-          No longer have access to your email?
-        </Link>
-      </div>
-    </div>
-  );
-};
+          ) : null}
 
-export default ForgotPasswordPage;
+          <form onSubmit={handleSubmit} className="space-y-5">
+            <div>
+              <label htmlFor="email" className="mb-2 block text-sm font-semibold text-text">
+                Email address
+              </label>
+              <div className="relative">
+                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary" />
+                <input
+                  id="email"
+                  type="email"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  required
+                  autoComplete="email"
+                  className="account-field min-h-12 pl-10"
+                  placeholder="you@example.com"
+                />
+              </div>
+            </div>
+
+            <button type="submit" disabled={loading} className="btn-primary w-full">
+              {loading ? "Sending reset link…" : "Send reset link"}
+              {!loading ? <ChevronRight className="h-4 w-4" /> : null}
+            </button>
+          </form>
+
+          <div className="mt-5 rounded-xl border border-primary/10 bg-accent-soft p-4 text-sm leading-6 text-text-secondary">
+            For your safety, the response stays the same whether the email exists or not.
+          </div>
+        </>
+      )}
+    </AuthPageShell>
+  );
+}

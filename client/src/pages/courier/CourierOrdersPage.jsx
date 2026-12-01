@@ -158,7 +158,8 @@ const CourierOrdersPage = () => {
   });
 
   // * Derived data
-  const activeOrders = ordersQuery.data?.active ?? [];
+  // ! The empty array must retain its identity for the filtering memo.
+  const activeOrders = useMemo(() => ordersQuery.data?.active ?? [], [ordersQuery.data?.active]);
   const completedOrders = ordersQuery.data?.completed ?? [];
 
   // ? Client-side filter: match order number, customer name, or phone.

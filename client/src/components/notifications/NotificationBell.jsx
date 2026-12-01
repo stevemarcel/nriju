@@ -1,4 +1,4 @@
-import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Bell } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -41,34 +41,43 @@ const NotificationBell = () => {
   const { markRead, markAllRead } = useNotificationActions();
   const notifications = data?.data || [];
 
-  const cancelHoverClose = () => {
+  usePageScrollLock(mobileOpen);
+
+  // ? Cancel pending pointer-leave closure when the panel is reused.
+  const cancelHoverClose = useCallback(() => {
     clearTimeout(timer.current);
     timer.current = null;
-  };
-  const closeDesktop = (restoreFocus = false) => {
-    cancelHoverClose();
-    if (restoreFocus) triggerRef.current?.focus({ preventScroll: true });
-    setDesktopMode(null);
-  };
-  const closeAll = () => {
+  }, []);
+
+  // ? Close the desktop panel without changing the hover/pin semantics.
+  const closeDesktop = useCallback(
+    (restoreFocus = false) => {
+      cancelHoverClose();
+      if (restoreFocus) triggerRef.current?.focus({ preventScroll: true });
+      setDesktopMode(null);
+    },
+    [cancelHoverClose],
+  );
+
+  // ? Close both panels on navigation or a competing overlay.
+  const closeAll = useCallback(() => {
     closeDesktop();
     setMobileOpen(false);
-  };
-  usePageScrollLock(mobileOpen);
+  }, [closeDesktop]);
 
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
     closeAll();
-  }, [location.pathname, location.search]);
+  }, [location.pathname, location.search, closeAll]);
   useEffect(() => {
     if (cartOpen) closeAll();
-  }, [cartOpen]);
+  }, [cartOpen, closeAll]);
   useEffect(() => {
     const breakpoint = window.matchMedia("(min-width: 768px)");
     const handleBreakpoint = () => closeAll();
     breakpoint.addEventListener("change", handleBreakpoint);
     return () => breakpoint.removeEventListener("change", handleBreakpoint);
-  }, []);
+  }, [closeAll]);
 
   // Keep the popup within the viewport even when header actions are crowded.
   // It is a DOM child of the trigger wrapper so focus and pointer transitions
@@ -96,7 +105,7 @@ const NotificationBell = () => {
       window.removeEventListener("resize", update);
       window.removeEventListener("scroll", update, true);
     };
-  }, [desktopOpen]);
+  }, [desktopOpen, closeDesktop]);
 
   useEffect(() => {
     if (!desktopOpen) return;
@@ -113,10 +122,12 @@ const NotificationBell = () => {
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("keydown", escape);
     };
-  }, [desktopOpen]);
+  }, [desktopOpen, closeDesktop]);
 
   useEffect(() => {
     if (!mobileOpen) return;
+    // ! Restore focus to the trigger associated with this opening, not a later ref.
+    const mobileTrigger = mobileTriggerRef.current;
     closeButtonRef.current?.focus();
     const handleKeyDown = (event) => {
       if (event.key === "Escape") setMobileOpen(false);
@@ -146,8 +157,8 @@ const NotificationBell = () => {
     document.addEventListener("keydown", handleKeyDown);
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
-      if (mobileTriggerRef.current?.getClientRects().length)
-        mobileTriggerRef.current.focus({ preventScroll: true });
+      if (mobileTrigger?.isConnected && mobileTrigger.getClientRects().length)
+        mobileTrigger.focus({ preventScroll: true });
     };
   }, [mobileOpen]);
 

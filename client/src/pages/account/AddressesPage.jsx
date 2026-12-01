@@ -1,5 +1,5 @@
 import { AdminCircleCheckbox } from "../../components/admin/AdminModalPrimitives";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "../../store/store";
 import { setUser } from "../../slices/authSlice";
@@ -20,6 +20,7 @@ import {
   Trash2,
 } from "lucide-react";
 
+const EMPTY_ADDRESSES = [];
 const EMPTY_ADDRESS = {
   label: "home",
   name: "",
@@ -64,7 +65,8 @@ const AddressesPage = () => {
   const { user } = useAppSelector((state) => state.auth);
   const location = useLocation();
   const navigate = useNavigate();
-  const addresses = user?.addresses || [];
+  // * Stable empty fallback prevents repeated location-state effects.
+  const addresses = user?.addresses || EMPTY_ADDRESSES;
   const sortedAddresses = [...addresses].sort(
     (a, b) => Number(Boolean(b.isDefault)) - Number(Boolean(a.isDefault)),
   );
@@ -84,7 +86,8 @@ const AddressesPage = () => {
     setError("");
   };
 
-  const openNewAddressForm = () => {
+  // ? Populate new-address defaults from the current account.
+  const openNewAddressForm = useCallback(() => {
     setEditingId(null);
     setForm({
       ...EMPTY_ADDRESS,
@@ -94,9 +97,10 @@ const AddressesPage = () => {
     });
     setError("");
     setFormOpen(true);
-  };
+  }, [user?.name, user?.phone, addresses.length]);
 
-  const openEditAddressForm = (address) => {
+  // ? Populate edit fields from the selected address.
+  const openEditAddressForm = useCallback((address) => {
     setEditingId(address._id);
     setForm({
       label: address.label || "home",
@@ -110,8 +114,9 @@ const AddressesPage = () => {
     });
     setError("");
     setFormOpen(true);
-  };
+  }, []);
 
+  // ! Consume a requested form once, then remove the navigation state.
   useEffect(() => {
     const { addAddress, editAddressId } = location.state || {};
     if (!addAddress && !editAddressId) return;
@@ -124,7 +129,7 @@ const AddressesPage = () => {
     }
 
     navigate("/account/addresses", { replace: true, state: null });
-  }, [addresses, location.state, navigate]);
+  }, [addresses, location.state, navigate, openNewAddressForm, openEditAddressForm]);
 
   const handleChange = (event) => {
     const { name, value, type, checked } = event.target;

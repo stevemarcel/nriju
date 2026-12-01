@@ -394,7 +394,7 @@ const CartPage = () => {
                   Excludes delivery fees and applicable discounts.
                 </p>
               </div>
-              <Link to="/checkout" className="btn-primary group min-h-12 w-full mt-4 min-h-13">
+              <Link to="/checkout" className="btn-primary group w-full mt-4 min-h-13">
                 Proceed to checkout
                 <ChevronRight
                   className="h-5 w-5 transition-transform group-hover:translate-x-0.5 motion-reduce:transform-none motion-reduce:transition-none"

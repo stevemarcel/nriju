@@ -10,6 +10,11 @@ import {
   ShieldCheck,
   Truck,
 } from "lucide-react";
+import {
+  PublicCard,
+  PublicPageShell,
+  PublicSectionTitle,
+} from "../../components/public/PublicPageShell";
 
 const HELP_TOPICS = [
   {
@@ -21,89 +26,122 @@ const HELP_TOPICS = [
   {
     icon: Truck,
     title: "Delivery information",
-    description: "Understand delivery options and fees.",
+    description: "Understand delivery options, timelines and fees.",
     to: "/delivery",
   },
   {
     icon: MapPin,
     title: "Pickup & collection",
-    description: "Find information about collecting your order.",
+    description: "See how collection codes and pickup locations work.",
     to: "/delivery",
   },
   {
     icon: RotateCcw,
     title: "Returns & refunds",
-    description: "Understand when and how you can request a return.",
+    description: "Read the policy for remakes, returns and refunds.",
     to: "/returns",
   },
   {
     icon: ShieldCheck,
-    title: "Account access & recovery",
-    description: "Lost access to your registered email? Request secure account recovery.",
+    title: "Account recovery",
+    description: "Recover access if you can no longer use your original email.",
     to: "/account-recovery",
   },
   {
     icon: ShieldCheck,
     title: "Account & security",
-    description: "Manage your sign-in and password settings.",
+    description: "Manage sign-in security, email changes and password updates.",
     to: "/account/change-password",
   },
   {
     icon: BookOpen,
     title: "Frequently asked questions",
-    description: "Find answers to common shopping questions.",
+    description: "Browse quick answers to the most common customer questions.",
     to: "/faq",
   },
 ];
-const HelpPage = () => (
-  <div className="bg-background-soft px-4 py-8 sm:px-6 sm:py-12">
-    <div className="mx-auto max-w-6xl space-y-6">
-      <header className="overflow-hidden rounded-card border border-primary/15 bg-background p-6 shadow-sm sm:p-10">
-        <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-accent-soft text-primary">
-          <HeartHandshake className="h-7 w-7" />
-        </div>
-        <p className="text-xs font-bold uppercase tracking-widest text-primary">Nriju support</p>
-        <h1 className="mt-2 font-heading text-3xl font-bold sm:text-4xl">How can we help?</h1>
-        <p className="mt-3 max-w-xl text-sm leading-6 text-text-secondary">
-          Find the right information for your order, delivery or account. If you need personal
-          assistance, get in touch with our team.
-        </p>
-        <Link to="/contact" className="btn-primary mt-5">
-          Contact support <ChevronRight className="h-4 w-4" />
-        </Link>
-      </header>
-      <section aria-label="Help topics" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+
+export default function HelpPage() {
+  return (
+    <PublicPageShell
+      eyebrow="Nriju support"
+      title="How can we help?"
+      description="Find the right guidance for orders, delivery, pickup, returns and secure account access."
+      image="/assets/contact/contact-hero.webp"
+      actions={
+        <>
+          <Link to="/contact" className="btn-primary">
+            Contact support <ChevronRight className="h-4 w-4" />
+          </Link>
+          <Link to="/faq" className="btn-outline">
+            Browse FAQ
+          </Link>
+        </>
+      }
+    >
+      <PublicSectionTitle
+        eyebrow="Support topics"
+        title="Choose the help you need"
+        description="Each route takes you directly to the most relevant information or next action."
+      />
+      <section aria-label="Help topics" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {HELP_TOPICS.map(({ icon: Icon, title, description, to }) => (
-          <Link
-            key={title}
-            to={to}
-            className="group flex flex-col rounded-card border border-border-soft bg-background p-5 shadow-sm transition-colors nr-hover-border nr-focus"
-          >
-            <span className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-accent-soft text-primary">
-              <Icon className="h-5 w-5" />
-            </span>
-            <h2 className="font-heading text-lg font-bold">{title}</h2>
-            <p className="mb-4 mt-2 flex-1 text-sm leading-6 text-text-secondary">{description}</p>
-            <span className="flex items-center gap-1 text-sm font-semibold text-primary">
-              Explore <ChevronRight className="h-4 w-4" />
-            </span>
+          <Link key={title} to={to} className="nr-focus">
+            <PublicCard className="group h-full transition-colors nr-hover-border">
+              <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-primary">
+                <Icon className="h-6 w-6" />
+              </div>
+              <h2 className="mt-4 font-heading text-lg font-bold text-text">{title}</h2>
+              <p className="mt-2 text-sm leading-6 text-text-secondary">{description}</p>
+              <span className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-primary">
+                Open topic{" "}
+                <ChevronRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+              </span>
+            </PublicCard>
           </Link>
         ))}
       </section>
-      <section className="flex flex-wrap items-center justify-between gap-4 rounded-card border border-border-soft bg-background p-6 shadow-sm">
-        <div>
-          <h2 className="flex items-center gap-2 font-heading text-xl font-bold">
-            <Mail className="h-5 w-5 text-primary" /> Still need help?
-          </h2>
-          <p className="mt-2 text-sm text-text-secondary">
-            Contact our team with your order reference if you have one.
-          </p>
-        </div>
-        <Link to="/contact" className="btn-outline">
-          Get in touch <ChevronRight className="h-4 w-4" />
-        </Link>
+
+      <section className="mt-8 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
+        <PublicCard>
+          <div className="flex items-center gap-3">
+            <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-primary">
+              <HeartHandshake className="h-6 w-6" />
+            </div>
+            <div>
+              <h2 className="font-heading text-xl font-bold text-text">
+                Need personal assistance?
+              </h2>
+              <p className="mt-1 text-sm text-text-secondary">
+                Our team can help with order issues, returns and account security concerns.
+              </p>
+            </div>
+          </div>
+          <div className="mt-5 flex flex-wrap gap-3">
+            <Link to="/contact" className="btn-primary">
+              Contact us
+            </Link>
+            <Link to="/account-recovery" className="btn-outline">
+              Start recovery
+            </Link>
+          </div>
+        </PublicCard>
+
+        <PublicCard>
+          <h2 className="font-heading text-xl font-bold text-text">Quick channels</h2>
+          <div className="mt-4 space-y-3 text-sm text-text-secondary">
+            <div className="flex items-center gap-3 rounded-xl bg-background-soft p-3">
+              <Mail className="h-4 w-4 text-primary" /> Support by email and receipts by inbox
+            </div>
+            <div className="flex items-center gap-3 rounded-xl bg-background-soft p-3">
+              <MapPin className="h-4 w-4 text-primary" /> Pickup and location guidance
+            </div>
+            <div className="flex items-center gap-3 rounded-xl bg-background-soft p-3">
+              <ShieldCheck className="h-4 w-4 text-primary" /> Secure identity and recovery support
+            </div>
+          </div>
+        </PublicCard>
       </section>
-    </div>
-  </div>
-);
-export default HelpPage;
+    </PublicPageShell>
+  );
+}
