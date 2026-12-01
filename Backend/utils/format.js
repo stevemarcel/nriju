@@ -8,13 +8,12 @@ export const formatPrice = (kobo) =>
     maximumFractionDigits: 2,
   })}`;
 
-export const productSummary = (product) => ({
+export const publicProductSummary = (product) => ({
   _id: product._id,
   name: product.name,
   slug: product.slug,
   description: product.description,
   price: product.price,
-  costPrice: product.costPrice ?? null,
   compareAtPrice: product.compareAtPrice,
   unit: product.unit,
   productType: product.productType,
@@ -22,7 +21,7 @@ export const productSummary = (product) => ({
   maxDailyQty: product.maxDailyQty,
   stock: product.stock,
   // Preserve the populated category object rather than collapsing it to its ID.
-  category: product.category?._id ? product.category : product.category,
+  category: product.category,
   images: product.images,
   tags: product.tags,
   isActive: product.isActive,
@@ -32,4 +31,12 @@ export const productSummary = (product) => ({
   salesCount: product.salesCount,
   createdAt: product.createdAt,
   updatedAt: product.updatedAt,
+});
+
+export const PUBLIC_PRODUCT_FIELDS =
+  "_id name slug description price compareAtPrice unit productType prepLeadTime maxDailyQty stock category images tags isActive isFeatured averageRating reviewCount salesCount createdAt updatedAt";
+
+export const adminProductSummary = (product) => ({
+  ...publicProductSummary(product),
+  costPrice: product.costPrice ?? null,
 });

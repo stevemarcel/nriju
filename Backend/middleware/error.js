@@ -16,6 +16,7 @@ const errorHandler = (err, req, res, next) => {
       slug: "An item with this name already exists.",
       code: "This code is already in use.",
       orderNumber: "This order reference is already in use.",
+      role: "Only one Super Admin account is permitted.",
       paystackRef:
         "A payment with this reference already exists. Please check the payment record before continuing.",
     };

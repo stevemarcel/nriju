@@ -3,6 +3,7 @@ import crypto from "node:crypto";
 import mongoose from "mongoose";
 import Order from "../models/Order.js";
 import Payment from "../models/Payment.js";
+import { orderPublicView } from "../utils/orderPublicView.js";
 import { recordActivity } from "../utils/activityUtils.js";
 import { trustedClientOrigins } from "../utils/trustedOrigins.js";
 import { mayReleaseStock, paymentState, terminalUnpaid } from "../utils/paystackPolicy.js";
@@ -24,7 +25,10 @@ const callbackUrlFor = (requested) => {
   } catch {}
   return `${new URL(process.env.CLIENT_URL).origin}/checkout/result`;
 };
-const result = (order) => ({ status: paymentState(order), order });
+const result = (order) => ({
+  status: paymentState(order),
+  order: orderPublicView(order),
+});
 const ownerOrder = async (id, user) => {
   if (!mongoose.isValidObjectId(id)) fail("Invalid order ID.");
   const order = await Order.findOne({ _id: id, user });
@@ -269,7 +273,7 @@ const adminVerify = asyncHandler(async (req, res) => {
     actionType: "update",
     description: `Re-verified Paystack transaction for order #${order.orderNumber}.`,
   });
-  res.json({ success: true, data: result(order) });
+  res.json({ success: true, data: { status: paymentState(order), order } });
 });
 const handleWebhook = asyncHandler(async (req, res) => {
   const secret = process.env.PAYSTACK_SECRET_KEY;

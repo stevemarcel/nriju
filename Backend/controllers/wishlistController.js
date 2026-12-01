@@ -1,16 +1,20 @@
 import asyncHandler from "express-async-handler";
 import Product from "../models/Product.js";
 import Wishlist from "../models/Wishlist.js";
+import { PUBLIC_PRODUCT_FIELDS, publicProductSummary } from "../utils/format.js";
 
 // @DESCRIPTION Get current user's wishlist
 // @ROUTE       GET /api/v1/wishlist
 // @ACCESS      Authenticated
 const getWishlist = asyncHandler(async (req, res) => {
-  let wishlist = await Wishlist.findOne({ user: req.user._id }).populate("products");
+  let wishlist = await Wishlist.findOne({ user: req.user._id }).populate(
+    "products",
+    PUBLIC_PRODUCT_FIELDS,
+  );
   if (!wishlist) {
     wishlist = await Wishlist.create({ user: req.user._id, products: [] });
   }
-  res.json({ success: true, data: wishlist.products });
+  res.json({ success: true, data: wishlist.products.filter(Boolean).map(publicProductSummary) });
 });
 
 // @DESCRIPTION Add a product to the wishlist

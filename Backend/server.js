@@ -1,3 +1,4 @@
+import User, { ensureSingleSuperAdminIndex } from "./models/User.js";
 import Payment from "./models/Payment.js";
 import Order from "./models/Order.js";
 import PaymentReceipt from "./models/PaymentReceipt.js";
@@ -146,6 +147,12 @@ const startServer = async () => {
   keyBytes();
   if (recoveryEnabled()) recoveryConfig();
   await connectDB();
+  // Explicit index creation also works when automatic index creation is disabled.
+  // Never choose or demote a Super Admin automatically if existing data conflicts.
+  await ensureSingleSuperAdminIndex();
+  const superAdmin = await User.findOne({ role: "superAdmin" }).select("isActive isVerified");
+  if (!superAdmin || !superAdmin.isActive || !superAdmin.isVerified)
+    console.warn("Super Admin provisioning or recovery requires operator attention.");
   // Create the notification collections and their idempotency indexes before
   // order transactions attempt to write to them for the first time.
   await Promise.all([

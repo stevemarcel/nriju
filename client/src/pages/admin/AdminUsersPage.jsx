@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import api from "../../services/api";
+import { useAppSelector } from "../../store/store";
 import {
   AdminPageHeader,
   AdminFilterBar,
@@ -129,6 +130,8 @@ const ACTIVE_STATUS_MAP = {
 const AdminUsersPage = () => {
   useAdminRealtimeRefresh();
   const navigate = useNavigate();
+  // * Only the Super Admin can grant or revoke Admin privileges.
+  const isSuperAdmin = useAppSelector((state) => state.auth.user?.role === "superAdmin");
   const queryClient = useQueryClient();
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
@@ -200,8 +203,13 @@ const AdminUsersPage = () => {
 
   const [confirmTarget, setConfirmTarget] = useState(null);
 
+  // ? Match the server permissions while retaining staff detail navigation.
+  const canChangeRole = (u) =>
+    u.role !== "superAdmin" && (isSuperAdmin || ["courier", "pickupStaff"].includes(u.role));
+  const canChangeStatus = (u) => u.role !== "superAdmin" && (u.role !== "admin" || isSuperAdmin);
+
   const toggleRole = (u) => {
-    if (u.role === "superAdmin") return; // protected
+    if (!canChangeRole(u)) return;
     if (u.role === "pickupStaff" || u.role === "courier") {
       navigate(`/admin/users/${u._id}`);
       return;
@@ -211,6 +219,7 @@ const AdminUsersPage = () => {
   };
 
   const toggleActive = (u) => {
+    if (!canChangeStatus(u)) return;
     setConfirmTarget({ target: u, action: "active", nextState: !u.isActive });
   };
 
@@ -401,17 +410,17 @@ const AdminUsersPage = () => {
                         </button>
                         <button
                           onClick={() => toggleRole(u)}
-                          disabled={u.role === "superAdmin" || isProcessingAction(u._id, "role")}
+                          disabled={!canChangeRole(u) || isProcessingAction(u._id, "role")}
                           className={`w-7 h-7 rounded bg-background-soft nr-hover-tint ${
                             u.role === "admin" ? "text-blue-600" : "text-slate-600"
                           } ${
-                            u.role === "superAdmin" || isProcessingAction(u._id, "role")
+                            !canChangeRole(u) || isProcessingAction(u._id, "role")
                               ? "opacity-40 cursor-not-allowed"
                               : ""
                           }`}
                           title={
-                            u.role === "superAdmin"
-                              ? "Protected"
+                            !canChangeRole(u)
+                              ? "Restricted role management"
                               : isProcessingAction(u._id, "role")
                                 ? "Updating role..."
                                 : "Change role"
@@ -427,20 +436,22 @@ const AdminUsersPage = () => {
                         </button>
                         <button
                           onClick={() => toggleActive(u)}
-                          disabled={isProcessingAction(u._id, "active")}
+                          disabled={!canChangeStatus(u) || isProcessingAction(u._id, "active")}
                           className={`w-7 h-7 rounded bg-background-soft nr-hover-tint ${
                             u.isActive ? "text-emerald-600" : "text-rose-600"
                           } ${
-                            isProcessingAction(u._id, "active")
+                            !canChangeStatus(u) || isProcessingAction(u._id, "active")
                               ? "opacity-40 cursor-not-allowed"
                               : ""
                           }`}
                           title={
-                            isProcessingAction(u._id, "active")
-                              ? "Updating account..."
-                              : u.isActive
-                                ? "Deactivate Account"
-                                : "Activate Account"
+                            !canChangeStatus(u)
+                              ? "Protected account status"
+                              : isProcessingAction(u._id, "active")
+                                ? "Updating account..."
+                                : u.isActive
+                                  ? "Deactivate Account"
+                                  : "Activate Account"
                           }
                         >
                           {isProcessingAction(u._id, "active") ? (

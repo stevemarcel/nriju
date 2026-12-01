@@ -1,6 +1,7 @@
 import asyncHandler from "express-async-handler";
 import Product from "../models/Product.js";
 import Cart from "../models/Cart.js";
+import { PUBLIC_PRODUCT_FIELDS, publicProductSummary } from "../utils/format.js";
 import { recomputeStock } from "../services/inventoryService.js";
 
 // Items are read back populated, so `item.product` is a document; calling
@@ -8,20 +9,27 @@ import { recomputeStock } from "../services/inventoryService.js";
 const productIdOf = (item) => (item.product?._id ?? item.product).toString();
 
 const getOrCreateCart = async (userId) => {
-  let cart = await Cart.findOne({ user: userId }).populate("items.product");
+  let cart = await Cart.findOne({ user: userId }).populate("items.product", PUBLIC_PRODUCT_FIELDS);
   if (!cart) {
     cart = await Cart.create({ user: userId, items: [] });
-    await cart.populate("items.product");
+    await cart.populate("items.product", PUBLIC_PRODUCT_FIELDS);
   }
   return cart;
 };
+
+// Serialize the populated product separately from the stored cart snapshot.
+const publicCartItems = (cart) =>
+  cart.items.map((item) => ({
+    ...item.toObject(),
+    product: item.product ? publicProductSummary(item.product) : null,
+  }));
 
 // @DESCRIPTION Get current user's cart
 // @ROUTE       GET /api/v1/cart
 // @ACCESS      Authenticated
 const getCart = asyncHandler(async (req, res) => {
   const cart = await getOrCreateCart(req.user._id);
-  res.json({ success: true, data: cart.items });
+  res.json({ success: true, data: publicCartItems(cart) });
 });
 
 // @DESCRIPTION Add or update an item in the cart
@@ -63,8 +71,8 @@ const addToCart = asyncHandler(async (req, res) => {
   }
 
   await cart.save();
-  await cart.populate("items.product");
-  res.json({ success: true, data: cart.items });
+  await cart.populate("items.product", PUBLIC_PRODUCT_FIELDS);
+  res.json({ success: true, data: publicCartItems(cart) });
 });
 
 // @DESCRIPTION Update cart item quantity
@@ -92,8 +100,8 @@ const updateCartItem = asyncHandler(async (req, res) => {
   item.quantity = qty;
   item.maxAvailable = available;
   await cart.save();
-  await cart.populate("items.product");
-  res.json({ success: true, data: cart.items });
+  await cart.populate("items.product", PUBLIC_PRODUCT_FIELDS);
+  res.json({ success: true, data: publicCartItems(cart) });
 });
 
 // @DESCRIPTION Remove an item from the cart
@@ -105,8 +113,8 @@ const removeCartItem = asyncHandler(async (req, res) => {
   const cart = await getOrCreateCart(req.user._id);
   cart.items = cart.items.filter((i) => productIdOf(i) !== productId);
   await cart.save();
-  await cart.populate("items.product");
-  res.json({ success: true, data: cart.items });
+  await cart.populate("items.product", PUBLIC_PRODUCT_FIELDS);
+  res.json({ success: true, data: publicCartItems(cart) });
 });
 
 // @DESCRIPTION Clear the entire cart

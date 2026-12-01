@@ -7,7 +7,11 @@ import Review from "../models/Review.js";
 import Inventory from "../models/Inventory.js";
 import Order from "../models/Order.js";
 import InventoryMovement from "../models/InventoryMovement.js";
-import { productSummary } from "../utils/format.js";
+import {
+  PUBLIC_PRODUCT_FIELDS,
+  publicProductSummary,
+  adminProductSummary,
+} from "../utils/format.js";
 import { uploadProductToCloudinary, deleteFromCloudinary } from "../utils/cloudinaryUtils.js";
 import { skipActivityLog } from "../utils/activityUtils.js";
 import { LOW_STOCK_THRESHOLD } from "../utils/inventoryConstants.js";
@@ -434,13 +438,18 @@ const getProducts = asyncHandler(async (req, res) => {
   }
 
   const [products, total] = await Promise.all([
-    Product.find(query).sort(sort).skip(skip).limit(limit).populate("category"),
+    Product.find(query)
+      .select(PUBLIC_PRODUCT_FIELDS)
+      .sort(sort)
+      .skip(skip)
+      .limit(limit)
+      .populate("category"),
     Product.countDocuments(query),
   ]);
 
   res.json({
     success: true,
-    data: products.map(productSummary),
+    data: products.map(publicProductSummary),
     meta: { page, limit, total },
   });
 });
@@ -453,13 +462,14 @@ const getFeatured = asyncHandler(async (_req, res) => {
     isActive: true,
     isFeatured: true,
   })
+    .select(PUBLIC_PRODUCT_FIELDS)
     .sort("-createdAt -_id")
     .limit(12)
     .populate("category");
 
   res.json({
     success: true,
-    data: products.map(productSummary),
+    data: products.map(publicProductSummary),
   });
 });
 
@@ -470,7 +480,9 @@ const getProductBySlug = asyncHandler(async (req, res) => {
   const product = await Product.findOne({
     slug: req.params.slug,
     isActive: true,
-  }).populate("category");
+  })
+    .select(PUBLIC_PRODUCT_FIELDS)
+    .populate("category");
 
   if (!product) {
     res.status(404);
@@ -479,7 +491,7 @@ const getProductBySlug = asyncHandler(async (req, res) => {
 
   res.json({
     success: true,
-    data: productSummary(product),
+    data: publicProductSummary(product),
   });
 });
 
@@ -617,7 +629,7 @@ const createProduct = asyncHandler(async (req, res) => {
 
   res.status(201).json({
     success: true,
-    data: productSummary(product),
+    data: adminProductSummary(product),
   });
 });
 
@@ -769,7 +781,7 @@ const updateProduct = asyncHandler(async (req, res) => {
     await product.populate("category");
     return res.json({
       success: true,
-      data: productSummary(product),
+      data: adminProductSummary(product),
       message: "No product changes to save.",
     });
   }
@@ -792,7 +804,7 @@ const updateProduct = asyncHandler(async (req, res) => {
 
   res.json({
     success: true,
-    data: productSummary(product),
+    data: adminProductSummary(product),
   });
 });
 
@@ -823,7 +835,7 @@ const getAllProducts = asyncHandler(async (req, res) => {
 
   res.json({
     success: true,
-    data: products.map(productSummary),
+    data: products.map(adminProductSummary),
     meta: { page, limit, total },
   });
 });

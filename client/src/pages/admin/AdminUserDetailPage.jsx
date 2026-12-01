@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useNavigate, useParams } from "react-router-dom";
 import api from "../../services/api";
+import { useAppSelector } from "../../store/store";
 import {
   AdminPageHeader,
   TableSkeleton,
@@ -100,9 +101,7 @@ const ADDRESS_LABELS = {
   other: { label: "Other", Icon: MapPin },
 };
 
-// Super Admin promotion is intentionally not offered here because this page
-// does not have the current administrator's permission context. Enforce all
-// role changes, especially Super Admin changes, in the backend as well.
+// The sole Super Admin is provisioned outside the ordinary user management API.
 const ROLE_OPTIONS = [
   { value: "customer", label: "Customer", icon: User },
   { value: "courier", label: "Courier", icon: Truck },
@@ -448,6 +447,8 @@ const AddressEditor = ({
 const AdminUserDetailPage = () => {
   useAdminRealtimeRefresh();
   const navigate = useNavigate();
+  // * Use the current actor's role for the user management controls.
+  const isSuperAdmin = useAppSelector((state) => state.auth.user?.role === "superAdmin");
   const { id } = useParams();
   const queryClient = useQueryClient();
   const detailQueryKey = ["admin", "user", id];
@@ -479,6 +480,8 @@ const AdminUserDetailPage = () => {
   const isDirty = JSON.stringify(form) !== JSON.stringify(initialFormRef.current);
   const hasUnsavedChanges = isDirty || Boolean(addressDraft);
   const isProtectedSuperAdmin = user?.role === "superAdmin";
+  // * Regular Admins may inspect, but not modify, administrator profiles.
+  const readOnly = !isSuperAdmin && ["admin", "superAdmin"].includes(user?.role);
 
   // Hydrate once per user ID. A background refetch of the same user must not
   // replace a profile draft that the administrator is currently editing.
@@ -658,7 +661,7 @@ const AdminUserDetailPage = () => {
   // ── Save profile ───────────────────────────────────────────────
   const handleSave = async (event) => {
     event.preventDefault();
-    if (saving) return;
+    if (saving || readOnly) return;
 
     if (addressDraft) {
       toast.error("Save or cancel the address you're editing before saving the profile.");
@@ -721,6 +724,7 @@ const AdminUserDetailPage = () => {
     (await api.get(`/admin/users/${id}/avatar/source`, { responseType: "blob" })).data;
 
   const handleAvatarUpload = async (file) => {
+    if (readOnly) return false;
     setAvatarUploading(true);
     setAvatarError("");
 
@@ -743,6 +747,7 @@ const AdminUserDetailPage = () => {
   };
 
   const handleAvatarDelete = async () => {
+    if (readOnly) return false;
     setAvatarDeleting(true);
     setAvatarError("");
 
@@ -836,6 +841,7 @@ const AdminUserDetailPage = () => {
                 key={avatarSrc || "no-avatar"}
                 initialSrc={avatarSrc}
                 name={user.name}
+                readOnly={readOnly}
                 onLoadSource={handleAvatarSourceLoad}
                 onCropped={handleAvatarUpload}
                 onDeleted={handleAvatarDelete}
@@ -844,7 +850,9 @@ const AdminUserDetailPage = () => {
                 error={avatarError}
                 onClearError={() => setAvatarError("")}
               />
-              <span className="text-xs text-text-secondary">Click to crop and upload</span>
+              {!readOnly && (
+                <span className="text-xs text-text-secondary">Click to crop and upload</span>
+              )}
             </div>
 
             <div className="grid w-full flex-1 grid-cols-1 gap-4 md:grid-cols-2">
@@ -856,7 +864,7 @@ const AdminUserDetailPage = () => {
                 autoComplete="name"
                 value={form.name}
                 onChange={handleChange}
-                disabled={saving}
+                disabled={saving || readOnly}
               />
 
               <UserProfileField
@@ -880,12 +888,12 @@ const AdminUserDetailPage = () => {
                 autoComplete="tel"
                 value={form.phone}
                 onChange={handleChange}
-                disabled={saving}
+                disabled={saving || readOnly}
               />
 
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-text">Role</label>
-                {isProtectedSuperAdmin ? (
+                {isProtectedSuperAdmin || readOnly ? (
                   <div className="flex w-full items-center gap-2 rounded-lg border border-border bg-background px-3 py-2 text-sm text-text-secondary">
                     <ShieldCheck className="h-4 w-4 text-amber-500" />
                     {ROLE_MAP[user.role]?.label || user.role}
@@ -913,7 +921,9 @@ const AdminUserDetailPage = () => {
                       fullWidth
                       menuClassName="w-full"
                     >
-                      {ROLE_OPTIONS.map((option) => {
+                      {ROLE_OPTIONS.filter(
+                        (option) => isSuperAdmin || option.value !== "admin",
+                      ).map((option) => {
                         const Icon = option.icon;
                         return (
                           <button
@@ -935,9 +945,11 @@ const AdminUserDetailPage = () => {
                     </Dropdown>
                   </div>
                 )}
-                {isProtectedSuperAdmin && (
+                {(isProtectedSuperAdmin || readOnly) && (
                   <p className="mt-1 text-xs text-text-secondary">
-                    Super Admin role changes are restricted to a separately authorised workflow.
+                    {readOnly
+                      ? "Only the Super Admin can edit administrator accounts."
+                      : "The sole Super Admin role and account status are protected."}
                   </p>
                 )}
               </div>
@@ -945,7 +957,7 @@ const AdminUserDetailPage = () => {
               {form.role === "pickupStaff" && (
                 <fieldset
                   className="sm:col-span-2 rounded-xl border border-border p-4 space-y-2"
-                  disabled={saving}
+                  disabled={saving || readOnly}
                 >
                   <legend className="px-2 font-semibold text-text">
                     Assigned pickup locations
@@ -992,7 +1004,7 @@ const AdminUserDetailPage = () => {
                 onChange={(checked) => handleSelect("isActive", checked)}
                 onIcon={<UserCheck className="h-4 w-4 text-emerald-600" />}
                 offIcon={<UserX className="h-4 w-4 text-rose-600" />}
-                disabled={saving}
+                disabled={saving || readOnly || isProtectedSuperAdmin}
               />
               <UserProfileToggle
                 label="Email verified (owner verification)"
@@ -1000,7 +1012,7 @@ const AdminUserDetailPage = () => {
                 onChange={(checked) => handleSelect("isVerified", checked)}
                 onIcon={<CheckCircle className="h-4 w-4 text-emerald-600" />}
                 offIcon={<X className="h-4 w-4 text-rose-600" />}
-                disabled={saving || !user.isVerified}
+                disabled={saving || readOnly || isProtectedSuperAdmin || !user.isVerified}
               />
             </div>
           </div>
@@ -1029,7 +1041,7 @@ const AdminUserDetailPage = () => {
             <button
               type="button"
               onClick={newAddress}
-              disabled={saving || Boolean(addressDraft)}
+              disabled={saving || readOnly || Boolean(addressDraft)}
               title={addressDraft ? "Save or cancel the current address first" : "Add address"}
               className="btn-primary inline-flex items-center justify-center gap-2 px-3 py-2 text-sm font-medium sm:px-4"
             >
@@ -1043,7 +1055,7 @@ const AdminUserDetailPage = () => {
               <AddressEditor
                 draft={addressDraft}
                 errors={addressErrors}
-                disabled={saving}
+                disabled={saving || readOnly}
                 onChange={addressDraftChange}
                 onSave={saveAddressDraft}
                 onCancel={cancelAddressDraft}
@@ -1060,7 +1072,7 @@ const AdminUserDetailPage = () => {
                 <button
                   type="button"
                   onClick={newAddress}
-                  disabled={saving || Boolean(addressDraft)}
+                  disabled={saving || readOnly || Boolean(addressDraft)}
                   className="btn-primary inline-flex items-center gap-2 px-5 py-2.5 text-sm font-medium"
                 >
                   <Plus className="h-4 w-4" />
@@ -1086,7 +1098,7 @@ const AdminUserDetailPage = () => {
                       <AddressEditor
                         draft={addressDraft}
                         errors={addressErrors}
-                        disabled={saving}
+                        disabled={saving || readOnly}
                         onChange={addressDraftChange}
                         onSave={saveAddressDraft}
                         onCancel={cancelAddressDraft}
@@ -1127,7 +1139,7 @@ const AdminUserDetailPage = () => {
                           <button
                             type="button"
                             onClick={() => startAddress(address)}
-                            disabled={saving || Boolean(addressDraft)}
+                            disabled={saving || readOnly || Boolean(addressDraft)}
                             aria-label={`Edit ${address.name || "shipping"} address`}
                             title="Edit address"
                             className="rounded-lg p-2 text-text-muted transition-colors nr-hover-tint nr-hover-text disabled:cursor-not-allowed disabled:opacity-40"
@@ -1137,7 +1149,7 @@ const AdminUserDetailPage = () => {
                           <button
                             type="button"
                             onClick={() => handleRemoveAddress(address)}
-                            disabled={saving || Boolean(addressDraft)}
+                            disabled={saving || readOnly || Boolean(addressDraft)}
                             aria-label={`Remove ${address.name || "shipping"} address`}
                             title="Remove address"
                             className="rounded-lg p-2 text-text-muted transition-colors nr-hover-danger nr-hover-danger-text disabled:cursor-not-allowed disabled:opacity-40"
@@ -1172,7 +1184,7 @@ const AdminUserDetailPage = () => {
           </button>
           <button
             type="submit"
-            disabled={saving || !isDirty || Boolean(addressDraft)}
+            disabled={saving || readOnly || !isDirty || Boolean(addressDraft)}
             className="btn-primary px-5"
           >
             {saving ? (

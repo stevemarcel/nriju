@@ -64,6 +64,15 @@ const userSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+// Enforce at most one Super Admin across all documents, including inactive accounts.
+const superAdminIndexKeys = { role: 1 };
+const superAdminIndexOptions = {
+  unique: true,
+  partialFilterExpression: { role: "superAdmin" },
+  name: "unique_super_admin",
+};
+userSchema.index(superAdminIndexKeys, superAdminIndexOptions);
+
 userSchema.pre("save", async function (next) {
   if (!this.isModified("password")) return next();
   const salt = await bcrypt.genSalt(Number(process.env.SALT) || 10);
@@ -75,5 +84,13 @@ userSchema.methods.matchPassword = async function (enteredPassword) {
   return await bcrypt.compare(enteredPassword, this.password);
 };
 
-export default mongoose.model("User", userSchema);
+const User = mongoose.model("User", userSchema);
+
+// Await this before accepting requests, even when autoIndex is disabled.
+export const ensureSingleSuperAdminIndex = async () => {
+  await User.init();
+  await User.collection.createIndex(superAdminIndexKeys, superAdminIndexOptions);
+};
+
+export default User;
 export { addressSchema };

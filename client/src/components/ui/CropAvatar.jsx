@@ -52,6 +52,7 @@ const CropAvatar = ({
   onLoadSource,
   onCropped,
   onDeleted,
+  readOnly = false,
   isSaving = false,
   isDeleting = false,
   error = "",
@@ -278,7 +279,7 @@ const CropAvatar = ({
           <button
             type="button"
             onClick={handleOpenEditor}
-            disabled={busy}
+            disabled={readOnly || busy}
             className="btn-primary w-full min-w-0"
           >
             <Pencil className="h-4 w-4" />
@@ -290,7 +291,7 @@ const CropAvatar = ({
               clearMessages();
               setDeleteOpen(true);
             }}
-            disabled={!initialSrc || busy}
+            disabled={readOnly || !initialSrc || busy}
             className="btn-danger w-full min-w-0"
           >
             <Trash2 className="h-4 w-4" />

@@ -15,6 +15,8 @@ import {
 } from "../utils/cloudinaryUtils.js";
 import { buildAddressChanges, setUserActivity } from "../utils/userActivity.js";
 import { skipActivityLog } from "../utils/activityUtils.js";
+import { assertCanManageUser, assertUserUpdateAllowed } from "../utils/adminUserPolicy.js";
+import { withAuthorizedUserMutation } from "../services/adminUserMutation.js";
 import { LOW_STOCK_THRESHOLD } from "../utils/inventoryConstants.js";
 
 const USER_ROLES = ["customer", "courier", "pickupStaff", "admin", "superAdmin"];
@@ -90,13 +92,6 @@ const getPublicUser = (user) => {
   delete result.staffVerificationSerial;
   delete result.passwordConfigured;
   return result;
-};
-
-const assertCanManageUser = (req, res, user) => {
-  if (user.role === "superAdmin" && req.user?.role !== "superAdmin") {
-    res.status(403);
-    throw new Error("You do not have permission to modify a Super Admin account.");
-  }
 };
 
 const sanitizeAddresses = (addresses, res) => {
@@ -442,155 +437,156 @@ const updateUser = asyncHandler(async (req, res) => {
     throw new Error("Invalid user ID.");
   }
 
-  const user = await User.findById(req.params.id).select("-password");
+  const { user, changes } = await withAuthorizedUserMutation(
+    req.user,
+    req.params.id,
+    async (user, session) => {
+      const updates = {};
+      for (const field of USER_UPDATE_FIELDS) {
+        if (req.body[field] !== undefined) updates[field] = req.body[field];
+      }
 
-  if (!user) {
-    res.status(404);
-    throw new Error("User not found.");
-  }
-
-  assertCanManageUser(req, res, user);
-
-  const updates = {};
-  for (const field of USER_UPDATE_FIELDS) {
-    if (req.body[field] !== undefined) updates[field] = req.body[field];
-  }
-
-  // Account identity may only change through the verified customer workflow.
-  if (
-    updates.email !== undefined &&
-    (typeof updates.email !== "string" || updates.email.trim().toLowerCase() !== user.email)
-  ) {
-    res.status(400);
-    throw new Error(
-      "Email changes require confirmation of both inboxes in the customer's account.",
-    );
-  }
-  delete updates.email;
-  if (updates.isVerified === true && !user.isVerified) {
-    res.status(400);
-    throw new Error("Only the account owner can verify their email using the verification flow.");
-  }
-  if (
-    (updates.isVerified === false && user.isVerified) ||
-    (updates.isActive === false && user.isActive)
-  )
-    user.$inc("sessionVersion", 1);
-
-  if (updates.role !== undefined) {
-    if (!USER_ROLES.includes(updates.role)) {
-      res.status(400);
-      throw new Error("Invalid user role.");
-    }
-
-    if (updates.role === "superAdmin" && req.user?.role !== "superAdmin") {
-      res.status(403);
-      throw new Error("Only a Super Admin can grant Super Admin privileges.");
-    }
-  }
-
-  for (const field of ["isActive", "isVerified"]) {
-    if (updates[field] !== undefined && typeof updates[field] !== "boolean") {
-      res.status(400);
-      throw new Error(`${field} must be a boolean.`);
-    }
-  }
-
-  if (updates.addresses !== undefined) {
-    updates.addresses = sanitizeAddresses(updates.addresses, res);
-  }
-
-  const resultingRole = updates.role ?? user.role;
-  if (updates.pickupLocationIds !== undefined) {
-    if (
-      !Array.isArray(updates.pickupLocationIds) ||
-      updates.pickupLocationIds.some(
-        (id) => typeof id !== "string" || !mongoose.isValidObjectId(id),
+      // Account identity may only change through the verified customer workflow.
+      if (
+        updates.email !== undefined &&
+        (typeof updates.email !== "string" || updates.email.trim().toLowerCase() !== user.email)
+      ) {
+        res.status(400);
+        throw new Error(
+          "Email changes require confirmation of both inboxes in the customer's account.",
+        );
+      }
+      delete updates.email;
+      if (updates.isVerified === true && !user.isVerified) {
+        res.status(400);
+        throw new Error(
+          "Only the account owner can verify their email using the verification flow.",
+        );
+      }
+      if (
+        (updates.isVerified === false && user.isVerified) ||
+        (updates.isActive === false && user.isActive)
       )
-    ) {
-      res.status(400);
-      throw new Error("Invalid pickup location assignments.");
-    }
-    updates.pickupLocationIds = [
-      ...new Set(updates.pickupLocationIds.map((id) => String(new mongoose.Types.ObjectId(id)))),
-    ];
-    if (resultingRole !== "pickupStaff" && updates.pickupLocationIds.length) {
-      res.status(400);
-      throw new Error("Only pickup staff can be assigned pickup locations.");
-    }
-    if (
-      (await PickupLocation.countDocuments({ _id: { $in: updates.pickupLocationIds } })) !==
-      updates.pickupLocationIds.length
-    ) {
-      res.status(400);
-      throw new Error("One or more pickup locations do not exist.");
-    }
-  }
-  if (resultingRole !== "pickupStaff") updates.pickupLocationIds = [];
-  const previous = user.toObject({ depopulate: true });
+        user.$inc("sessionVersion", 1);
 
-  // Assign first so Mongoose casts address subdocuments and creates their _ids.
-  Object.assign(user, updates);
-  if (
-    previous.role !== user.role &&
-    [previous.role, user.role].some((role) => role === "admin" || role === "superAdmin")
-  ) {
-    user.staffAuthenticatorReady = false;
-    user.staffAuthenticator = null;
-    user.staffAuthenticatorLegacyBlocked = true;
-    user.$inc("sessionVersion", 1);
-  }
+      if (updates.role !== undefined && !USER_ROLES.includes(updates.role)) {
+        res.status(400);
+        throw new Error("Invalid user role.");
+      }
 
-  const changes = [];
+      for (const field of ["isActive", "isVerified"]) {
+        if (updates[field] !== undefined && typeof updates[field] !== "boolean") {
+          res.status(400);
+          throw new Error(`${field} must be a boolean.`);
+        }
+      }
 
-  for (const field of ["name", "email", "phone", "role", "isActive", "isVerified"]) {
-    if (updates[field] === undefined) continue;
+      assertUserUpdateAllowed(req.user, user, updates);
 
-    const before = previous[field] ?? null;
-    const after = user[field] ?? null;
-    if (String(before) === String(after)) continue;
+      if (updates.addresses !== undefined) {
+        updates.addresses = sanitizeAddresses(updates.addresses, res);
+      }
 
-    let from = before;
-    let to = after;
+      const resultingRole = updates.role ?? user.role;
+      if (updates.pickupLocationIds !== undefined) {
+        if (
+          !Array.isArray(updates.pickupLocationIds) ||
+          updates.pickupLocationIds.some(
+            (id) => typeof id !== "string" || !mongoose.isValidObjectId(id),
+          )
+        ) {
+          res.status(400);
+          throw new Error("Invalid pickup location assignments.");
+        }
+        updates.pickupLocationIds = [
+          ...new Set(
+            updates.pickupLocationIds.map((id) => String(new mongoose.Types.ObjectId(id))),
+          ),
+        ];
+        if (resultingRole !== "pickupStaff" && updates.pickupLocationIds.length) {
+          res.status(400);
+          throw new Error("Only pickup staff can be assigned pickup locations.");
+        }
+        if (
+          (await PickupLocation.countDocuments({ _id: { $in: updates.pickupLocationIds } }).session(
+            session,
+          )) !== updates.pickupLocationIds.length
+        ) {
+          res.status(400);
+          throw new Error("One or more pickup locations do not exist.");
+        }
+      }
+      if (resultingRole !== "pickupStaff") updates.pickupLocationIds = [];
+      const previous = user.toObject({ depopulate: true });
 
-    if (field === "role") {
-      from = ROLE_LABELS[before] || before || "-";
-      to = ROLE_LABELS[after] || after || "-";
-    } else if (field === "isActive") {
-      from = before ? "Active" : "Inactive";
-      to = after ? "Active" : "Inactive";
-    } else if (field === "isVerified") {
-      from = before ? "Verified" : "Unverified";
-      to = after ? "Verified" : "Unverified";
-    } else {
-      from = String(before ?? "-");
-      to = String(after ?? "-");
-    }
+      // Assign first so Mongoose casts address subdocuments and creates their _ids.
+      Object.assign(user, updates);
+      if (
+        previous.role !== user.role &&
+        [previous.role, user.role].some((role) => role === "admin" || role === "superAdmin")
+      ) {
+        user.staffAuthenticatorReady = false;
+        user.staffAuthenticator = null;
+        user.staffAuthenticatorLegacyBlocked = true;
+        user.$inc("sessionVersion", 1);
+      }
 
-    changes.push({ field: USER_FIELD_LABELS[field], from, to });
-  }
+      const changes = [];
 
-  if (updates.addresses !== undefined) {
-    changes.push(...buildAddressChanges(previous.addresses || [], user.addresses || []));
-  }
+      for (const field of ["name", "email", "phone", "role", "isActive", "isVerified"]) {
+        if (updates[field] === undefined) continue;
 
-  if (updates.pickupLocationIds !== undefined) {
-    const before = (previous.pickupLocationIds || []).map(String).sort();
-    const after = (user.pickupLocationIds || []).map(String).sort();
-    if (JSON.stringify(before) !== JSON.stringify(after)) {
-      const locations = await PickupLocation.find({ _id: { $in: [...before, ...after] } })
-        .select("name code")
-        .lean();
-      const names = new Map(locations.map((loc) => [String(loc._id), `${loc.name} (${loc.code})`]));
-      changes.push({
-        field: "Pickup locations",
-        from: before.map((id) => names.get(id) || id).join(", ") || "None",
-        to: after.map((id) => names.get(id) || id).join(", ") || "None",
-      });
-    }
-  }
-  // Save even when unchanged so schema validation and existing save hooks remain consistent.
-  await user.save();
+        const before = previous[field] ?? null;
+        const after = user[field] ?? null;
+        if (String(before) === String(after)) continue;
+
+        let from = before;
+        let to = after;
+
+        if (field === "role") {
+          from = ROLE_LABELS[before] || before || "-";
+          to = ROLE_LABELS[after] || after || "-";
+        } else if (field === "isActive") {
+          from = before ? "Active" : "Inactive";
+          to = after ? "Active" : "Inactive";
+        } else if (field === "isVerified") {
+          from = before ? "Verified" : "Unverified";
+          to = after ? "Verified" : "Unverified";
+        } else {
+          from = String(before ?? "-");
+          to = String(after ?? "-");
+        }
+
+        changes.push({ field: USER_FIELD_LABELS[field], from, to });
+      }
+
+      if (updates.addresses !== undefined) {
+        changes.push(...buildAddressChanges(previous.addresses || [], user.addresses || []));
+      }
+
+      if (updates.pickupLocationIds !== undefined) {
+        const before = (previous.pickupLocationIds || []).map(String).sort();
+        const after = (user.pickupLocationIds || []).map(String).sort();
+        if (JSON.stringify(before) !== JSON.stringify(after)) {
+          const locations = await PickupLocation.find({ _id: { $in: [...before, ...after] } })
+            .select("name code")
+            .session(session)
+            .lean();
+          const names = new Map(
+            locations.map((loc) => [String(loc._id), `${loc.name} (${loc.code})`]),
+          );
+          changes.push({
+            field: "Pickup locations",
+            from: before.map((id) => names.get(id) || id).join(", ") || "None",
+            to: after.map((id) => names.get(id) || id).join(", ") || "None",
+          });
+        }
+      }
+      // Save even when unchanged so schema validation and existing save hooks remain consistent.
+      await user.save({ session });
+      return { user, changes };
+    },
+  );
 
   if (changes.length) {
     let actionType = "update";
@@ -669,16 +665,25 @@ const uploadUserAvatar = asyncHandler(async (req, res) => {
     throw new Error("User not found.");
   }
 
-  assertCanManageUser(req, res, user);
+  assertCanManageUser(req.user, user);
 
-  const previousPublicId = user.avatarPublicId;
+  let previousPublicId;
   let uploadedAvatar;
+  let savedUser;
 
   try {
     uploadedAvatar = await uploadAvatarToCloudinary(req.file.buffer);
-    user.avatar = uploadedAvatar.url;
-    user.avatarPublicId = uploadedAvatar.publicId;
-    await user.save();
+    savedUser = await withAuthorizedUserMutation(
+      req.user,
+      req.params.id,
+      async (target, session) => {
+        previousPublicId = target.avatarPublicId;
+        target.avatar = uploadedAvatar.url;
+        target.avatarPublicId = uploadedAvatar.publicId;
+        await target.save({ session });
+        return target;
+      },
+    );
   } catch (error) {
     if (uploadedAvatar?.publicId) {
       try {
@@ -702,7 +707,7 @@ const uploadUserAvatar = asyncHandler(async (req, res) => {
 
   setUserActivity({
     req,
-    user,
+    user: savedUser,
     actionType: "update",
     action: "user.avatar_updated",
     changes: [
@@ -714,7 +719,7 @@ const uploadUserAvatar = asyncHandler(async (req, res) => {
     ],
   });
 
-  res.json({ success: true, data: getPublicUser(user) });
+  res.json({ success: true, data: getPublicUser(savedUser) });
 });
 
 // @DESCRIPTION Delete a user's profile picture
@@ -726,27 +731,22 @@ const deleteUserAvatar = asyncHandler(async (req, res) => {
     throw new Error("Invalid user ID.");
   }
 
-  const user = await User.findById(req.params.id).select("-password");
-
-  if (!user) {
-    res.status(404);
-    throw new Error("User not found.");
-  }
-
-  assertCanManageUser(req, res, user);
-
-  const previousPublicId = user.avatarPublicId;
-
-  if (!previousPublicId && !user.avatar) {
+  const { user, previousPublicId, changed } = await withAuthorizedUserMutation(
+    req.user,
+    req.params.id,
+    async (user, session) => {
+      const previousPublicId = user.avatarPublicId;
+      if (!previousPublicId && !user.avatar) return { user, previousPublicId, changed: false };
+      user.avatar = "";
+      user.avatarPublicId = "";
+      await user.save({ session });
+      return { user, previousPublicId, changed: true };
+    },
+  );
+  if (!changed) {
     skipActivityLog(req);
     return res.json({ success: true, data: getPublicUser(user) });
   }
-
-  // Clear the database reference first. If the database write fails, the
-  // existing Cloudinary asset remains available and the profile is unchanged.
-  user.avatar = "";
-  user.avatarPublicId = "";
-  await user.save();
 
   // A Cloudinary cleanup failure can leave an orphaned asset, but it will not
   // leave the user's profile pointing at a deleted image.
