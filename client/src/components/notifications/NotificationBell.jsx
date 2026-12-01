@@ -1,162 +1,284 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Bell, X } from "lucide-react";
-import { useNavigate } from "react-router-dom";
+import { Bell } from "lucide-react";
+import { useLocation, useNavigate } from "react-router-dom";
 import usePageScrollLock from "../../hooks/usePageScrollLock";
+import { useAppSelector } from "../../store/store";
 import {
   useNotificationActions,
   useNotifications,
   useUnreadNotificationCount,
 } from "../../hooks/useNotifications";
-import Dropdown from "../ui/Dropdown";
 import NotificationPanel from "./NotificationPanel";
 
+const HOVER_CLOSE_DELAY = 180;
 const CountBadge = ({ count }) =>
   count > 0 ? (
-    <span className="absolute -right-1 -top-1 flex min-h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[0.5625rem] font-bold leading-none text-on-accent ring-2 ring-surface">
+    <span className="nr-count" aria-hidden="true">
       {count > 99 ? "99+" : count}
     </span>
   ) : null;
 
 const NotificationBell = () => {
   const navigate = useNavigate();
-  const [desktopOpen, setDesktopOpen] = useState(false);
+  const location = useLocation();
+  const panelId = useId();
+  const cartOpen = useAppSelector((state) => state.ui.cartDrawerOpen);
+  // Hover is transient; clicking (or keyboard activation) pins the dropdown.
+  const [desktopMode, setDesktopMode] = useState(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [position, setPosition] = useState(null);
+  const desktopOpen = desktopMode !== null;
+  const desktopRef = useRef(null);
+  const triggerRef = useRef(null);
+  const panelRef = useRef(null);
+  const mobileTriggerRef = useRef(null);
+  const mobileDialogRef = useRef(null);
   const closeButtonRef = useRef(null);
-  const previousFocusRef = useRef(null);
+  const timer = useRef(null);
   const { data: unread = 0 } = useUnreadNotificationCount(true);
-  const { data, isPending } = useNotifications({ limit: 7 });
+  const { data, isPending, isError, refetch } = useNotifications({ limit: 7 });
   const { markRead, markAllRead } = useNotificationActions();
   const notifications = data?.data || [];
 
+  const cancelHoverClose = () => {
+    clearTimeout(timer.current);
+    timer.current = null;
+  };
+  const closeDesktop = (restoreFocus = false) => {
+    cancelHoverClose();
+    if (restoreFocus) triggerRef.current?.focus({ preventScroll: true });
+    setDesktopMode(null);
+  };
+  const closeAll = () => {
+    closeDesktop();
+    setMobileOpen(false);
+  };
   usePageScrollLock(mobileOpen);
 
+  useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
-    if (!mobileOpen) return undefined;
-    previousFocusRef.current = document.activeElement;
-    closeButtonRef.current?.focus();
+    closeAll();
+  }, [location.pathname, location.search]);
+  useEffect(() => {
+    if (cartOpen) closeAll();
+  }, [cartOpen]);
+  useEffect(() => {
+    const breakpoint = window.matchMedia("(min-width: 768px)");
+    const handleBreakpoint = () => closeAll();
+    breakpoint.addEventListener("change", handleBreakpoint);
+    return () => breakpoint.removeEventListener("change", handleBreakpoint);
+  }, []);
 
+  // Keep the popup within the viewport even when header actions are crowded.
+  // It is a DOM child of the trigger wrapper so focus and pointer transitions
+  // stay local; no changes to the shared Dropdown component are needed.
+  useLayoutEffect(() => {
+    if (!desktopOpen) return;
+    const update = () => {
+      const rect = triggerRef.current?.getBoundingClientRect();
+      if (!rect || rect.bottom <= 0 || rect.top >= window.innerHeight) {
+        closeDesktop();
+        return;
+      }
+      const width = Math.min(416, window.innerWidth - 24);
+      setPosition({
+        top: rect.bottom,
+        left: Math.max(12, Math.min(rect.right - width, window.innerWidth - width - 12)),
+        width,
+        maxHeight: Math.max(120, window.innerHeight - rect.bottom - 12),
+      });
+    };
+    update();
+    window.addEventListener("resize", update);
+    window.addEventListener("scroll", update, true);
+    return () => {
+      window.removeEventListener("resize", update);
+      window.removeEventListener("scroll", update, true);
+    };
+  }, [desktopOpen]);
+
+  useEffect(() => {
+    if (!desktopOpen) return;
+    const outside = (event) => {
+      if (!desktopRef.current?.contains(event.target)) closeDesktop();
+    };
+    const escape = (event) => {
+      if (event.key === "Escape")
+        closeDesktop(desktopRef.current?.contains(document.activeElement));
+    };
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("keydown", escape);
+    return () => {
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("keydown", escape);
+    };
+  }, [desktopOpen]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    closeButtonRef.current?.focus();
     const handleKeyDown = (event) => {
       if (event.key === "Escape") setMobileOpen(false);
       if (event.key !== "Tab") return;
-
-      const drawer = closeButtonRef.current?.closest("[role='dialog']");
-      const focusable = drawer?.querySelectorAll(
+      const focusable = mobileDialogRef.current?.querySelectorAll(
         'button:not([disabled]), a[href], input:not([disabled]), [tabindex]:not([tabindex="-1"])',
       );
       if (!focusable?.length) return;
       const first = focusable[0];
       const last = focusable[focusable.length - 1];
-      if (event.shiftKey && document.activeElement === first) {
+      if (
+        event.shiftKey &&
+        (document.activeElement === first ||
+          !mobileDialogRef.current?.contains(document.activeElement))
+      ) {
         event.preventDefault();
         last.focus();
-      } else if (!event.shiftKey && document.activeElement === last) {
+      } else if (
+        !event.shiftKey &&
+        (document.activeElement === last ||
+          !mobileDialogRef.current?.contains(document.activeElement))
+      ) {
         event.preventDefault();
         first.focus();
       }
     };
-
     document.addEventListener("keydown", handleKeyDown);
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
-      previousFocusRef.current?.focus?.();
+      if (mobileTriggerRef.current?.getClientRects().length)
+        mobileTriggerRef.current.focus({ preventScroll: true });
     };
   }, [mobileOpen]);
 
   const handleSelect = (notification) => {
     if (!notification.read) markRead.mutate(notification._id);
-    setDesktopOpen(false);
-    setMobileOpen(false);
+    closeAll();
     navigate(notification.link || "/account/notifications");
   };
-
   const handleViewAll = () => {
-    setDesktopOpen(false);
-    setMobileOpen(false);
+    closeAll();
     navigate("/account/notifications");
   };
-
   const panelProps = {
     notifications,
     unread,
     loading: isPending,
+    error: isError,
+    onRetry: () => refetch(),
     onSelect: handleSelect,
     onMarkAll: () => markAllRead.mutate(),
     onViewAll: handleViewAll,
     markingAll: markAllRead.isPending,
   };
+  const label = unread ? `Notifications, ${unread} unread` : "Notifications";
 
   return (
     <>
-      <div className="hidden md:block">
-        <Dropdown
-          trigger={
-            <span className="relative flex h-5 w-5 items-center justify-center">
-              <Bell className="h-4 w-4" aria-hidden="true" />
-              <CountBadge count={unread} />
-            </span>
-          }
-          color="header"
-          noChevron
-          noBorder
-          open={desktopOpen}
-          onOpenChange={setDesktopOpen}
-          openOnHover={false}
-          align="right"
-          portal
-          ariaLabel={unread ? `Notifications, ${unread} unread` : "Notifications"}
-          menuClassName="p-0"
+      <div
+        ref={desktopRef}
+        className="relative hidden md:block"
+        onPointerEnter={(event) => {
+          if (event.pointerType !== "mouse" || cartOpen) return;
+          cancelHoverClose();
+          setDesktopMode((mode) => mode || "hover");
+        }}
+        onPointerLeave={(event) => {
+          if (event.pointerType !== "mouse") return;
+          cancelHoverClose();
+          timer.current = setTimeout(() => {
+            if (!panelRef.current?.contains(document.activeElement))
+              setDesktopMode((mode) => (mode === "hover" ? null : mode));
+          }, HOVER_CLOSE_DELAY);
+        }}
+        onBlur={(event) => {
+          if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget))
+            closeDesktop();
+        }}
+      >
+        <button
+          ref={triggerRef}
+          type="button"
+          className="header-action inline-flex"
+          aria-label={label}
+          aria-expanded={desktopOpen}
+          aria-controls={desktopOpen ? panelId : undefined}
+          onClick={() => {
+            cancelHoverClose();
+            setDesktopMode((mode) => (mode === "pinned" ? null : "pinned"));
+          }}
+          onKeyDown={(event) => {
+            if (event.key !== "ArrowDown") return;
+            event.preventDefault();
+            cancelHoverClose();
+            setDesktopMode("pinned");
+            requestAnimationFrame(() => panelRef.current?.querySelector("button")?.focus());
+          }}
         >
-          <NotificationPanel {...panelProps} />
-        </Dropdown>
+          <Bell className="h-4 w-4" aria-hidden="true" />
+          <CountBadge count={unread} />
+        </button>
+        {desktopOpen && (
+          <div
+            ref={panelRef}
+            id={panelId}
+            className="fixed z-65 pt-2"
+            style={
+              position
+                ? {
+                    top: position.top,
+                    left: position.left,
+                    width: position.width,
+                    visibility: "visible",
+                  }
+                : { visibility: "hidden" }
+            }
+          >
+            <section
+              aria-label="Recent notifications"
+              className="flex min-h-0 flex-col overflow-hidden rounded-card border border-border-soft bg-background-soft shadow-xl"
+              style={{ maxHeight: position ? position.maxHeight - 8 : undefined }}
+            >
+              <NotificationPanel {...panelProps} onClose={() => closeDesktop(true)} />
+            </section>
+          </div>
+        )}
       </div>
 
       <button
+        ref={mobileTriggerRef}
         type="button"
         onClick={() => setMobileOpen(true)}
-        className="header-action relative inline-flex h-10 w-10 rounded-full md:hidden"
-        aria-label={unread ? `Notifications, ${unread} unread` : "Notifications"}
+        className="header-action inline-flex rounded-full md:hidden"
+        aria-label={label}
+        aria-haspopup="dialog"
+        aria-expanded={mobileOpen}
       >
         <Bell className="h-4 w-4" aria-hidden="true" />
         <CountBadge count={unread} />
       </button>
-
       {mobileOpen &&
-        typeof document !== "undefined" &&
         createPortal(
           <div className="fixed inset-0 z-100 md:hidden">
-            <button
-              type="button"
-              className="absolute inset-0 bg-text/45"
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 bg-black/45 backdrop-blur-[2px]"
               onClick={() => setMobileOpen(false)}
-              aria-label="Close notifications"
             />
             <section
+              ref={mobileDialogRef}
               role="dialog"
               aria-modal="true"
-              aria-labelledby="mobile-notifications-title"
-              className="absolute inset-y-0 right-0 flex w-[min(92vw,24rem)] flex-col border-l border-border bg-surface shadow-soft"
+              aria-labelledby={`${panelId}-mobile-title`}
+              className="absolute inset-y-0 right-0 flex h-full w-full max-w-md flex-col overflow-hidden bg-background-soft shadow-2xl outline-none transition-[translate,opacity] duration-300 starting:translate-x-full starting:opacity-0 motion-reduce:transition-none motion-reduce:starting:translate-x-0 motion-reduce:starting:opacity-100 sm:rounded-l-[20px]"
             >
-              <div className="flex shrink-0 items-center justify-between border-b border-border-soft px-4 py-3">
-                <h2
-                  id="mobile-notifications-title"
-                  className="font-heading text-lg font-bold text-text"
-                >
-                  Notifications
-                </h2>
-                <button
-                  ref={closeButtonRef}
-                  type="button"
-                  onClick={() => setMobileOpen(false)}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-full text-text-secondary outline-none hover:bg-background focus-visible:ring-2 focus-visible:ring-primary"
-                  aria-label="Close notifications"
-                >
-                  <X className="h-5 w-5" aria-hidden="true" />
-                </button>
-              </div>
-              <div className="min-h-0 flex-1">
-                <NotificationPanel {...panelProps} mobile />
-              </div>
+              <NotificationPanel
+                {...panelProps}
+                mobile
+                titleId={`${panelId}-mobile-title`}
+                closeButtonRef={closeButtonRef}
+                onClose={() => setMobileOpen(false)}
+              />
             </section>
           </div>,
           document.body,

@@ -1,5 +1,6 @@
 import { Link, useSearchParams } from "react-router-dom";
 import { useMutation } from "@tanstack/react-query";
+import { toast } from "sonner";
 import useAccountOrders from "../../hooks/useAccountOrders";
 import api from "../../services/api";
 import AccountShell, { AccountPageHeader } from "../../components/account/AccountShell";
@@ -52,6 +53,55 @@ const STATUS_MAP = {
   picked_up: { label: "Picked Up", cls: "bg-emerald-100 text-emerald-700" },
   cancelled: { label: "Cancelled", cls: "bg-rose-100 text-rose-700" },
   refunded: { label: "Refunded", cls: "bg-slate-100 text-slate-600" },
+};
+
+const ReceiptDownloadButton = ({ order }) => {
+  const download = useMutation({
+    mutationFn: async () => {
+      const { data, headers } = await api.get(`/orders/${order._id}/receipt`, {
+        params: { download: 1 },
+        responseType: "blob",
+        skipGlobalErrorToast: true,
+      });
+      // Never save a server error or an HTML response with a misleading PDF extension.
+      if (data.type !== "application/pdf" || (await data.slice(0, 5).text()) !== "%PDF-") {
+        throw new Error("Expected a PDF receipt");
+      }
+      const suppliedName = headers["content-disposition"]?.match(
+        /filename="([a-zA-Z0-9_-]+\.pdf)"/,
+      )?.[1];
+      const fallbackName = `RCP-${String(order.orderNumber || order._id).replace(/[^a-zA-Z0-9_-]/g, "-")}.pdf`;
+      const url = URL.createObjectURL(data);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = suppliedName || fallbackName;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      // Give browsers time to consume the object URL before releasing it.
+      window.setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    },
+    onError: () =>
+      toast.error(
+        "Unable to download the PDF receipt. Please try again or open the receipt to print it.",
+      ),
+  });
+  return (
+    <button
+      type="button"
+      className="btn-outline"
+      disabled={download.isPending}
+      onClick={() => download.mutate()}
+      aria-busy={download.isPending}
+    >
+      {download.isPending ? (
+        <RefreshCw className="h-4 w-4 animate-spin motion-reduce:animate-none" aria-hidden="true" />
+      ) : (
+        <Download className="h-4 w-4" aria-hidden="true" />
+      )}
+      {download.isPending ? "Preparing PDF…" : "Download receipt"}
+    </button>
+  );
 };
 
 const HandoffCode = ({ orderId }) => {
@@ -431,12 +481,8 @@ const AccountOrdersPage = () => {
                   >
                     <ReceiptText className="h-4 w-4" aria-hidden="true" /> View receipt
                   </a>
-                  <a className="btn-outline" href={`/api/v1/orders/${o._id}/receipt?download=1`}>
-                    <Download className="h-4 w-4" aria-hidden="true" /> Download receipt
-                  </a>
-                  <span className="text-xs text-text-secondary">
-                    Open the receipt to print or save as PDF.
-                  </span>
+                  <ReceiptDownloadButton order={o} />
+                  <span className="text-xs text-text-secondary">PDF receipt for your records.</span>
                 </div>
               )}
               {(o.status === "on_the_way" &&

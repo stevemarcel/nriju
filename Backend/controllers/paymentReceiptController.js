@@ -3,6 +3,7 @@ import mongoose from "mongoose";
 import { randomBytes } from "node:crypto";
 import Order from "../models/Order.js";
 import { findReceipt } from "../services/paymentReceiptService.js";
+import { renderReceiptPdf } from "../services/receiptPdf.js";
 import { renderReceiptDocument } from "../services/receiptDocument.js";
 
 export const getPaymentReceipt = asyncHandler(async (req, res) => {
@@ -19,22 +20,38 @@ export const getPaymentReceipt = asyncHandler(async (req, res) => {
         success: false,
         message: "A verified payment receipt is not available for this order.",
       });
-  const nonce = randomBytes(18).toString("base64");
-  const download = req.query.download === "1";
-  const filename = `${receipt.receiptNumber.replace(/[^a-zA-Z0-9_-]/g, "-")}.html`;
+  const baseName = receipt.receiptNumber.replace(/[^a-zA-Z0-9_-]/g, "-");
+  const refunded = order.status === "refunded" || order.paymentStatus === "refunded";
   res.set({
     "Cache-Control": "private, no-store",
     "X-Content-Type-Options": "nosniff",
     "Referrer-Policy": "no-referrer",
-    "Content-Security-Policy": `default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`,
-    "Content-Disposition": `${download ? "attachment" : "inline"}; filename="${filename}"`,
   });
-  res
-    .type("html")
-    .send(
-      renderReceiptDocument(receipt, {
-        nonce,
-        refunded: order.status === "refunded" || order.paymentStatus === "refunded",
-      }),
-    );
+  if (req.query.download === "1") {
+    let pdf;
+    try {
+      pdf = await renderReceiptPdf(receipt, { refunded });
+    } catch (error) {
+      // Do not log customer data or the receipt document.
+      console.error("Receipt PDF generation failed:", error.code || error.name);
+      return res
+        .status(503)
+        .set("Retry-After", "10")
+        .json({
+          success: false,
+          message:
+            "The PDF receipt is temporarily unavailable. Please try again or open the receipt to print it.",
+        });
+    }
+    return res
+      .set("Content-Disposition", `attachment; filename="${baseName}.pdf"`)
+      .type("application/pdf")
+      .send(pdf);
+  }
+  const nonce = randomBytes(18).toString("base64");
+  res.set({
+    "Content-Security-Policy": `default-src 'none'; img-src data:; style-src 'unsafe-inline'; script-src 'nonce-${nonce}'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'`,
+    "Content-Disposition": `inline; filename="${baseName}.html"`,
+  });
+  return res.type("html").send(renderReceiptDocument(receipt, { nonce, refunded }));
 });

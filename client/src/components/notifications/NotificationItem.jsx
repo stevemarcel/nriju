@@ -1,4 +1,4 @@
-import { Bell, CreditCard, Package, ShieldCheck, Star, Tag } from "lucide-react";
+import { Bell, ChevronRight, CreditCard, Package, ShieldCheck, Star, Tag } from "lucide-react";
 
 const TYPE_ICONS = {
   order: Package,
@@ -35,15 +35,17 @@ const NotificationItem = ({ notification, onSelect, compact = false }) => {
     <button
       type="button"
       onClick={() => onSelect(notification)}
-      className={`group flex w-full gap-3 border-b border-border-soft text-left outline-none transition-colors last:border-b-0 hover:bg-accent-soft focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset ${
-        compact ? "px-4 py-3" : "px-4 py-4 sm:px-5"
-      } ${notification.read ? "bg-surface" : "bg-primary/4.5"}`}
+      className={`group flex w-full gap-3 text-left outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-inset ${
+        compact
+          ? `items-start rounded-card border px-3 py-3 hover:border-primary/30 hover:bg-accent-soft ${notification.read ? "border-border-soft bg-background" : "border-primary/20 bg-accent-soft/45"}`
+          : `border-b border-border-soft px-4 py-4 last:border-b-0 hover:bg-accent-soft sm:px-5 ${notification.read ? "bg-surface" : "bg-primary/4.5"}`
+      }`}
       aria-label={`${notification.read ? "Read" : "Unread"} notification: ${notification.title}`}
     >
       <span
-        className={`mt-0.5 flex shrink-0 items-center justify-center rounded-full ${
-          compact ? "h-9 w-9" : "h-10 w-10"
-        } ${notification.read ? "bg-background text-text-secondary" : "bg-accent-soft text-primary"}`}
+        className={`mt-0.5 flex shrink-0 items-center justify-center ${
+          compact ? "h-10 w-10 rounded-xl" : "h-10 w-10 rounded-full"
+        } ${notification.read ? (compact ? "bg-background-soft text-text-secondary" : "bg-background text-text-secondary") : "bg-accent-soft text-primary"}`}
       >
         <Icon className="h-4 w-4" aria-hidden="true" />
       </span>
@@ -65,6 +67,12 @@ const NotificationItem = ({ notification, onSelect, compact = false }) => {
           {formatRelativeTime(occurredAt)}
         </span>
       </span>
+      {compact && (
+        <ChevronRight
+          className="mt-1 h-4 w-4 shrink-0 text-text-muted transition-colors group-hover:text-primary"
+          aria-hidden="true"
+        />
+      )}
     </button>
   );
 };
