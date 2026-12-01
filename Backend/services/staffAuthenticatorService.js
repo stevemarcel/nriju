@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { renderEmail } from "./emailTemplates.js";
 import bcrypt from "bcryptjs";
 import { randomUUID } from "node:crypto";
 import User from "../models/User.js";
@@ -70,9 +71,13 @@ export const notice = (user, message, session) =>
         eventKey: `email:security:staff-authenticator:${randomUUID()}`,
         user: user._id,
         to: user.email,
-        subject: "Nriju staff security update",
-        text: `${message}. Contact Nriju support immediately if unexpected.`,
-        html: `<p>${message}. Contact Nriju support immediately if unexpected.</p>`,
+        ...renderEmail({
+          subject: "Nriju staff security update",
+          eyebrow: "Nriju staff security",
+          name: user.name,
+          paragraphs: [message],
+          notice: "Contact Nriju support immediately if this change was unexpected.",
+        }),
       },
     ],
     { session },

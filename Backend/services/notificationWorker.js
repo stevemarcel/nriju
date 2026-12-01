@@ -37,6 +37,7 @@ const processPendingEmails = async ({ limit = MAX_EMAILS_PER_RUN } = {}) => {
     let sendError = null;
     try {
       if (
+        email.eventKey?.startsWith("email:receipt:") ||
         email.eventKey?.startsWith("email:security:") ||
         email.eventKey?.startsWith("email:email-change-new:")
       ) {

@@ -1,193 +1,297 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import {
+  AlertCircle,
+  CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Circle,
+  Eye,
+  EyeOff,
+  KeyRound,
+  LoaderCircle,
+  Lock,
+  Mail,
+  ShieldCheck,
+} from "lucide-react";
 import { useAppDispatch } from "../../store/store";
 import { clearAuth } from "../../slices/authSlice";
 import useEmailLinkToken from "../../hooks/useEmailLinkToken";
+import SecurityLinkCard from "../../components/ui/SecurityLinkCard";
 import api from "../../services/api";
-import {
-  Lock,
-  ChevronLeft,
-  ChevronRight,
-  CheckCircle,
-  AlertCircle,
-  Eye,
-  EyeOff,
-} from "lucide-react";
 
-const ResetPasswordPage = () => {
+const MIN_LENGTH = 15;
+const MAX_PASSWORD_BYTES = 72;
+
+function PasswordField({
+  id,
+  label,
+  value,
+  onChange,
+  placeholder,
+  invalid,
+  describedBy,
+  disabled,
+}) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <div>
+      <label htmlFor={id} className="mb-2 block text-sm font-semibold text-text">
+        {label}
+      </label>
+      <div className="relative">
+        <Lock
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-text-secondary"
+        />
+        <input
+          id={id}
+          name={id}
+          type={visible ? "text" : "password"}
+          autoComplete="new-password"
+          value={value}
+          onChange={(e) => onChange(e.target.value)}
+          placeholder={placeholder}
+          required
+          disabled={disabled}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
+          className={`account-field min-h-12 pl-10 pr-12 ${invalid ? "border-error-border focus:border-error" : ""}`}
+        />
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => setVisible((previous) => !previous)}
+          aria-label={`${visible ? "Hide" : "Show"} ${label.toLowerCase()}`}
+          aria-pressed={visible}
+          className="btn-ghost absolute right-1 top-1/2 min-h-9 -translate-y-1/2 px-2.5 py-1.5"
+        >
+          {visible ? (
+            <EyeOff aria-hidden="true" className="h-4 w-4" />
+          ) : (
+            <Eye aria-hidden="true" className="h-4 w-4" />
+          )}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function Requirement({ met, children }) {
+  const Icon = met ? CheckCircle2 : Circle;
+  return (
+    <li
+      className={`flex items-center gap-2 text-sm ${met ? "text-success" : "text-text-secondary"}`}
+    >
+      <Icon aria-hidden="true" className="h-4 w-4 shrink-0" />
+      <span className="sr-only">{met ? "Met: " : "Not yet met: "}</span>
+      {children}
+    </li>
+  );
+}
+
+export default function ResetPasswordPage() {
   const dispatch = useAppDispatch();
   const token = useEmailLinkToken();
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
+  const [expired, setExpired] = useState(false);
+  const hasLink = /^[a-f0-9]{64}$/.test(token) && !expired;
+  const longEnough = newPassword.length >= MIN_LENGTH;
+  const tooLong = new TextEncoder().encode(newPassword).length > MAX_PASSWORD_BYTES;
+  const matches = Boolean(confirmPassword) && newPassword === confirmPassword;
+  const ready = hasLink && longEnough && !tooLong && matches;
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    if (!ready || loading) return;
     setError("");
-
-    if (newPassword !== confirmPassword) {
-      setError("Passwords do not match");
-      return;
-    }
-    if (!token) {
-      setError("Request a new password link first.");
-      return;
-    }
-    if (newPassword.length < 15 || new TextEncoder().encode(newPassword).length > 72) {
-      setError("Use at least 15 characters and no more than 72 UTF-8 bytes.");
-      return;
-    }
-
     setLoading(true);
     try {
-      await api.post("/auth/reset-password", { token, newPassword });
+      await api.post(
+        "/auth/reset-password",
+        { token, newPassword },
+        { skipGlobalErrorToast: true },
+      );
+      setNewPassword("");
+      setConfirmPassword("");
       dispatch(clearAuth());
       setDone(true);
     } catch (err) {
-      setError(err.response?.data?.message || "Reset failed. Please try again.");
+      const message = err.response?.data?.message;
+      if (
+        err.response?.status === 400 &&
+        /invalid|expired|already used/i.test(message || "") &&
+        /link/i.test(message || "")
+      ) {
+        setExpired(true);
+        setNewPassword("");
+        setConfirmPassword("");
+      } else if (err.response?.status === 429) {
+        setError("Too many attempts. Please wait a moment before trying again.");
+      } else {
+        setError(message || "We couldn't save your password. Please try again.");
+      }
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="container mx-auto px-4 py-16 max-w-md">
-      <div className="text-center mb-8">
-        <h1 className="font-heading text-3xl font-bold text-text">Set a new password</h1>
-        <p className="text-text-secondary mt-1">Enter your new password below</p>
-      </div>
-
-      <div className="bg-background rounded-card border border-border-soft p-6 shadow-soft sm:p-8">
-        {done ? (
-          <div className="text-center py-6">
-            <CheckCircle className="w-16 h-16 text-emerald-500 mx-auto mb-4" />
-            <h2 className="font-heading text-xl font-bold mb-2">Password updated</h2>
-            <p className="text-text-secondary text-sm mb-6">
-              Your password has been updated. You can now sign in.
-            </p>
-            <Link
-              to="/login"
-              className="px-6 py-2.5 bg-primary text-white font-medium rounded-lg inline-block"
-            >
-              Sign In
-            </Link>
+    <SecurityLinkCard
+      icon={done ? CheckCircle2 : KeyRound}
+      title={
+        done ? "Password updated" : hasLink ? "Set a new password" : "Request a new password link"
+      }
+      description={
+        done
+          ? "Your new password is ready. Sign in again to continue to Nriju."
+          : hasLink
+            ? "Choose a secure password to protect your account."
+            : "This password link is missing, expired or no longer available."
+      }
+    >
+      {done ? (
+        <div className="space-y-5" role="status">
+          <div className="flex items-start gap-3 rounded-xl border border-border-soft bg-background-soft p-4">
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden="true" />
+            <div>
+              <p className="font-semibold text-text">Password successfully changed</p>
+              <p className="mt-1 text-sm leading-6 text-text-secondary">
+                For your protection, existing sign-in sessions are no longer valid.
+              </p>
+            </div>
           </div>
-        ) : (
-          <>
+          <Link to="/login" className="btn-primary w-full">
+            Sign in <ChevronRight className="h-4 w-4" />
+          </Link>
+        </div>
+      ) : !hasLink ? (
+        <div className="space-y-4">
+          <div
+            role="alert"
+            className="flex items-start gap-3 rounded-xl border border-error-border bg-error-soft p-4 text-error"
+          >
+            <AlertCircle className="mt-0.5 h-5 w-5 shrink-0" aria-hidden="true" />
+            <div>
+              <p className="font-semibold">This link cannot be used</p>
+              <p className="mt-1 text-sm leading-6">
+                Password links expire after 30 minutes and can only be used once. Request a fresh
+                link to continue.
+              </p>
+            </div>
+          </div>
+          <Link to="/forgot-password" className="btn-primary w-full">
+            <Mail className="h-4 w-4" /> Request a new link
+          </Link>
+          <Link to="/login" className="btn-outline w-full">
+            <ChevronLeft className="h-4 w-4" /> Back to sign in
+          </Link>
+        </div>
+      ) : (
+        <>
+          <form onSubmit={handleSubmit} className="space-y-5" aria-busy={loading}>
             {error && (
-              <div className="flex items-center gap-2 p-3 bg-red-50 text-red-600 rounded-lg text-sm mb-6">
-                <AlertCircle className="w-4 h-4 shrink-0" />
-                {error}
-              </div>
-            )}
-
-            {!token && (
               <div
                 role="alert"
-                className="mb-4 rounded-xl bg-error-soft p-3 text-sm text-destructive"
+                className="flex items-start gap-3 rounded-xl border border-error-border bg-error-soft p-4 text-sm text-error"
               >
-                This link is missing its verification token.{" "}
-                <Link to="/forgot-password" className="underline">
-                  Request a new link
-                </Link>
-                .
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <div>
+                  <p className="font-semibold">Password could not be saved</p>
+                  <p className="mt-1 leading-6">{error}</p>
+                </div>
               </div>
             )}
-            <form onSubmit={handleSubmit} className="space-y-5">
-              <div>
-                <label className="block text-sm font-medium text-text mb-2">New Password</label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary" />
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="new-password"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
-                    required
-                    minLength={15}
-                    className="w-full pl-10 pr-10 py-2.5 bg-background border border-border rounded-lg focus:outline-none focus:border-primary transition-colors"
-                    placeholder="••••••••"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text"
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-text mb-2">Confirm Password</label>
-                <div className="relative">
-                  <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-text-secondary" />
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    autoComplete="new-password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    required
-                    className={`w-full pl-10 pr-10 py-2.5 bg-background border rounded-lg focus:outline-none focus:border-primary transition-colors ${
-                      confirmPassword && newPassword !== confirmPassword
-                        ? "border-red-500"
-                        : "border-border"
-                    }`}
-                    placeholder="••••••••"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-text-secondary hover:text-text"
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-                {confirmPassword && newPassword !== confirmPassword && (
-                  <p className="text-red-500 text-xs mt-1">Passwords do not match</p>
-                )}
-              </div>
-
-              <p className="text-xs text-text-secondary">
-                Use at least 15 characters. Choose a unique passphrase (up to 72 UTF-8 bytes).
+            <PasswordField
+              id="new-password"
+              label="New password"
+              value={newPassword}
+              onChange={setNewPassword}
+              placeholder="Enter your new password"
+              describedBy="password-guidance"
+              invalid={tooLong}
+              disabled={loading}
+            />
+            <div
+              id="password-guidance"
+              className="rounded-xl border border-border-soft bg-background-soft p-4"
+            >
+              <p className="mb-2 text-sm font-semibold text-text">Create a strong password</p>
+              <ul className="space-y-2" aria-live="polite">
+                <Requirement met={longEnough}>At least 15 characters</Requirement>
+              </ul>
+              {tooLong && (
+                <p className="mt-2 text-sm font-medium text-error" role="alert">
+                  Your password is too long. Try a slightly shorter password.
+                </p>
+              )}
+              <p className="mt-3 text-xs leading-5 text-text-secondary">
+                Try a few unrelated words that are easy for you to remember. Avoid passwords you use
+                on other websites.
               </p>
-              <button
-                type="submit"
-                disabled={
-                  loading ||
-                  !token ||
-                  newPassword.length < 15 ||
-                  newPassword !== confirmPassword ||
-                  new TextEncoder().encode(newPassword).length > 72
-                }
-                className="w-full py-3 bg-primary text-white font-medium rounded-lg flex items-center justify-center gap-2 hover:bg-primary/95 disabled:opacity-50 transition-colors"
-              >
-                {loading ? "Resetting..." : "Save password"}
-                {!loading && <ChevronRight className="w-4 h-4" />}
-              </button>
-            </form>
-
-            <div className="mt-6 text-center text-sm">
-              <Link to="/forgot-password" className="mb-3 block text-primary hover:underline">
-                Request a new link
-              </Link>
-              <Link
-                to="/login"
-                className="inline-flex items-center gap-1 text-text-secondary hover:text-primary"
-              >
-                <ChevronLeft className="w-4 h-4" /> Back to Login
-              </Link>
             </div>
-          </>
-        )}
-      </div>
-    </div>
+            <div>
+              <PasswordField
+                id="confirm-password"
+                label="Confirm new password"
+                value={confirmPassword}
+                onChange={setConfirmPassword}
+                placeholder="Enter your password again"
+                describedBy="password-match"
+                invalid={Boolean(confirmPassword) && !matches}
+                disabled={loading}
+              />
+              <p
+                id="password-match"
+                aria-live="polite"
+                className={`mt-2 flex items-center gap-1.5 text-xs ${!confirmPassword ? "text-text-secondary" : matches ? "text-success" : "text-error"}`}
+              >
+                {matches && <CheckCircle2 aria-hidden="true" className="h-3.5 w-3.5" />}
+                {!confirmPassword
+                  ? "Enter the same password again."
+                  : matches
+                    ? "Passwords match"
+                    : "Passwords do not match."}
+              </p>
+            </div>
+            <button
+              type="submit"
+              disabled={!ready || loading}
+              className="btn-primary min-h-12 w-full"
+            >
+              {loading ? (
+                <>
+                  <LoaderCircle
+                    aria-hidden="true"
+                    className="h-4 w-4 animate-spin motion-reduce:animate-none"
+                  />{" "}
+                  Saving password…
+                </>
+              ) : (
+                <>
+                  Save password <ChevronRight aria-hidden="true" className="h-4 w-4" />
+                </>
+              )}
+            </button>
+          </form>
+          <div className="mt-6 flex items-start gap-2 border-t border-border-soft pt-5 text-xs leading-5 text-text-secondary">
+            <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <p>For your security, saving a new password signs you out of all previous sessions.</p>
+          </div>
+          <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-between">
+            <Link to="/login" className="btn-ghost">
+              <ChevronLeft className="h-4 w-4" /> Back to sign in
+            </Link>
+            <Link to="/forgot-password" className="btn-ghost">
+              Request a new link <ChevronRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </>
+      )}
+    </SecurityLinkCard>
   );
-};
-
-export default ResetPasswordPage;
+}

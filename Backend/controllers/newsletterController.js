@@ -1,6 +1,7 @@
 import asyncHandler from "express-async-handler";
 import Subscriber from "../models/Subscriber.js";
 import { send } from "../services/emailService.js";
+import { renderEmail } from "../services/emailTemplates.js";
 
 // @DESCRIPTION Subscribe an email to the newsletter
 // @ROUTE       POST /api/v1/newsletter
@@ -29,9 +30,14 @@ const subscribe = asyncHandler(async (req, res) => {
   const emailContent = {
     to: trimmed,
     toName: "",
-    subject: "You're subscribed to Nriju!",
-    html: "<h2>You're in!</h2><p>Thanks for subscribing to Nriju. Look out for our latest dishes, seasonal specials and exclusive deals.</p>",
-    text: "Thanks for subscribing to Nriju! Look out for our latest dishes, seasonal specials and exclusive deals.",
+    ...renderEmail({
+      subject: "You're subscribed to Nriju!",
+      heading: "You're on the list!",
+      eyebrow: "Welcome to Nriju",
+      paragraphs: [
+        "Thanks for subscribing to Nriju. Look out for our latest dishes, seasonal specials and exclusive deals.",
+      ],
+    }),
   };
   await send(emailContent).catch(() => {});
 

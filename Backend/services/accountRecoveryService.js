@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import { renderEmail } from "./emailTemplates.js";
 import bcrypt from "bcryptjs";
 import Recovery from "../models/AccountRecoveryRequest.js";
 import Audit from "../models/AccountRecoveryAudit.js";
@@ -34,9 +35,12 @@ export const escapeHtml = (value) =>
   );
 export const recoveryEmail = (to, subject, text, url, label = "Open Nriju") => ({
   to,
-  subject,
-  text: url ? `${text}\n${url}` : text,
-  html: `<p>${escapeHtml(text)}</p>${url ? `<p><a href="${escapeHtml(url)}">${escapeHtml(label)}</a></p>` : ""}`,
+  ...renderEmail({
+    subject,
+    eyebrow: "Nriju account recovery",
+    paragraphs: [text],
+    ...(url ? { action: { url, label } } : {}),
+  }),
 });
 export const transaction = async (work) => {
   const session = await mongoose.startSession();

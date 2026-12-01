@@ -6,8 +6,7 @@ import { handoffCodeReissuedEmail, orderStatusEmail } from "./emailService.js";
 const ORDER_STATUS_CONTENT = {
   confirmed: {
     title: "Order confirmed",
-    message: (order) =>
-      `Payment confirmed for order ${order.orderNumber}. We will start preparing it soon.`,
+    message: (order) => `Order ${order.orderNumber} is confirmed. We will start preparing it soon.`,
     email: true,
   },
   preparing: {
@@ -229,7 +228,7 @@ const createOrderStatusNotification = async (
   return createUserNotification(
     {
       user: user._id,
-      type: status === "confirmed" ? "payment" : "order",
+      type: status === "confirmed" && order.paymentStatus === "paid" ? "payment" : "order",
       eventKey: `order:${order._id}:status:${status}`,
       title:
         includeReviewInvitation && reviewCount

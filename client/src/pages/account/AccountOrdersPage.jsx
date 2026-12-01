@@ -3,7 +3,17 @@ import { useMutation } from "@tanstack/react-query";
 import useAccountOrders from "../../hooks/useAccountOrders";
 import api from "../../services/api";
 import AccountShell, { AccountPageHeader } from "../../components/account/AccountShell";
-import { CircleAlert, KeyRound, Package, RefreshCw, Star, Search, ChevronDown } from "lucide-react";
+import {
+  CircleAlert,
+  KeyRound,
+  Package,
+  RefreshCw,
+  Star,
+  Search,
+  ChevronDown,
+  ReceiptText,
+  Download,
+} from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
 import { formatNaira } from "../../utils/formatMoney";
 import { useAppSelector } from "../../store/store";
@@ -411,6 +421,24 @@ const AccountOrdersPage = () => {
                     )}
                 </div>
               </div>
+              {o.hasReceipt === true && (
+                <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border-soft pt-4">
+                  <a
+                    className="btn-outline"
+                    href={`/api/v1/orders/${o._id}/receipt`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    <ReceiptText className="h-4 w-4" aria-hidden="true" /> View receipt
+                  </a>
+                  <a className="btn-outline" href={`/api/v1/orders/${o._id}/receipt?download=1`}>
+                    <Download className="h-4 w-4" aria-hidden="true" /> Download receipt
+                  </a>
+                  <span className="text-xs text-text-secondary">
+                    Open the receipt to print or save as PDF.
+                  </span>
+                </div>
+              )}
               {(o.status === "on_the_way" &&
                 DELIVERY_HANDOFF_PAYMENT_METHODS.includes(o.paymentMethod)) ||
               (o.status === "ready_for_pickup" && o.deliveryMethod === "pickup") ? (

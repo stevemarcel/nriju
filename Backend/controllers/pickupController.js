@@ -1,3 +1,4 @@
+import { issuePaymentReceipt } from "../services/paymentReceiptService.js";
 import asyncHandler from "express-async-handler";
 import mongoose from "mongoose";
 import Order from "../models/Order.js";
@@ -30,7 +31,7 @@ const fail = (message, status = 400) => {
   throw Object.assign(new Error(message), { status, statusCode: status });
 };
 const validId = (id) => typeof id === "string" && mongoose.isValidObjectId(id);
-const statusFilter = (tab, now, day) => {
+const statusFilter = (tab, now) => {
   const ready = { status: "ready_for_pickup" };
   const usable = {
     handoffOtpVerifiedAt: null,
@@ -52,11 +53,6 @@ const statusFilter = (tab, now, day) => {
       ],
     };
   if (tab === "incoming") return { status: { $in: ["confirmed", "preparing"] } };
-  if (tab === "collectedToday")
-    return {
-      status: "picked_up",
-      completedAt: { $gte: day, $lt: new Date(day.getTime() + 86400000) },
-    };
   if (tab === "collected") return { status: "picked_up" };
   if (tab === "all")
     return { status: { $in: ["confirmed", "preparing", "ready_for_pickup", "picked_up"] } };
@@ -90,8 +86,7 @@ const listOrders = asyncHandler(async (req, res) => {
     search.length > 100
   )
     fail("Invalid pagination or search.");
-  const assignedScope = baseScope(req.user);
-  const scope = { ...assignedScope };
+  const scope = baseScope(req.user);
   if (locationId) {
     if (!validId(locationId)) fail("Invalid pickup location.");
     if (
@@ -101,13 +96,11 @@ const listOrders = asyncHandler(async (req, res) => {
       fail("Pickup location not assigned.", 403);
     scope["pickupLocation.location"] = locationId;
   }
-  // Staff stats cover every assigned location; admin stats follow their location filter.
-  const statsScope = isAdmin(req.user) ? scope : assignedScope;
   const now = new Date();
   const day = new Date(now.getTime() + 3600000);
   day.setUTCHours(0, 0, 0, 0);
   day.setTime(day.getTime() - 3600000); // Lagos midnight
-  const query = { $and: [scope, statusFilter(tab, now, day)] };
+  const query = { $and: [scope, statusFilter(tab, now)] };
   if (search.trim()) {
     const pattern = search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     query.$and.push({
@@ -124,7 +117,7 @@ const listOrders = asyncHandler(async (req, res) => {
       )
       .populate("pickupConfirmedBy", "name")
       .sort(
-        ["collected", "collectedToday"].includes(tab)
+        tab === "collected"
           ? { completedAt: -1, _id: -1 }
           : { handoffOtpGeneratedAt: -1, createdAt: -1, _id: -1 },
       )
@@ -133,9 +126,9 @@ const listOrders = asyncHandler(async (req, res) => {
       .lean(),
     Order.countDocuments(query),
     ...["ready", "attention", "incoming"].map((t) =>
-      Order.countDocuments({ $and: [statsScope, statusFilter(t, now, day)] }),
+      Order.countDocuments({ $and: [scope, statusFilter(t, now)] }),
     ),
-    Order.countDocuments({ $and: [statsScope, statusFilter("collectedToday", now, day)] }),
+    Order.countDocuments({ ...scope, status: "picked_up", completedAt: { $gte: day } }),
   ]);
   res.json({
     success: true,
@@ -279,7 +272,7 @@ const confirmPickup = asyncHandler(async (req, res) => {
         paymentStatus: "collected",
         reconciliationStatus: "pending",
       });
-      await Payment.create(
+      const [payment] = await Payment.create(
         [
           {
             order: order._id,
@@ -297,6 +290,7 @@ const confirmPickup = asyncHandler(async (req, res) => {
         ],
         { session },
       );
+      await issuePaymentReceipt(order, payment, session);
     }
     const reviewItems = await getUnreviewedOrderItems(order, { session });
     await scheduleReviewReminders(order, reviewItems, { session, completedAt: now });

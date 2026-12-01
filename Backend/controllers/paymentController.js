@@ -1,3 +1,4 @@
+import { issuePaymentReceipt } from "../services/paymentReceiptService.js";
 import asyncHandler from "express-async-handler";
 import crypto from "crypto";
 import https from "https";
@@ -111,13 +112,23 @@ const applySuccessfulCharge = async (payment, paystackData) => {
         fail("Payment details do not match this order.", 409);
       }
 
+      // Replayed successful webhooks must not rewrite the original receipt or
+      // restore a payment already marked refunded.
+      if (
+        ["paid", "refunded"].includes(order.paymentStatus) &&
+        order.paymentRef === freshPayment.paystackRef &&
+        ["success", "refunded"].includes(freshPayment.status)
+      ) {
+        confirmedOrder = order;
+        return;
+      }
       freshPayment.status = "success";
       freshPayment.channel = paystackData.channel;
       freshPayment.paidAt = paystackData.paid_at ? new Date(paystackData.paid_at) : new Date();
       freshPayment.metadata = paystackData;
       await freshPayment.save({ session });
 
-      if (order.paymentStatus !== "paid") {
+      if (!["paid", "refunded"].includes(order.paymentStatus)) {
         const previousPaymentStatus = order.paymentStatus;
         const previousOrderStatus = order.status;
         const changedToConfirmed = order.status === "pending";
@@ -131,6 +142,7 @@ const applySuccessfulCharge = async (payment, paystackData) => {
           order.couponRedeemedAt = new Date();
         }
         await order.save({ session });
+        await issuePaymentReceipt(order, freshPayment, session);
 
         if (changedToConfirmed) {
           await createOrderStatusNotification(order, "confirmed", { session });

@@ -10,9 +10,18 @@ export default function SecurityLinkCard({
   return (
     <main className="min-h-screen bg-background-soft px-4 py-10 sm:py-16">
       <div className="mx-auto max-w-lg">
-        <Link to="/" className="btn-outline mb-5">
-          <ChevronLeft className="h-4 w-4" /> Back to shop
-        </Link>
+        <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
+          <Link to="/" aria-label="Nriju home">
+            <img
+              src="/assets/logos/nriju-logo-full-colour.png"
+              alt="Nriju"
+              className="h-9 w-auto object-contain"
+            />
+          </Link>
+          <Link to="/" className="btn-ghost">
+            <ChevronLeft className="h-4 w-4" /> Back to shop
+          </Link>
+        </div>
         <section className="rounded-card border border-border-soft bg-background p-6 shadow-soft sm:p-8">
           <div className="mb-6 border-b border-border-soft pb-6">
             <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-xl bg-accent-soft text-primary">

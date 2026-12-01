@@ -1,3 +1,4 @@
+import { issuePaymentReceipt } from "../services/paymentReceiptService.js";
 import asyncHandler from "express-async-handler";
 import mongoose from "mongoose";
 import Order from "../models/Order.js";
@@ -341,7 +342,7 @@ const confirmCollection = asyncHandler(async (req, res) => {
     await syncOrderProductSales(currentOrder, "delivered", session);
     await currentOrder.save({ session });
 
-    await Payment.create(
+    const [payment] = await Payment.create(
       [
         {
           order: currentOrder._id,
@@ -360,6 +361,7 @@ const confirmCollection = asyncHandler(async (req, res) => {
       ],
       { session },
     );
+    await issuePaymentReceipt(currentOrder, payment, session);
     await createOrderStatusNotification(currentOrder, "delivered", {
       session,
       reviewItems,

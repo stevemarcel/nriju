@@ -24,8 +24,12 @@ const RegisterPage = () => {
       setError("Passwords do not match");
       return;
     }
-    if (password.length < 15 || new TextEncoder().encode(password).length > 72) {
-      setError("Use at least 15 characters and no more than 72 UTF-8 bytes.");
+    if (password.length < 15) {
+      setError("Choose a password with at least 15 characters.");
+      return;
+    }
+    if (new TextEncoder().encode(password).length > 72) {
+      setError("Your password is too long. Try a slightly shorter password.");
       return;
     }
     setError("");

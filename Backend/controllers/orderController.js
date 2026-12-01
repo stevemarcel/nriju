@@ -1,3 +1,4 @@
+import { receiptOrderIds } from "../services/paymentReceiptService.js";
 import asyncHandler from "express-async-handler";
 import mongoose from "mongoose";
 import Order from "../models/Order.js";
@@ -275,7 +276,9 @@ const getMyOrders = asyncHandler(async (req, res) => {
         .lean()
     : [];
   const reviewedIds = new Set(reviews.map((review) => String(review.product)));
+  const receiptIds = await receiptOrderIds(orders);
   const data = orders.map((order) => ({
+    hasReceipt: receiptIds.has(String(order._id)),
     ...order.toJSON(),
     hasReviewableProducts:
       COMPLETED_STATUSES.includes(order.status) &&

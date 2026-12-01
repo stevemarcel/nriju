@@ -6,6 +6,7 @@ import EmailVerificationToken from "../models/EmailVerificationToken.js";
 import PasswordResetToken from "../models/PasswordResetToken.js";
 import EmailOutbox from "../models/EmailOutbox.js";
 import { sendEmail } from "../services/emailService.js";
+import { renderEmail } from "../services/emailTemplates.js";
 import { createUserNotification } from "../services/notificationService.js";
 import {
   clientLink,
@@ -20,11 +21,6 @@ import {
 
 const EXPIRY_MS = 30 * 60 * 1000;
 const COOLDOWN_MS = 60 * 1000;
-const escape = (value) =>
-  String(value).replace(
-    /[&<>"']/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
-  );
 const unavailable = () =>
   fail(
     400,
@@ -39,12 +35,20 @@ const pendingFor = (user) => ({
 const approvalEmail = (request, side, raw) => {
   const url = clientLink("/confirm-email-change", raw);
   const to = side === "old" ? request.oldEmail : request.newEmail;
-  const message = `A request was made to change the Nriju account email from ${request.oldEmail} to ${request.newEmail}. Confirm only if you personally requested this change. Both inboxes must approve within 30 minutes. If unexpected, do not approve; secure your account and contact Nriju support.`;
   return {
     to,
-    subject: side === "old" ? "Approve your Nriju email change" : "Verify your new Nriju email",
-    html: `<p>${escape(message)}</p><p><a href="${escape(url)}">Review and confirm email change</a></p>`,
-    text: `${message}\n${url}`,
+    ...renderEmail({
+      subject: side === "old" ? "Approve your Nriju email change" : "Verify your new Nriju email",
+      heading: side === "old" ? "Approve your email change" : "Confirm your new email address",
+      paragraphs: [
+        `A request was made to change the Nriju account email from ${request.oldEmail} to ${request.newEmail}.`,
+        "Your current email stays active until both addresses confirm the change.",
+      ],
+      details: "Both inboxes must approve within 30 minutes.",
+      action: { url, label: "Review and confirm email change" },
+      notice:
+        "Confirm only if you personally requested this change. If unexpected, do not approve; secure your account and contact Nriju support.",
+    }),
   };
 };
 
@@ -187,11 +191,11 @@ export const confirmEmailChange = asyncHandler(async (req, res) => {
       await EmailVerificationToken.deleteMany({ user: user._id }).session(session);
       const message =
         "Your Nriju email address was changed. Previous sessions and recovery links have been invalidated. If you did not authorize this, contact Nriju support immediately.";
-      const email = {
+      const email = renderEmail({
         subject: "Your Nriju account email changed",
-        html: `<p>${escape(message)}</p>`,
-        text: message,
-      };
+        heading: "Your email address has changed",
+        paragraphs: [message],
+      });
       await createUserNotification(
         {
           user: user._id,

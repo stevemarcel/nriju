@@ -11,6 +11,7 @@ import {
   validEmail,
   validPassword,
   validToken,
+  passwordErrorMessage,
 } from "../utils/authSecurity.js";
 import asyncHandler from "express-async-handler";
 import User from "../models/User.js";
@@ -32,11 +33,8 @@ import {
 const register = asyncHandler(async (req, res) => {
   const { name, password, phone } = req.body;
   const email = normalizeEmail(req.body.email);
-  if (!validEmail(email) || !validPassword(password))
-    fail(
-      400,
-      "Enter a valid email and a password of at least 15 characters (maximum 72 UTF-8 bytes).",
-    );
+  if (!validEmail(email)) fail(400, "Enter a valid email address.");
+  if (!validPassword(password)) fail(400, passwordErrorMessage(password));
   const exists = await User.exists({ email });
   if (exists)
     fail(
@@ -229,11 +227,8 @@ const forgotPassword = asyncHandler(async (req, res) => {
 // @ACCESS      Public
 const resetPassword = asyncHandler(async (req, res) => {
   const { token, newPassword } = req.body;
-  if (!validToken(token) || !validPassword(newPassword))
-    fail(
-      400,
-      "Invalid reset link or password. Use at least 15 characters and at most 72 UTF-8 bytes.",
-    );
+  if (!validToken(token)) fail(400, "Invalid or expired reset link. Request a new one.");
+  if (!validPassword(newPassword)) fail(400, passwordErrorMessage(newPassword));
   const record = await PasswordResetToken.findOneAndUpdate(
     {
       token: hashToken(token),
@@ -299,15 +294,8 @@ const resetPassword = asyncHandler(async (req, res) => {
 // @ACCESS      Authenticated
 const changePassword = asyncHandler(async (req, res) => {
   const { currentPassword, newPassword } = req.body;
-  if (
-    typeof currentPassword !== "string" ||
-    typeof newPassword !== "string" ||
-    newPassword.length < 15 ||
-    Buffer.byteLength(newPassword, "utf8") > 72
-  ) {
-    res.status(400);
-    throw new Error("Use at least 15 characters and at most 72 UTF-8 bytes.");
-  }
+  if (typeof currentPassword !== "string") fail(400, "Enter your current password.");
+  if (!validPassword(newPassword)) fail(400, passwordErrorMessage(newPassword));
   const user = await User.findById(req.user._id).select("+password");
 
   if (!user || !user.password || !(await user.matchPassword(currentPassword))) {

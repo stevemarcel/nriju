@@ -7,6 +7,11 @@ export const validEmail = (value) =>
   value.length <= 254 && /^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(value);
 export const validPassword = (value) =>
   typeof value === "string" && value.length >= 15 && Buffer.byteLength(value, "utf8") <= 72;
+// Keep bcrypt's byte limit internal; explain failed validation in plain language.
+export const passwordErrorMessage = (value) =>
+  typeof value !== "string" || value.length < 15
+    ? "Choose a password with at least 15 characters."
+    : "Your password is too long. Try a slightly shorter password.";
 export const validToken = (value) => typeof value === "string" && /^[a-f0-9]{64}$/.test(value);
 export const hashToken = (value) => createHash("sha256").update(value).digest("hex");
 export const issueSecret = () => {
