@@ -1,3 +1,5 @@
+import Payment from "./models/Payment.js";
+import Order from "./models/Order.js";
 import PaymentReceipt from "./models/PaymentReceipt.js";
 import "dotenv/config";
 
@@ -147,6 +149,8 @@ const startServer = async () => {
   // Create the notification collections and their idempotency indexes before
   // order transactions attempt to write to them for the first time.
   await Promise.all([
+    Payment.init(),
+    Order.init(),
     PaymentReceipt.init(),
     Notification.init(),
     EmailOutbox.init(),

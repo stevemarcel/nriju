@@ -1,244 +1,291 @@
 import { useEffect } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router-dom";
 import {
-  ArrowRight,
   CheckCircle2,
   CircleAlert,
   Clock3,
+  CreditCard,
   Loader2,
   PackageCheck,
-  ReceiptText,
-  RotateCcw,
+  ChevronRight,
+  ShieldCheck,
+  Ban,
+  RefreshCw,
+  ShoppingBag,
 } from "lucide-react";
+import { AccountPageHeader, AccountSection } from "../../components/account/AccountShell";
+import OrderPaymentStatus from "../../components/account/OrderPaymentStatus";
 import api from "../../services/api";
-import { clearAll } from "../../slices/cartSlice";
-import { useAppDispatch } from "../../store/store";
+import { clearAll, getCartItemProductId } from "../../slices/cartSlice";
+import { useAppDispatch, useAppSelector } from "../../store/store";
 import { formatNaira } from "../../utils/formatMoney";
 
+const RESULTS = {
+  success: {
+    title: "Payment confirmed",
+    text: "Your payment has been verified. Your order is ready for fulfilment.",
+    icon: CheckCircle2,
+    tone: "success",
+    tag: "Payment received",
+  },
+  offline: {
+    title: "Your order is confirmed",
+    text: "We will prepare your order. Payment will be collected at handoff.",
+    icon: CheckCircle2,
+    tone: "success",
+    tag: "Order received",
+  },
+  pending: {
+    title: "Awaiting payment confirmation",
+    text: "We have not confirmed your payment yet. If you have already paid, do not make another payment.",
+    icon: Clock3,
+    tone: "warning",
+    tag: "Awaiting payment",
+  },
+  review: {
+    title: "Your payment is under review",
+    text: "We need to check your transaction before confirming your order. Do not pay again. You can check the status from My orders.",
+    icon: ShieldCheck,
+    tone: "warning",
+    tag: "Payment under review",
+  },
+  unavailable: {
+    title: "We could not verify your payment",
+    text: "Your payment may still have succeeded. Check its status again or contact support before making another payment.",
+    icon: CircleAlert,
+    tone: "warning",
+    tag: "Verification unavailable",
+  },
+  failed: {
+    title: "Payment was not completed",
+    text: "Paystack has reported an unsuccessful payment. You can check or resume payment on the same order if it is still available.",
+    icon: CircleAlert,
+    tone: "error",
+    tag: "Payment not completed",
+  },
+  cancelled: {
+    title: "Your order was cancelled",
+    text: "If you were charged, check the payment status or contact support. Do not pay again for this order.",
+    icon: Ban,
+    tone: "neutral",
+    tag: "Order cancelled",
+  },
+  refunded: {
+    title: "Order marked refunded",
+    text: "See your order details for the latest information. A payment receipt records the original payment, not confirmation of a refund.",
+    icon: CreditCard,
+    tone: "neutral",
+    tag: "Refunded",
+  },
+  missing: {
+    title: "We could not find your checkout",
+    text: "Open My orders to see your latest order and payment status.",
+    icon: CircleAlert,
+    tone: "neutral",
+    tag: "Order not found",
+  },
+};
+const TONES = {
+  success: "bg-emerald-50 text-emerald-700",
+  warning: "bg-amber-50 text-amber-800",
+  error: "bg-error-soft text-error",
+  neutral: "bg-background-soft text-text-secondary",
+};
+const getStored = () => {
+  try {
+    return JSON.parse(sessionStorage.getItem("nriju:pending-payment") || "null");
+  } catch {
+    return null;
+  }
+};
+const label = (value) => String(value || "Not available").replaceAll("_", " ");
 const CheckoutSuccessPage = () => {
   const dispatch = useAppDispatch();
-  const [searchParams] = useSearchParams();
-  let pendingPayment = null;
-  try {
-    const stored = JSON.parse(sessionStorage.getItem("nriju:pending-payment") || "null");
-    if (stored?.createdAt > Date.now() - 60 * 60 * 1000) pendingPayment = stored;
-  } catch {
-    sessionStorage.removeItem("nriju:pending-payment");
-  }
-  const reference =
-    searchParams.get("reference") || searchParams.get("trxref") || pendingPayment?.reference;
-  const orderId = searchParams.get("order") || pendingPayment?.orderId;
-  const offline = searchParams.get("mode") === "offline";
-
+  const queryClient = useQueryClient();
+  const items = useAppSelector((state) => state.cart.items);
+  const [params] = useSearchParams();
+  const stored = getStored();
+  const explicitOrder = params.get("order");
+  const offline = params.get("mode") === "offline";
+  const reference = offline
+    ? null
+    : params.get("reference") ||
+      params.get("trxref") ||
+      (!explicitOrder ? stored?.reference : null);
+  const orderId = explicitOrder || (!reference && !offline ? stored?.orderId : null);
   const verification = useQuery({
-    queryKey: ["payment-verification", reference],
-    queryFn: async () => (await api.post(`/payments/verify/${reference}`)).data.data,
-    enabled: Boolean(reference),
+    queryKey: ["payment-result", reference, orderId, offline],
+    enabled: Boolean(reference || orderId),
     retry: false,
     refetchOnWindowFocus: false,
+    queryFn: async () => {
+      if (offline)
+        return {
+          order: (
+            await api.get(`/orders/${encodeURIComponent(orderId)}`, { skipGlobalErrorToast: true })
+          ).data.data,
+        };
+      return (
+        await api.post(
+          reference
+            ? `/payments/verify/${encodeURIComponent(reference)}`
+            : `/payments/orders/${encodeURIComponent(orderId)}/check`,
+          {},
+          { skipGlobalErrorToast: true },
+        )
+      ).data.data;
+    },
   });
-  const orderQuery = useQuery({
-    queryKey: ["order", orderId],
-    queryFn: async () => (await api.get(`/orders/${orderId}`)).data.data,
-    enabled: Boolean(orderId),
-    retry: false,
-  });
-
-  const order = verification.data?.order || orderQuery.data;
-  const success = offline ? orderQuery.isSuccess : verification.data?.status === "success";
-  const failed = offline ? orderQuery.isError : verification.isError;
-  const pending = offline ? orderQuery.isPending : verification.isPending;
-
+  const order = verification.data?.order;
+  const waiting = Boolean(reference || orderId) && verification.isPending;
+  const status = waiting
+    ? "loading"
+    : !reference && !orderId
+      ? "missing"
+      : verification.isError
+        ? "unavailable"
+        : offline
+          ? order?.status === "cancelled"
+            ? "cancelled"
+            : order?.status === "refunded"
+              ? "refunded"
+              : order &&
+                  ["pay_on_delivery", "pay_at_pickup"].includes(order.paymentMethod) &&
+                  order.status !== "pending"
+                ? "offline"
+                : "unavailable"
+          : verification.data?.status || "unavailable";
+  const info = RESULTS[status] || RESULTS.unavailable;
+  const Icon = waiting ? Loader2 : info.icon;
   useEffect(() => {
-    if (success) {
-      dispatch(clearAll());
+    if (!["success", "offline"].includes(status) || !order?._id) return;
+    const current = getStored();
+    // Never clear a different cart merely because an old order was rechecked.
+    const fingerprint = JSON.stringify(
+      items.map((i) => [String(getCartItemProductId(i)), i.quantity]).sort(),
+    );
+    if (current?.orderId === order._id) {
+      if (current.clearCart && current.cartFingerprint === fingerprint) dispatch(clearAll());
       sessionStorage.removeItem("nriju:pending-payment");
     }
-  }, [dispatch, success]);
-
-  if (!offline && !reference) {
-    return (
-      <ResultShell>
-        <ResultIcon tone="error">
-          <CircleAlert className="h-8 w-8" />
-        </ResultIcon>
-        <h1 className="mt-5 font-heading text-3xl font-bold text-text">
-          Payment reference missing
-        </h1>
-        <p className="mt-3 max-w-lg text-sm leading-6 text-text-secondary">
-          We cannot confirm a payment from this link. Check your orders before trying again.
-        </p>
-        <ResultActions />
-      </ResultShell>
-    );
-  }
-
-  if (pending) {
-    return (
-      <ResultShell>
-        <ResultIcon>
-          <Loader2 className="h-8 w-8 animate-spin" />
-        </ResultIcon>
-        <h1 className="mt-5 font-heading text-3xl font-bold text-text">
-          {offline ? "Loading your order" : "Confirming your payment"}
-        </h1>
-        <p className="mt-3 text-sm text-text-secondary">
-          Keep this page open while we check the final order status.
-        </p>
-      </ResultShell>
-    );
-  }
-
-  if (failed) {
-    const message =
-      verification.error?.response?.data?.message ||
-      orderQuery.error?.response?.data?.message ||
-      "We could not confirm this order.";
-    return (
-      <ResultShell>
-        <ResultIcon tone="error">
-          <CircleAlert className="h-8 w-8" />
-        </ResultIcon>
-        <p className="text-xs font-semibold uppercase tracking-[0.18em] text-error">
-          Not confirmed
-        </p>
-        <h1 className="mt-2 font-heading text-3xl font-bold text-text">
-          Your checkout needs attention
-        </h1>
-        <p className="mt-3 max-w-lg text-sm leading-6 text-text-secondary">{message}</p>
-        <div className="mt-6 rounded-xl border border-border-soft bg-background-soft p-4 text-left text-sm text-text-secondary">
-          Check your bank before retrying. If you were charged, the Paystack webhook can still
-          confirm the order; your account order history is the source of truth.
-        </div>
-        <ResultActions retry />
-      </ResultShell>
-    );
-  }
-
+    queryClient.invalidateQueries({ queryKey: ["orders", "mine"] });
+  }, [status, order?._id, items, dispatch, queryClient]);
   return (
-    <ResultShell>
-      <ResultIcon tone="success">
-        <CheckCircle2 className="h-8 w-8" />
-      </ResultIcon>
-      <p className="text-xs font-semibold uppercase tracking-[0.18em] text-success">
-        Order received
-      </p>
-      <h1 className="mt-2 font-heading text-3xl font-bold text-text sm:text-4xl">
-        {offline ? "Your order is confirmed" : "Payment confirmed"}
-      </h1>
-      <p className="mt-3 max-w-xl text-sm leading-6 text-text-secondary">
-        {offline
-          ? "We will prepare your order. Payment will be collected at handoff using the method you selected."
-          : "Your payment was verified and the order is ready to move into fulfilment."}
-      </p>
-
-      {order ? (
-        <div className="mt-8 w-full rounded-card border border-border-soft bg-surface p-5 text-left shadow-soft sm:p-6">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-border-soft pb-5">
-            <div>
-              <p className="text-xs text-text-muted">Order reference</p>
-              <p className="mt-1 font-heading text-xl font-bold text-text">{order.orderNumber}</p>
-            </div>
-            <div className="text-right">
-              <p className="text-xs text-text-muted">Total</p>
-              <p className="mt-1 font-heading text-xl font-bold tabular-nums text-text">
-                {formatNaira(order.total)}
+    <main className="min-h-screen bg-background-soft px-4 py-6 sm:py-10">
+      <div className="mx-auto max-w-3xl space-y-5">
+        <div className="flex items-center justify-between gap-3">
+          <Link to="/shop" aria-label="Nriju shop">
+            <img
+              src="/assets/logos/nriju-logo-full-colour.png"
+              alt="Nriju"
+              className="h-auto w-24 sm:w-28"
+            />
+          </Link>
+          <Link to="/help" className="btn-outline">
+            Need help? <ChevronRight className="h-4 w-4" />
+          </Link>
+        </div>
+        <AccountPageHeader
+          icon={PackageCheck}
+          eyebrow="SECURE CHECKOUT"
+          title="Order confirmation"
+          description="Review your order and verified payment status."
+        />
+        <div className="account-card space-y-5">
+          <div className="flex items-start gap-4">
+            <span
+              className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${waiting ? "bg-accent-soft text-primary" : TONES[info.tone]}`}
+            >
+              <Icon className={`h-7 w-7 ${waiting ? "animate-spin" : ""}`} aria-hidden="true" />
+            </span>
+            <div className="min-w-0">
+              <p className="text-xs font-semibold uppercase tracking-wide text-primary">
+                {waiting ? "Checking payment" : info.tag}
+              </p>
+              <h2 className="mt-1 font-heading text-2xl font-bold text-text">
+                {waiting ? "Confirming your order" : info.title}
+              </h2>
+              <p className="mt-2 text-sm leading-6 text-text-secondary">
+                {waiting ? "We are checking the latest status with Nriju." : info.text}
               </p>
             </div>
           </div>
-          <div className="mt-5 grid gap-4 text-sm sm:grid-cols-3">
-            <StatusDetail
-              icon={PackageCheck}
-              label="Status"
-              value={String(order.status).replaceAll("_", " ")}
-            />
-            <StatusDetail
-              icon={ReceiptText}
-              label="Payment"
-              value={String(order.paymentStatus).replaceAll("_", " ")}
-            />
-            <StatusDetail
-              icon={Clock3}
-              label="Fulfilment"
-              value={
-                order.deliveryMethod === "pickup"
-                  ? "Store pickup"
-                  : order.deliveryMethod === "own"
-                    ? "Nriju own fleet"
-                    : "Third-party delivery"
-              }
-            />
+          {order && (
+            <AccountSection
+              title="Order details"
+              icon={ShoppingBag}
+              description="Your saved order information."
+            >
+              <dl className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <dt className="text-xs text-text-secondary">Order reference</dt>
+                  <dd className="mt-1 font-semibold text-text">{order.orderNumber}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-text-secondary">Order total</dt>
+                  <dd className="mt-1 font-heading text-xl font-bold text-primary">
+                    {formatNaira(order.total)}
+                  </dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-text-secondary">Fulfilment status</dt>
+                  <dd className="mt-1 font-semibold capitalize text-text">{label(order.status)}</dd>
+                </div>
+                <div>
+                  <dt className="text-xs text-text-secondary">Delivery method</dt>
+                  <dd className="mt-1 font-semibold text-text">
+                    {order.deliveryMethod === "pickup"
+                      ? "Store pickup"
+                      : order.deliveryMethod === "own"
+                        ? "Nriju own fleet"
+                        : "Third-party delivery"}
+                  </dd>
+                </div>
+              </dl>
+              <OrderPaymentStatus order={order} onRefresh={() => verification.refetch()} />
+            </AccountSection>
+          )}
+          {status === "offline" && order?.paymentMethod === "pay_on_delivery" && (
+            <p className="rounded-xl border border-border bg-background-soft p-4 text-sm leading-6 text-text-secondary">
+              Share your handoff code only after receiving your order and completing payment. Your
+              code appears in My orders when your courier starts the trip.
+            </p>
+          )}
+          <div className="flex flex-wrap gap-3 border-t border-border-soft pt-5">
+            {!waiting && (
+              <Link
+                to={order ? `/account/orders?order=${order._id}` : "/account/orders"}
+                className="btn-primary w-full sm:w-auto"
+              >
+                View your orders <ChevronRight className="h-4 w-4" />
+              </Link>
+            )}
+            {!waiting &&
+              ["unavailable", "pending", "review", "failed"].includes(status) &&
+              !order && (
+                <button
+                  type="button"
+                  className="btn-outline w-full sm:w-auto"
+                  onClick={() => verification.refetch()}
+                  disabled={verification.isFetching}
+                >
+                  <RefreshCw
+                    className={`h-4 w-4 ${verification.isFetching ? "animate-spin" : ""}`}
+                  />{" "}
+                  Check payment status
+                </button>
+              )}
+            {!waiting &&
+              ["success", "offline", "cancelled", "refunded", "missing"].includes(status) && (
+                <Link to="/shop" className="btn-outline w-full sm:w-auto">
+                  Continue shopping
+                </Link>
+              )}
           </div>
-          {offline && order.paymentMethod === "pay_on_delivery" ? (
-            <div className="mt-5 rounded-xl bg-accent-soft p-4 text-sm leading-6 text-text-secondary">
-              The handoff code is generated by Nriju when your assigned courier starts the trip. It
-              appears in your order details. Share it only after you receive the order and complete
-              payment.
-            </div>
-          ) : null}
         </div>
-      ) : null}
-
-      <ResultActions />
-    </ResultShell>
+      </div>
+    </main>
   );
 };
-
-const ResultShell = ({ children }) => (
-  <main className="flex min-h-screen items-center justify-center bg-background-soft px-4 py-12">
-    <section className="flex w-full max-w-2xl flex-col items-center rounded-card border border-border-soft bg-background p-6 text-center shadow-soft sm:p-10">
-      {children}
-    </section>
-  </main>
-);
-
-const ResultIcon = ({ children, tone = "primary" }) => {
-  const styles = {
-    primary: "bg-accent-soft text-primary",
-    success: "bg-success-soft text-success",
-    error: "bg-error-soft text-error",
-  };
-  return (
-    <div className={`mb-4 flex h-16 w-16 items-center justify-center rounded-full ${styles[tone]}`}>
-      {children}
-    </div>
-  );
-};
-
-const StatusDetail = ({ icon: Icon, label, value }) => (
-  <div className="flex items-start gap-3">
-    <Icon className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
-    <div>
-      <p className="text-xs text-text-muted">{label}</p>
-      <p className="mt-1 font-semibold capitalize text-text">{value}</p>
-    </div>
-  </div>
-);
-
-const ResultActions = ({ retry = false }) => (
-  <div className="mt-8 flex w-full flex-col gap-3 sm:flex-row sm:justify-center">
-    {retry ? (
-      <Link
-        to="/cart"
-        className="inline-flex min-h-12 items-center justify-center gap-2 rounded-button bg-primary px-6 font-semibold text-on-accent"
-      >
-        <RotateCcw className="h-4 w-4" aria-hidden="true" /> Return to cart
-      </Link>
-    ) : null}
-    <Link
-      to="/account/orders"
-      className="inline-flex min-h-12 items-center justify-center gap-2 rounded-button bg-primary px-6 font-semibold text-on-accent"
-    >
-      View your orders <ArrowRight className="h-4 w-4" aria-hidden="true" />
-    </Link>
-    <Link
-      to="/shop"
-      className="inline-flex min-h-12 items-center justify-center rounded-button border border-border bg-surface px-6 font-semibold text-text"
-    >
-      Continue shopping
-    </Link>
-  </div>
-);
-
 export default CheckoutSuccessPage;

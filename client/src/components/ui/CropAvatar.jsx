@@ -259,7 +259,7 @@ const CropAvatar = ({
   return (
     <>
       <div className="flex flex-col items-center gap-4 rounded-card border border-border-soft bg-background-soft p-5 sm:p-7">
-        <div className="h-32 w-32 overflow-hidden rounded-full border-4 border-background bg-accent-soft shadow-soft ring-2 ring-primary/20">
+        <div className="h-40 w-40 md:h-60 md:w-60 overflow-hidden rounded-full border-4 border-background bg-accent-soft shadow-soft ring-2 ring-primary/20">
           {initialSrc && !displayImageFailed ? (
             <img
               src={initialSrc}
@@ -279,7 +279,7 @@ const CropAvatar = ({
             type="button"
             onClick={handleOpenEditor}
             disabled={busy}
-            className="btn-primary min-w-0"
+            className="btn-primary w-full min-w-0"
           >
             <Pencil className="h-4 w-4" />
             {initialSrc ? "Edit photo" : "Upload photo"}
@@ -291,7 +291,7 @@ const CropAvatar = ({
               setDeleteOpen(true);
             }}
             disabled={!initialSrc || busy}
-            className="btn-danger"
+            className="btn-danger w-full min-w-0"
           >
             <Trash2 className="h-4 w-4" />
             {isDeleting ? "Removing…" : "Remove photo"}

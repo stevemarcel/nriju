@@ -1,282 +1,276 @@
-import { issuePaymentReceipt } from "../services/paymentReceiptService.js";
 import asyncHandler from "express-async-handler";
-import crypto from "crypto";
-import https from "https";
+import crypto from "node:crypto";
 import mongoose from "mongoose";
-import Coupon from "../models/Coupon.js";
 import Order from "../models/Order.js";
 import Payment from "../models/Payment.js";
-import ActivityLog from "../models/ActivityLog.js";
-import { createOrderStatusNotification } from "../services/notificationService.js";
-import { formatNairaFromKobo, recordActivity } from "../utils/activityUtils.js";
+import { recordActivity } from "../utils/activityUtils.js";
+import { trustedClientOrigins } from "../utils/trustedOrigins.js";
+import { mayReleaseStock, paymentState, terminalUnpaid } from "../utils/paystackPolicy.js";
+import {
+  paystackRequest,
+  verifyReference,
+  refreshOrderPayments,
+} from "../services/paystackService.js";
 
 const fail = (message, status = 400) => {
-  const error = new Error(message);
-  error.status = status;
-  error.statusCode = status;
-  throw error;
+  throw Object.assign(new Error(message), { status, statusCode: status });
 };
-
-const paystackRequest = ({ path, method = "GET", body }) =>
-  new Promise((resolve, reject) => {
-    const secret = process.env.PAYSTACK_SECRET_KEY;
-    if (!secret) return reject(new Error("Paystack is not configured."));
-
-    const request = https.request(
-      {
-        hostname: "api.paystack.co",
-        port: 443,
-        path,
-        method,
-        headers: {
-          Authorization: `Bearer ${secret}`,
-          "Content-Type": "application/json",
-        },
-      },
-      (response) => {
-        let data = "";
-        response.on("data", (chunk) => (data += chunk));
-        response.on("end", () => {
-          try {
-            resolve(JSON.parse(data));
-          } catch {
-            reject(new Error("Paystack returned an unreadable response."));
-          }
-        });
-      },
-    );
-    request.on("error", reject);
-    if (body) request.write(JSON.stringify(body));
-    request.end();
-  });
-
-const callbackUrlFor = (req, requestedUrl) => {
-  const allowedOrigins = [
-    req.get("origin"),
-    req.get("referer"),
-    process.env.CLIENT_URL,
-    process.env.APP_URL,
-  ]
-    .filter(Boolean)
-    .map((value) => {
-      try {
-        return new URL(value).origin;
-      } catch {
-        return null;
-      }
-    })
-    .filter(Boolean);
-
-  if (requestedUrl) {
-    try {
-      const callback = new URL(requestedUrl);
-      if (
-        ["http:", "https:"].includes(callback.protocol) &&
-        callback.pathname === "/checkout/result" &&
-        allowedOrigins.includes(callback.origin)
-      ) {
-        callback.search = "";
-        callback.hash = "";
-        return callback.toString();
-      }
-    } catch {
-      // Fall through to the configured application URL.
-    }
+const callbackUrlFor = (requested) => {
+  const origins = trustedClientOrigins();
+  try {
+    const u = new URL(requested);
+    if (origins.has(u.origin) && u.pathname === "/checkout/result")
+      return `${u.origin}/checkout/result`;
+  } catch {}
+  return `${new URL(process.env.CLIENT_URL).origin}/checkout/result`;
+};
+const result = (order) => ({ status: paymentState(order), order });
+const ownerOrder = async (id, user) => {
+  if (!mongoose.isValidObjectId(id)) fail("Invalid order ID.");
+  const order = await Order.findOne({ _id: id, user });
+  if (!order) fail("Order not found.", 404);
+  if (order.paymentMethod !== "paystack") fail("This is not an online-payment order.", 409);
+  return order;
+};
+const safeCheckoutUrl = (value) => {
+  try {
+    const u = new URL(value);
+    return u.origin === "https://checkout.paystack.com" && !u.username && !u.password
+      ? u.href
+      : null;
+  } catch {
+    return null;
   }
-
-  const configuredBase = process.env.CLIENT_URL || process.env.APP_URL;
-  const base = configuredBase || `${req.protocol}://${req.get("host")}`;
-  return `${base.replace(/\/$/, "")}/checkout/result`;
 };
+const checkUnavailable = () =>
+  fail(
+    "We could not check the payment with Paystack. Please check your orders before trying again.",
+    503,
+  );
 
-const isMatchingCharge = (payment, order, data) =>
-  data?.status === "success" &&
-  Number(data.amount) === order.total &&
-  String(data.currency || "").toUpperCase() === "NGN" &&
-  (!data.metadata?.orderId || String(data.metadata.orderId) === String(order._id)) &&
-  String(data.reference) === payment.paystackRef;
-
-const applySuccessfulCharge = async (payment, paystackData) => {
+// Reuse an existing checkout reference while its outcome is uncertain; create a
+// new reference only after ALL older attempts are verified unpaid. A write to
+// the order in the reservation transaction serializes competing initializations.
+const initializePayment = asyncHandler(async (req, res) => {
+  let order = await ownerOrder(req.body.orderId, req.user._id);
+  const callback = callbackUrlFor(req.body.callbackUrl);
+  if (
+    order.paymentReviewRequired ||
+    ["paid", "refunded"].includes(order.paymentStatus) ||
+    order.status !== "pending"
+  )
+    return res.json({ success: true, data: result(order) });
+  try {
+    order = await refreshOrderPayments(order._id);
+  } catch (error) {
+    console.warn("Paystack operation deferred:", error.code || error.name);
+    return checkUnavailable();
+  }
+  if (
+    order.paymentReviewRequired ||
+    ["paid", "refunded"].includes(order.paymentStatus) ||
+    order.status !== "pending"
+  )
+    return res.json({ success: true, data: result(order) });
+  if (!order.paymentExpiresAt || order.paymentExpiresAt.getTime() <= Date.now())
+    fail(
+      "This payment window has expired. Check the order status before placing another order.",
+      409,
+    );
+  let reserved, existing, current;
   const session = await mongoose.startSession();
-  let confirmedOrder = null;
-
   try {
     await session.withTransaction(async () => {
-      const freshPayment = await Payment.findById(payment._id).session(session);
-      const order = await Order.findById(payment.order?._id || payment.order).session(session);
-      if (!freshPayment || !order) fail("Payment order was not found.", 404);
-      if (!isMatchingCharge(freshPayment, order, paystackData)) {
-        freshPayment.status = "failed";
-        freshPayment.metadata = paystackData;
-        await freshPayment.save({ session });
-        fail("Payment details do not match this order.", 409);
-      }
-
-      // Replayed successful webhooks must not rewrite the original receipt or
-      // restore a payment already marked refunded.
+      reserved = null;
+      existing = null;
+      current = await Order.findById(order._id).session(session);
       if (
-        ["paid", "refunded"].includes(order.paymentStatus) &&
-        order.paymentRef === freshPayment.paystackRef &&
-        ["success", "refunded"].includes(freshPayment.status)
-      ) {
-        confirmedOrder = order;
+        !current ||
+        current.status !== "pending" ||
+        current.paymentReviewRequired ||
+        ["paid", "refunded"].includes(current.paymentStatus) ||
+        !current.paymentExpiresAt ||
+        current.paymentExpiresAt <= new Date()
+      )
+        return;
+      const attempts = await Payment.find({ order: current._id, provider: "paystack" })
+        .select("+authorizationUrl")
+        .sort({ createdAt: -1 })
+        .session(session);
+      if (
+        current.paymentAttemptRef &&
+        !attempts.some((p) => p.paystackRef === current.paymentAttemptRef)
+      )
+        fail("A previous payment record is missing. Contact support before retrying.", 409);
+      if (!mayReleaseStock(attempts)) {
+        existing = attempts.find((p) => !terminalUnpaid(p.status) || p.reviewReason);
         return;
       }
-      freshPayment.status = "success";
-      freshPayment.channel = paystackData.channel;
-      freshPayment.paidAt = paystackData.paid_at ? new Date(paystackData.paid_at) : new Date();
-      freshPayment.metadata = paystackData;
-      await freshPayment.save({ session });
-
-      if (!["paid", "refunded"].includes(order.paymentStatus)) {
-        const previousPaymentStatus = order.paymentStatus;
-        const previousOrderStatus = order.status;
-        const changedToConfirmed = order.status === "pending";
-        if (changedToConfirmed) order.status = "confirmed";
-        order.paymentStatus = "paid";
-        order.paymentRef = freshPayment.paystackRef;
-        order.paymentExpiresAt = null;
-
-        if (order.coupon && !order.couponRedeemedAt) {
-          await Coupon.updateOne({ _id: order.coupon }, { $inc: { usedCount: 1 } }, { session });
-          order.couponRedeemedAt = new Date();
-        }
-        await order.save({ session });
-        await issuePaymentReceipt(order, freshPayment, session);
-
-        if (changedToConfirmed) {
-          await createOrderStatusNotification(order, "confirmed", { session });
-        }
-        await ActivityLog.create(
-          [
-            {
-              user: order.user,
-              actorRole: "customer",
-              action: "payment.paystack_confirmed",
-              entity: "order",
-              entityId: order._id,
-              entityName: `Order #${order.orderNumber}`,
-              actionType: "status_toggle",
-              description: `Paystack confirmed ${formatNairaFromKobo(order.total)} for order #${order.orderNumber}.`,
-              changes: [
-                {
-                  field: "Payment status",
-                  from: previousPaymentStatus,
-                  to: "paid",
-                },
-                ...(changedToConfirmed
-                  ? [
-                      {
-                        field: "Order status",
-                        from: previousOrderStatus,
-                        to: "confirmed",
-                      },
-                    ]
-                  : []),
-                { field: "Payment channel", from: "Not recorded", to: paystackData.channel },
-              ],
-            },
-          ],
-          { session },
-        );
-      }
-      confirmedOrder = order;
+      const reference = `NRJ-${Date.now()}-${crypto.randomBytes(8).toString("hex")}`;
+      current.paymentAttemptRef = reference;
+      current.paymentStatus = "pending";
+      await current.save({ session });
+      [reserved] = await Payment.create(
+        [
+          {
+            order: current._id,
+            paystackRef: reference,
+            provider: "paystack",
+            amount: current.total,
+            status: "pending",
+            customerEmail: req.user.email,
+          },
+        ],
+        { session },
+      );
     });
   } finally {
     await session.endSession();
   }
-
-  return confirmedOrder;
-};
-
-// Paystack's hosted checkout displays the channels enabled on the merchant
-// account, keeping card details and channel-specific flows off this server.
-const initializePayment = asyncHandler(async (req, res) => {
-  const { orderId } = req.body;
-  if (!mongoose.isValidObjectId(orderId)) fail("Invalid order ID.");
-
-  const order = await Order.findOne({ _id: orderId, user: req.user._id });
-  if (!order) fail("Order not found.", 404);
-  if (order.paymentMethod !== "paystack") fail("This order is not an online-payment order.", 409);
-  if (["paid", "collected", "reconciled"].includes(order.paymentStatus)) {
-    fail("This order has already been paid.", 409);
+  if (!reserved) {
+    if (
+      existing?.status === "pending" &&
+      existing.gatewayStatus === "ongoing" &&
+      !existing.reviewReason &&
+      safeCheckoutUrl(existing.authorizationUrl || existing.metadata?.authorization_url)
+    )
+      return res.json({
+        success: true,
+        data: {
+          status: "checkout",
+          reference: existing.paystackRef,
+          authorization_url: safeCheckoutUrl(
+            existing.authorizationUrl || existing.metadata?.authorization_url,
+          ),
+        },
+      });
+    return res.json({ success: true, data: result(current || order) });
   }
-  if (order.status === "cancelled" || order.paymentExpiresAt?.getTime() <= Date.now()) {
-    fail("This payment session has expired. Please place the order again.", 409);
-  }
-
-  const reference = `NRJ-${Date.now()}-${crypto.randomBytes(4).toString("hex")}`;
-  const paystackRes = await paystackRequest({
-    path: "/transaction/initialize",
-    method: "POST",
-    body: {
-      email: req.user.email,
-      amount: order.total,
-      currency: "NGN",
-      reference,
-      callback_url: callbackUrlFor(req, req.body.callbackUrl),
-      metadata: {
-        orderId: order._id.toString(),
-        orderNumber: order.orderNumber,
-        userId: req.user._id.toString(),
+  // The reference is persisted BEFORE contacting the gateway. If initialization
+  // times out, never silently start a second charge on the same order.
+  let gateway;
+  try {
+    gateway = await paystackRequest({
+      path: "/transaction/initialize",
+      method: "POST",
+      body: {
+        email: req.user.email,
+        amount: current.total,
+        currency: "NGN",
+        reference: reserved.paystackRef,
+        callback_url: callback,
+        metadata: {
+          orderId: String(current._id),
+          orderNumber: current.orderNumber,
+          userId: String(req.user._id),
+        },
       },
-    },
-  });
-
-  if (!paystackRes.status) fail(paystackRes.message || "Paystack initialization failed.");
-
-  await Payment.create({
-    order: order._id,
-    paystackRef: reference,
-    provider: "paystack",
-    amount: order.total,
-    status: "pending",
-    customerEmail: req.user.email,
-    metadata: paystackRes.data,
-  });
-
+    });
+  } catch (error) {
+    console.warn("Paystack operation deferred:", error.code || error.name);
+    return checkUnavailable();
+  }
+  const url = safeCheckoutUrl(gateway.data?.authorization_url);
+  if (!gateway.status || !url || gateway.data?.reference !== reserved.paystackRef)
+    return checkUnavailable();
+  await Payment.updateOne({ _id: reserved._id }, { $set: { authorizationUrl: url } });
+  const latest = await Order.findById(current._id);
+  if (
+    latest.paymentReviewRequired ||
+    latest.status !== "pending" ||
+    ["paid", "refunded"].includes(latest.paymentStatus)
+  )
+    return res.json({ success: true, data: result(latest) });
   recordActivity(req, {
     action: "payment.paystack_initialized",
+    entity: "order",
+    entityId: current._id,
+    entityName: `Order #${current.orderNumber}`,
+    actionType: "update",
+    description: `Started Paystack checkout for order #${current.orderNumber}.`,
+  });
+  res.json({
+    success: true,
+    data: { status: "checkout", authorization_url: url, reference: reserved.paystackRef },
+  });
+});
+const verifyPayment = asyncHandler(async (req, res) => {
+  const payment = await Payment.findOne({
+    paystackRef: req.params.reference,
+    provider: "paystack",
+  });
+  if (!payment) fail("Payment not found.", 404);
+  await ownerOrder(payment.order, req.user._id);
+  let order;
+  try {
+    order = await verifyReference(payment);
+  } catch (error) {
+    console.warn("Paystack operation deferred:", error.code || error.name);
+    return checkUnavailable();
+  }
+  res.json({ success: true, data: result(order) });
+});
+const checkOrderPayment = asyncHandler(async (req, res) => {
+  const order = await ownerOrder(req.params.id, req.user._id);
+  let refreshed;
+  try {
+    refreshed = await refreshOrderPayments(order._id);
+  } catch (error) {
+    console.warn("Paystack operation deferred:", error.code || error.name);
+    return checkUnavailable();
+  }
+  res.json({ success: true, data: result(refreshed) });
+});
+const listPayments = asyncHandler(async (req, res) => {
+  const page = Math.max(1, Math.min(10000, parseInt(req.query.page, 10) || 1));
+  const query = { provider: "paystack" };
+  if (req.query.status === "review") query.reviewReason = { $exists: true, $nin: ["", null] };
+  else if (["pending", "success", "failed", "abandoned", "refunded"].includes(req.query.status))
+    query.status = req.query.status;
+  if (typeof req.query.search === "string" && req.query.search.trim()) {
+    const search = req.query.search
+      .trim()
+      .slice(0, 100)
+      .replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const regex = new RegExp(search, "i");
+    const orders = await Order.find({ orderNumber: regex }).select("_id").limit(200).lean();
+    query.$or = [{ paystackRef: regex }, { order: { $in: orders.map((o) => o._id) } }];
+  }
+  const fields =
+    "order paystackRef amount chargedAmount requestedAmount customerFee gatewayFee gatewayStatus gatewayDomain status reviewReason paidAt checkedAt createdAt";
+  const [data, total] = await Promise.all([
+    Payment.find(query)
+      .select(fields)
+      .populate("order", "orderNumber total status paymentStatus paymentReviewRequired")
+      .sort({ createdAt: -1, _id: -1 })
+      .skip((page - 1) * 25)
+      .limit(25)
+      .lean(),
+    Payment.countDocuments(query),
+  ]);
+  res.json({ success: true, data, meta: { page, limit: 25, total } });
+});
+const adminVerify = asyncHandler(async (req, res) => {
+  if (!mongoose.isValidObjectId(req.params.id)) fail("Invalid payment ID.");
+  const payment = await Payment.findOne({ _id: req.params.id, provider: "paystack" });
+  if (!payment) fail("Payment not found.", 404);
+  let order;
+  try {
+    order = await verifyReference(payment);
+  } catch (error) {
+    console.warn("Paystack operation deferred:", error.code || error.name);
+    return checkUnavailable();
+  }
+  recordActivity(req, {
+    action: "payment.admin_reverified",
     entity: "order",
     entityId: order._id,
     entityName: `Order #${order.orderNumber}`,
     actionType: "update",
-    changes: [{ field: "Payment session", from: "Not initialized", to: "Pending" }],
-    description: `started Paystack checkout for order #${order.orderNumber} totalling ${formatNairaFromKobo(order.total)}`,
+    description: `Re-verified Paystack transaction for order #${order.orderNumber}.`,
   });
-
-  res.json({
-    success: true,
-    data: { authorization_url: paystackRes.data.authorization_url, reference },
-  });
+  res.json({ success: true, data: result(order) });
 });
-
-const verifyPayment = asyncHandler(async (req, res) => {
-  const payment = await Payment.findOne({
-    paystackRef: req.params.reference,
-  }).populate("order");
-  if (!payment) fail("Payment not found.", 404);
-  if (!payment.order || String(payment.order.user) !== String(req.user._id)) {
-    fail("Not authorized to verify this payment.", 403);
-  }
-
-  const verifyRes = await paystackRequest({
-    path: `/transaction/verify/${encodeURIComponent(req.params.reference)}`,
-  });
-  if (!verifyRes.status) {
-    payment.status = "failed";
-    payment.metadata = verifyRes;
-    await payment.save();
-    fail(verifyRes.message || "Payment verification failed.");
-  }
-
-  const order = await applySuccessfulCharge(payment, verifyRes.data);
-  res.json({
-    success: true,
-    data: { status: "success", paidAt: verifyRes.data.paid_at, order },
-  });
-});
-
 const handleWebhook = asyncHandler(async (req, res) => {
   const secret = process.env.PAYSTACK_SECRET_KEY;
   const signature = req.get("x-paystack-signature") || "";
@@ -284,20 +278,31 @@ const handleWebhook = asyncHandler(async (req, res) => {
     secret && req.rawBody
       ? crypto.createHmac("sha512", secret).update(req.rawBody).digest("hex")
       : "";
-  const signatureIsValid =
-    signature.length === expected.length &&
-    signature.length > 0 &&
-    crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected));
-  if (!signatureIsValid) fail("Invalid Paystack webhook signature.", 401);
-
+  if (
+    !/^[a-f0-9]{128}$/.test(signature) ||
+    !expected ||
+    !crypto.timingSafeEqual(Buffer.from(signature), Buffer.from(expected))
+  )
+    fail("Invalid Paystack webhook signature.", 401);
   if (req.body.event === "charge.success") {
     const payment = await Payment.findOne({
-      paystackRef: req.body.data.reference,
+      paystackRef: req.body.data?.reference,
+      provider: "paystack",
     });
-    if (payment) await applySuccessfulCharge(payment, req.body.data);
+    if (payment)
+      await verifyReference(payment); // Webhook payload alone may omit requested_amount.
+    else
+      console.warn(
+        "Paystack successful webhook has no local payment reference; inspect Paystack dashboard.",
+      );
   }
-
   res.status(200).json({ received: true });
 });
-
-export { initializePayment, verifyPayment, handleWebhook };
+export {
+  initializePayment,
+  verifyPayment,
+  checkOrderPayment,
+  listPayments,
+  adminVerify,
+  handleWebhook,
+};

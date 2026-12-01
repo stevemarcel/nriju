@@ -125,7 +125,7 @@ const AccountDashboardPage = () => {
           title="Active orders"
           description="Follow your current deliveries and collections."
           action={
-            <Link to="/account/orders" className="btn-outline">
+            <Link to="/account/orders" className="btn-outline w-full sm:w-auto">
               View orders <ChevronRight className="h-4 w-4" aria-hidden="true" />
             </Link>
           }
@@ -237,7 +237,7 @@ const AccountDashboardPage = () => {
           title="Your favourites"
           description={`${wishlist.length} saved products`}
           action={
-            <Link to="/account/wishlist" className="btn-outline">
+            <Link to="/account/wishlist" className="btn-outline w-full sm:w-auto">
               View wishlist
             </Link>
           }

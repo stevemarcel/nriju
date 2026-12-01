@@ -21,7 +21,7 @@ test("snapshot copies original selling prices and excludes internal costs and pa
  const o={...order,items:[{...order.items[0],unitCost:500,stockAllocations:[{}]}]};const r=makeReceipt(o,{...payment,metadata:{secret:"abc"}},"Test customer");o.items[0].price=2;assert.equal(r.items[0].price,150000);assert.equal(r.total,157500);assert.equal(r.receiptNumber,"RCP-NRJ-2026-12-0001");assert.equal(r.items[0].unitCost,undefined);assert.equal(r.metadata,undefined);
 });
 test("receipt HTML and email escape names and preserve amount and order link",()=>{
- const r=makeReceipt({...order,items:[{name:"<script>alert(1)</script>",price:150000,quantity:1}]},payment,"<img src=x>");const email=paymentReceiptEmail(r,"<img src=x>");const html=renderReceiptDocument(r,{nonce:"demo",refunded:true});assert.ok(email.html.includes("/account/orders?order=order1"));assert.ok(email.text.includes("₦1,575.00"));assert.ok(html.includes("&lt;script&gt;"));assert.ok(!html.includes("<img src=x>"));assert.match(html,/not proof that a refund has been processed/);assert.match(html,/Print \/ Save PDF/);assert.match(html,/nonce="demo"/);
+ const r=makeReceipt({...order,items:[{name:"<script>alert(1)</script>",price:150000,quantity:1}]},payment,"<img src=x>");const email=paymentReceiptEmail(r,"<img src=x>");const html=renderReceiptDocument(r,{nonce:"demo",refunded:true});assert.ok(email.html.includes("/account/orders?order=order1"));assert.ok(email.text.includes("₦1,575.00"));assert.ok(html.includes("&lt;script&gt;"));assert.ok(!html.includes("<img src=x>"));assert.match(html,/not proof that a refund has been processed/);assert.match(html,/Download receipt/);assert.match(html,/nonce="demo"/);
 });
 
 test("both receipt states embed the exact bundled PNG without external image requests",()=>{

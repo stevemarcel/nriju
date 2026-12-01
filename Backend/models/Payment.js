@@ -10,10 +10,9 @@ const paymentSchema = new mongoose.Schema(
     },
     paystackRef: {
       type: String,
-      trim: true,
-      required: function () {
-        return this.provider === "paystack";
-      },
+      unique: true,
+      sparse: true,
+      index: true,
     },
     provider: {
       type: String,
@@ -37,11 +36,29 @@ const paymentSchema = new mongoose.Schema(
     },
     status: {
       type: String,
-      enum: ["pending", "success", "failed", "abandoned", "collected", "reconciled", "refunded"],
+      enum: [
+        "pending",
+        "success",
+        "failed",
+        "abandoned",
+        "review",
+        "collected",
+        "reconciled",
+        "refunded",
+      ],
       default: "pending",
       index: true,
     },
     paidAt: { type: Date },
+    requestedAmount: Number,
+    chargedAmount: Number,
+    gatewayFee: Number,
+    customerFee: Number,
+    gatewayStatus: String,
+    gatewayDomain: String,
+    checkedAt: Date,
+    reviewReason: { type: String, default: "", index: true },
+    authorizationUrl: { type: String, select: false },
     collectedAmount: {
       type: Number,
       min: 0,
@@ -65,17 +82,6 @@ const paymentSchema = new mongoose.Schema(
     metadata: { type: mongoose.Schema.Types.Mixed, default: {} },
   },
   { timestamps: true },
-);
-
-paymentSchema.index(
-  { paystackRef: 1 },
-  {
-    name: "paystackRef_unique_string",
-    unique: true,
-    partialFilterExpression: {
-      paystackRef: { $type: "string" },
-    },
-  },
 );
 
 export default mongoose.model("Payment", paymentSchema);

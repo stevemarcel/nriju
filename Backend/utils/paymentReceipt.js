@@ -11,13 +11,23 @@ export const receiptEligible = (order, payment) => {
     !Number.isFinite(new Date(payment.paidAt).getTime())
   )
     return false;
-  if (payment.provider === "paystack")
+  if (payment.provider === "paystack") {
+    if (payment.chargedAmount != null || payment.customerFee != null) {
+      if (
+        !Number.isSafeInteger(payment.chargedAmount) ||
+        !Number.isSafeInteger(payment.customerFee) ||
+        payment.customerFee < 0 ||
+        payment.chargedAmount - payment.customerFee !== order.total
+      )
+        return false;
+    }
     return (
       order.paymentMethod === "paystack" &&
       ["success", "refunded"].includes(payment.status) &&
       ["paid", "refunded"].includes(order.paymentStatus) &&
       Boolean(order.paymentRef && payment.paystackRef === order.paymentRef)
     );
+  }
   return (
     payment.provider === "offline" &&
     ["pay_on_delivery", "pay_at_pickup"].includes(order.paymentMethod) &&
@@ -61,6 +71,12 @@ export const makeReceipt = (order, payment, customerName) => {
     deliveryFee: order.deliveryFee || 0,
     vatAmount: order.vatAmount || 0,
     total: order.total,
+    customerFee: payment.provider === "paystack" ? payment.customerFee || 0 : 0,
+    chargedAmount:
+      payment.provider === "paystack" ? (payment.chargedAmount ?? order.total) : order.total,
+    testMode:
+      payment.provider === "paystack" &&
+      (payment.gatewayDomain === "test" || payment.metadata?.domain === "test"),
     currency: "NGN",
   };
 };

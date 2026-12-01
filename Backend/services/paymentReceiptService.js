@@ -64,7 +64,9 @@ export const receiptOrderIds = async (orders) => {
       order: { $in: ids },
       status: { $in: ["success", "collected", "reconciled", "refunded"] },
     })
-      .select("order provider amount status paidAt channel collectedAmount paystackRef")
+      .select(
+        "order provider amount status paidAt channel collectedAmount paystackRef chargedAmount customerFee",
+      )
       .lean(),
   ]);
   const result = new Set(receipts.map((r) => String(r.order)));

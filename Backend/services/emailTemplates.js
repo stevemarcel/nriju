@@ -287,7 +287,8 @@ export const paymentReceiptEmail = (receipt, name) =>
     name,
     preheader: `Receipt ${receipt.receiptNumber} for your confirmed payment.`,
     paragraphs: ["Thank you for your payment. Keep this receipt for your records."],
-    summary: { label: "Total paid", value: money(receipt.total) },
+    ...(receipt.testMode ? { notice: "Test transaction — no real money was debited." } : {}),
+    summary: { label: "Total paid", value: money(receipt.chargedAmount ?? receipt.total) },
     rows: [
       ["Receipt number", receipt.receiptNumber],
       ["Order number", receipt.orderNumber],
@@ -305,7 +306,13 @@ export const paymentReceiptEmail = (receipt, name) =>
       ["Discount", `−${money(receipt.discount)}`],
       ["Delivery", money(receipt.deliveryFee)],
       ["VAT", money(receipt.vatAmount)],
-      ["Total paid", money(receipt.total)],
+      ...(receipt.customerFee
+        ? [
+            ["Order total", money(receipt.total)],
+            ["Payment processing fee", money(receipt.customerFee)],
+          ]
+        : []),
+      ["Total paid", money(receipt.chargedAmount ?? receipt.total)],
     ],
     action: {
       url: siteLink(`/account/orders?order=${receipt.orderId}`),

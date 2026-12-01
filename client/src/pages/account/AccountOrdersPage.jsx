@@ -18,6 +18,7 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { formatNaira } from "../../utils/formatMoney";
 import { useAppSelector } from "../../store/store";
+import OrderPaymentStatus from "../../components/account/OrderPaymentStatus";
 import AccountOrderReviewModal from "../../components/account/AccountOrderReviewModal";
 
 const ACTIVE_ORDER_STATUSES = [
@@ -89,7 +90,7 @@ const ReceiptDownloadButton = ({ order }) => {
   return (
     <button
       type="button"
-      className="btn-outline w-full sm:w-auto"
+      className="btn-outline"
       disabled={download.isPending}
       onClick={() => download.mutate()}
       aria-busy={download.isPending}
@@ -471,10 +472,11 @@ const AccountOrdersPage = () => {
                     )}
                 </div>
               </div>
+              <OrderPaymentStatus order={o} onRefresh={refetch} />
               {o.hasReceipt === true && (
                 <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border-soft pt-4">
                   <a
-                    className="btn-outline w-full sm:w-auto"
+                    className="btn-outline"
                     href={`/api/v1/orders/${o._id}/receipt`}
                     target="_blank"
                     rel="noopener noreferrer"

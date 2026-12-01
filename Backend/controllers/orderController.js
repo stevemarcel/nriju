@@ -1,3 +1,6 @@
+import Payment from "../models/Payment.js";
+import { mayReleaseStock } from "../utils/paystackPolicy.js";
+import { refreshOrderPayments } from "../services/paystackService.js";
 import { receiptOrderIds } from "../services/paymentReceiptService.js";
 import asyncHandler from "express-async-handler";
 import mongoose from "mongoose";
@@ -325,6 +328,19 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
     fail("Tracking code must be a string.");
   }
 
+  if (status === "cancelled") {
+    const candidate = await Order.findById(req.params.id);
+    if (candidate?.paymentMethod === "paystack" && candidate.status !== "cancelled") {
+      try {
+        await refreshOrderPayments(candidate._id);
+      } catch {
+        fail(
+          "Payment could not be verified. Cancellation is blocked until payment is checked.",
+          409,
+        );
+      }
+    }
+  }
   const result = await runInTransaction(async (session) => {
     const order = await Order.findById(req.params.id).select("+handoffOtpVersion").session(session);
     if (!order) fail("Order not found.", 404);
@@ -332,6 +348,26 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
     const previousStatus = order.status;
     const nextStatus = status ?? previousStatus;
 
+    if (
+      nextStatus === "cancelled" &&
+      nextStatus !== previousStatus &&
+      order.paymentMethod === "paystack"
+    ) {
+      const attempts = await Payment.find({ order: order._id, provider: "paystack" }).session(
+        session,
+      );
+      if (
+        order.paymentReviewRequired ||
+        ["paid", "refunded"].includes(order.paymentStatus) ||
+        !mayReleaseStock(attempts) ||
+        (order.paymentAttemptRef &&
+          !attempts.some((p) => p.paystackRef === order.paymentAttemptRef))
+      )
+        fail(
+          "Online payment may have been received. Resolve the payment before cancelling this order.",
+          409,
+        );
+    }
     if (nextStatus !== previousStatus) {
       const paymentIsConfirmed = ["paid", "collected", "reconciled"].includes(order.paymentStatus);
       if (
@@ -462,6 +498,12 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
       order.reviewReminderProcessingAt = null;
     }
 
+    if (
+      nextStatus === "cancelled" &&
+      order.paymentMethod === "paystack" &&
+      nextStatus !== previousStatus
+    )
+      order.paymentStatus = "failed";
     order.status = nextStatus;
     let handoffOtpIssued = false;
     if (

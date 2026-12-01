@@ -97,7 +97,7 @@ const NotificationsPage = () => {
             className={`min-h-10 rounded-full border px-4 text-sm font-semibold outline-none transition-colors focus-visible:ring-2 focus-visible:ring-primary ${
               unreadOnly === filter.value
                 ? "border-primary bg-primary text-on-accent"
-                : "border-border bg-surface text-text-secondary hover:border-primary hover:text-primary"
+                : "border-border bg-background text-text-secondary hover:border-primary hover:text-primary"
             }`}
           >
             {filter.label}
@@ -106,16 +106,13 @@ const NotificationsPage = () => {
       </div>
 
       <section
-        className="mt-4 overflow-hidden rounded-card border border-border-soft bg-background shadow-sm"
+        className="mt-4 overflow-hidden rounded-card border border-border bg-background shadow-sm"
         aria-live="polite"
       >
         {isPending ? (
           <div className="space-y-2 p-4" aria-label="Loading notifications">
             {NOTIFICATION_SKELETON_ITEMS.map((item) => (
-              <div
-                key={item}
-                className="flex gap-3 border-b border-border-soft px-1 py-4 last:border-0"
-              >
+              <div key={item} className="flex gap-3 border-b border-border px-1 py-4 last:border-0">
                 <div className="nr-skeleton h-10 w-10 rounded-full" />
                 <div className="flex-1 space-y-2 pt-1">
                   <div className="nr-skeleton block h-3 w-2/5" />
@@ -168,7 +165,7 @@ const NotificationsPage = () => {
             type="button"
             onClick={() => setPage((current) => Math.max(1, current - 1))}
             disabled={page === 1}
-            className="inline-flex min-h-10 items-center gap-1 rounded-button border border-border bg-surface px-3 text-sm font-semibold text-text outline-none hover:border-primary focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex min-h-10 items-center gap-1 rounded-button border border-border bg-background px-3 text-sm font-semibold text-text outline-none hover:border-primary focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40"
           >
             <ChevronLeft className="h-4 w-4" aria-hidden="true" />
             Previous
@@ -180,7 +177,7 @@ const NotificationsPage = () => {
             type="button"
             onClick={() => setPage((current) => Math.min(totalPages, current + 1))}
             disabled={page === totalPages}
-            className="inline-flex min-h-10 items-center gap-1 rounded-button border border-border bg-surface px-3 text-sm font-semibold text-text outline-none hover:border-primary focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40"
+            className="inline-flex min-h-10 items-center gap-1 rounded-button border border-border bg-background px-3 text-sm font-semibold text-text outline-none hover:border-primary focus-visible:ring-2 focus-visible:ring-primary disabled:cursor-not-allowed disabled:opacity-40"
           >
             Next
             <ChevronRight className="h-4 w-4" aria-hidden="true" />

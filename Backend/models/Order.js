@@ -89,6 +89,10 @@ const orderSchema = new mongoose.Schema(
       index: true,
     },
     paymentRef: { type: String, index: true },
+    paymentAttemptRef: { type: String },
+    paymentReviewRequired: { type: Boolean, default: false, index: true },
+    paymentNextCheckAt: { type: Date, default: null },
+    paymentCheckedAt: Date,
     paymentExpiresAt: { type: Date, default: null, index: true },
     pickupLocation: {
       location: { type: mongoose.Schema.Types.ObjectId, ref: "PickupLocation" },
