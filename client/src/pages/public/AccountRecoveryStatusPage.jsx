@@ -250,7 +250,7 @@ export default function AccountRecoveryStatusPage() {
                     <p className="text-xs font-bold text-primary">
                       {item.from === "support" ? "Nriju support" : "You"} · {recoveryDate(item.at)}
                     </p>
-                    <p className="mt-1 whitespace-pre-wrap break-words text-sm text-text">
+                    <p className="mt-1 whitespace-pre-wrap wrap-break-word text-sm text-text">
                       {item.text}
                     </p>
                   </div>

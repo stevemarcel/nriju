@@ -152,7 +152,9 @@ const AccountDashboardPage = () => {
                   className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border-soft bg-background-soft p-4 transition-colors hover:border-primary/30 hover:bg-accent-soft nr-focus"
                 >
                   <div className="min-w-0">
-                    <p className="break-words font-heading font-bold text-text">{o.orderNumber}</p>
+                    <p className="wrap-break-word font-heading font-bold text-text">
+                      {o.orderNumber}
+                    </p>
                     <p className="mt-1 text-xs text-text-secondary">
                       {o.items?.reduce((sum, item) => sum + item.quantity, 0) || 0} items ·{" "}
                       {new Date(o.createdAt).toLocaleDateString("en-NG", {
@@ -188,7 +190,7 @@ const AccountDashboardPage = () => {
             title="Personal details"
             description="Keep your contact information up to date."
           >
-            <p className="break-words font-semibold text-text">{user?.name}</p>
+            <p className="wrap-break-word font-semibold text-text">{user?.name}</p>
             <p className="mt-2 break-all text-sm text-text-secondary">{user?.email}</p>
             <p className="mt-1 text-sm text-text-secondary">
               {user?.phone || "No phone number saved"}

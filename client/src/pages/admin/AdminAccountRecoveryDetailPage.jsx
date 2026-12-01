@@ -132,7 +132,7 @@ export default function AdminAccountRecoveryDetailPage() {
                 <dl className="space-y-3 text-sm">
                   <div>
                     <dt className="text-text-secondary">Claimed name</dt>
-                    <dd className="font-semibold break-words">{record.name}</dd>
+                    <dd className="font-semibold wrap-break-word">{record.name}</dd>
                   </div>
                   <div>
                     <dt className="text-text-secondary">Previous email</dt>
@@ -144,7 +144,7 @@ export default function AdminAccountRecoveryDetailPage() {
                   </div>
                   <div>
                     <dt className="text-text-secondary">Reason</dt>
-                    <dd className="whitespace-pre-wrap break-words">{record.reason}</dd>
+                    <dd className="whitespace-pre-wrap wrap-break-word">{record.reason}</dd>
                   </div>
                 </dl>
               </section>
@@ -188,13 +188,13 @@ export default function AdminAccountRecoveryDetailPage() {
                   {record.reviewNote && (
                     <div>
                       <dt className="text-text-secondary">Review note</dt>
-                      <dd className="whitespace-pre-wrap break-words">{record.reviewNote}</dd>
+                      <dd className="whitespace-pre-wrap wrap-break-word">{record.reviewNote}</dd>
                     </div>
                   )}
                   {record.approvalNote && (
                     <div>
                       <dt className="text-text-secondary">Decision note</dt>
-                      <dd className="whitespace-pre-wrap break-words">{record.approvalNote}</dd>
+                      <dd className="whitespace-pre-wrap wrap-break-word">{record.approvalNote}</dd>
                     </div>
                   )}
                   {record.status === "security_hold" && (
@@ -221,7 +221,9 @@ export default function AdminAccountRecoveryDetailPage() {
                       <p className="text-xs font-bold text-primary">
                         {item.from} · {recoveryDate(item.at)}
                       </p>
-                      <p className="mt-1 whitespace-pre-wrap break-words text-sm">{item.text}</p>
+                      <p className="mt-1 whitespace-pre-wrap wrap-break-word text-sm">
+                        {item.text}
+                      </p>
                     </div>
                   ))}
                 </div>

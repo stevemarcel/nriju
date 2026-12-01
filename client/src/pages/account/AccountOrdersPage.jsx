@@ -202,12 +202,10 @@ const AccountOrdersPage = () => {
   useEffect(() => {
     const orderId = searchParams.get("order");
     if (!orderId || searchParams.get("action") === "review" || isPending) return;
-    document
-      .getElementById(`order-${orderId}`)
-      ?.scrollIntoView({
-        behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
-        block: "center",
-      });
+    document.getElementById(`order-${orderId}`)?.scrollIntoView({
+      behavior: window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth",
+      block: "center",
+    });
   }, [isPending, searchParams, targetIndex]);
 
   return (
@@ -231,7 +229,7 @@ const AccountOrdersPage = () => {
           </button>
         }
       />
-      <div className="account-card mb-5 !p-4">
+      <div className="account-card mb-5 p-4!">
         <label className="relative block">
           <span className="sr-only">Search orders</span>
           <Search

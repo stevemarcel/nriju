@@ -71,7 +71,7 @@ export function AccountPageHeader({
           </span>
           <div className="min-w-0">
             <p className="text-xs font-bold uppercase tracking-widest text-primary">{eyebrow}</p>
-            <h1 className="mt-1 break-words font-heading text-2xl font-bold leading-tight tracking-tight text-text sm:text-4xl">
+            <h1 className="mt-1 wrap-break-word font-heading text-2xl font-bold leading-tight tracking-tight text-text sm:text-4xl">
               {title}
             </h1>
             <p className="mt-2 max-w-xl text-sm leading-6 text-text-secondary">{description}</p>
