@@ -1,9 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import api from "../services/api";
 
-// Public settings (delivery fees, business info, policy text) are the same
-// for every visitor, so cache them at the QueryClient level rather than
-// refetching on every page.
+// ? Share public delivery and business settings through the query cache.
 export const usePublicSettings = () => {
   return useQuery({
     queryKey: ["settings", "public"],

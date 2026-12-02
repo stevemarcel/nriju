@@ -1,6 +1,6 @@
 import { createSlice } from "@reduxjs/toolkit";
 
-// A bare ObjectId string in `category` is a legacy artifact from an older
+// ! A bare ObjectId string in `category` is a legacy artifact from an older
 // API that collapsed the populated category to its _id. The storefront
 // renders category.name, so drop the raw ID rather than displaying it.
 const normalizeCategory = (item) => {
@@ -11,6 +11,7 @@ const normalizeCategory = (item) => {
   return item;
 };
 
+// ? Restore and normalize the locally saved wishlist.
 const loadWishlist = () => {
   try {
     return (JSON.parse(localStorage.getItem("nriju_wishlist") || "[]") || []).map(
@@ -28,7 +29,8 @@ const saveWishlist = (items) => {
 const wishlistSlice = createSlice({
   name: "wishlist",
   initialState: {
-    items: loadWishlist(), // array of product objects or IDs
+    // Product objects or legacy IDs.
+    items: loadWishlist(),
   },
   reducers: {
     toggleWishlist: (state, action) => {

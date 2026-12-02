@@ -3,10 +3,10 @@ import api from "../services/api";
 import { clearAuth, fetchMe } from "./authSlice";
 import { toast } from "sonner";
 
-// Rehydrate cart from localStorage (guest cart)
+// ? Restore only guest-owned cart data.
 const loadCart = () => {
   try {
-    // Legacy storage mixed account and guest carts; do not import an unowned cart.
+    // ! Legacy storage mixed account and guest carts; do not import an unowned cart.
     localStorage.removeItem("nriju_cart");
     return normalizeItems(JSON.parse(localStorage.getItem("nriju_guest_cart") || "[]"));
   } catch {
@@ -14,6 +14,7 @@ const loadCart = () => {
   }
 };
 
+// ? Persist the guest cart separately from the account cart.
 const saveCart = (items) => {
   localStorage.setItem("nriju_guest_cart", JSON.stringify(items));
 };
@@ -56,12 +57,13 @@ const normalizeItem = (item = {}) => {
 
 const normalizeItems = (items = []) => items.map(normalizeItem);
 
-export const fetchCart = createAsyncThunk("cart/fetch", async (_, { rejectWithValue }) => {
+// ? Load the account cart without discarding a guest cart on a 401.
+export const fetchCart = createAsyncThunk("cart/fetch", async () => {
   try {
     const res = await api.get("/cart");
     return res.data.data || [];
   } catch (err) {
-    // If 401, the user isn't logged in - keep guest cart
+    // ! Anonymous requests leave the guest cart intact.
     if (err?.response?.status === 401) return null;
     throw err;
   }
@@ -116,10 +118,10 @@ export const clearCart = createAsyncThunk("cart/clear", async (_, { rejectWithVa
   }
 });
 
-// Merge guest cart into server cart on login
+// ? Merge guest items once after sign-in, or load the existing account cart.
 export const mergeGuestCart = createAsyncThunk(
   "cart/mergeGuest",
-  async (_, { rejectWithValue, getState }) => {
+  async (_, { getState }) => {
     const { items, source } = getState().cart;
     if (source !== "local" || !items.length) {
       const res = await api.get("/cart");
@@ -136,14 +138,17 @@ export const mergeGuestCart = createAsyncThunk(
   { condition: (_, { getState }) => !getState().cart.requests.mergeGuestCart },
 );
 
+// * Cart ownership, optimistic state and request tracking.
 const cartSlice = createSlice({
   name: "cart",
   initialState: {
     items: loadCart(),
-    confirmedItems: [], // Snapshot of the last known-good server/cart state for rollback
+    // Snapshot of the last confirmed state for rollback.
+    confirmedItems: [],
     loading: false,
     error: null,
-    source: "local", // "local" or "server"
+    // Cart ownership: local guest data or server account data.
+    source: "local",
     accountRequest: false,
     requests: {},
   },
@@ -195,10 +200,10 @@ const cartSlice = createSlice({
         if (state.requests.fetchCart !== action.meta.requestId) return;
         delete state.requests.fetchCart;
         state.accountRequest = Object.keys(state.requests).length > 0;
-        // If null (401), keep guest cart; otherwise use server cart
+        // ! A null response preserves guest ownership.
         if (action.payload !== null) {
           state.items = normalizeItems(action.payload);
-          state.confirmedItems = state.items; // Sync backup
+          state.confirmedItems = state.items;
           state.source = "server";
           saveCart([]);
         }
@@ -210,12 +215,14 @@ const cartSlice = createSlice({
         state.accountRequest = Object.keys(state.requests).length > 0;
         state.loading = false;
       })
-      // ── Optimistic Add ──────────────────────────────────────────
+      // ---
+      // Optimistic Add
       .addCase(addToCart.pending, (state, action) => {
         state.accountRequest = true;
         state.requests.addToCart = action.meta.requestId;
-        state.confirmedItems = [...state.items]; // Snapshot for rollback
-        // Synchronously apply same logic as addLocal
+        // * Snapshot before the optimistic update.
+        state.confirmedItems = [...state.items];
+        // Apply the optimistic quantity change before the request completes.
         const normalized = normalizeItem(action.meta.arg);
         const { productId, quantity = 1 } = normalized;
         const existing = state.items.find((item) => getCartItemProductId(item) === productId);
@@ -230,7 +237,7 @@ const cartSlice = createSlice({
         delete state.requests.addToCart;
         state.accountRequest = Object.keys(state.requests).length > 0;
         state.items = normalizeItems(action.payload);
-        state.confirmedItems = state.items; // Update backup to new server state
+        state.confirmedItems = state.items;
         state.source = "server";
         saveCart([]);
       })
@@ -238,10 +245,11 @@ const cartSlice = createSlice({
         if (state.requests.addToCart !== action.meta.requestId) return;
         delete state.requests.addToCart;
         state.accountRequest = Object.keys(state.requests).length > 0;
-        state.items = state.confirmedItems; // Rollback
+        state.items = state.confirmedItems;
         toast.error(action.payload || "Could not add item to cart.");
       })
-      // ── Optimistic Update ───────────────────────────────────────
+      // ---
+      // Optimistic Update
       .addCase(updateCartItem.pending, (state, action) => {
         state.accountRequest = true;
         state.requests.updateCartItem = action.meta.requestId;
@@ -267,7 +275,8 @@ const cartSlice = createSlice({
         state.items = state.confirmedItems;
         toast.error(action.payload || "Could not update quantity.");
       })
-      // ── Optimistic Remove ───────────────────────────────────────
+      // ---
+      // Optimistic Remove
       .addCase(removeCartItem.pending, (state, action) => {
         state.accountRequest = true;
         state.requests.removeCartItem = action.meta.requestId;
@@ -290,7 +299,8 @@ const cartSlice = createSlice({
         state.items = state.confirmedItems;
         toast.error(action.payload || "Could not remove item.");
       })
-      // ── Optimistic Clear ────────────────────────────────────────
+      // ---
+      // Optimistic Clear
       .addCase(clearCart.pending, (state, action) => {
         state.accountRequest = true;
         state.requests.clearCart = action.meta.requestId;
@@ -334,7 +344,7 @@ const cartSlice = createSlice({
         state.loading = false;
         saveCart([]);
       })
-      // Account carts must never be offered to the next signed-in customer.
+      // ! Account carts must never be offered to the next signed-in customer.
       .addCase(clearAuth, (state) => {
         if (state.source === "server" || state.accountRequest) {
           state.items = [];
@@ -362,9 +372,7 @@ const cartSlice = createSlice({
 
 export const { addLocal, updateLocal, removeLocal, clearLocal } = cartSlice.actions;
 
-// Source-aware actions: route to the server when the cart is backed by it,
-// otherwise mutate localStorage. The UI (CartDrawer, CartPage) dispatches
-// these so quantity/remove work for both guests and signed-in users.
+// ? Route cart actions to the server or guest storage according to ownership.
 export const addItem = (item) => (dispatch, getState) => {
   const { source } = getState().cart;
   if (source === "server") {
@@ -406,7 +414,7 @@ export const clearAll = () => (dispatch, getState) => {
   }
 };
 
-// Selector: cart totals
+// ? Compute cart totals from the current visible items.
 export const selectCartTotal = (state) =>
   state.cart.items.reduce((sum, i) => sum + i.price * i.quantity, 0);
 

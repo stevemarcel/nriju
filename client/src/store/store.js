@@ -5,6 +5,7 @@ import cartReducer from "../slices/cartSlice";
 import wishlistReducer from "../slices/wishlistSlice";
 import uiReducer from "../slices/uiSlice";
 
+// * Central Redux store for account, cart, wishlist and UI state.
 export const store = configureStore({
   reducer: {
     auth: authReducer,
@@ -18,11 +19,8 @@ export const store = configureStore({
     }),
 });
 
-// Typed hooks used across the app (Header, CartDrawer, guards, admin pages).
-// NOTE: useAppDispatch must be the hook itself (not a wrapper) so it returns
-// the stable dispatch reference react-redux provides. Wrapping it in an
-// arrow would create a new function every render, which breaks effects that
-// depend on dispatch (e.g. App's fetchMe bootstrap) and causes render loops.
+// * Shared aliases for React Redux hooks.
+// ! Consumers rely on the dispatch reference supplied by React Redux; do not wrap the returned dispatch.
 export const useAppDispatch = useDispatch;
 export const useAppSelector = useSelector;
 

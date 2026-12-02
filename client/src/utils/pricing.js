@@ -1,3 +1,4 @@
+// * Default VAT in basis points; amounts remain integer kobo.
 export const DEFAULT_VAT_RATE_BASIS_POINTS = 750;
 
 export const configuredVatRateBasisPoints = (value, fallback = DEFAULT_VAT_RATE_BASIS_POINTS) => {
@@ -5,6 +6,7 @@ export const configuredVatRateBasisPoints = (value, fallback = DEFAULT_VAT_RATE_
   return Number.isSafeInteger(rate) && rate >= 0 && rate <= 10000 ? rate : fallback;
 };
 
+// ? Calculate rounded VAT on the discounted merchandise subtotal.
 export const calculateVatKobo = ({
   subtotalKobo,
   discountKobo = 0,

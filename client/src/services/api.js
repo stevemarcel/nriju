@@ -1,20 +1,19 @@
 import axios from "axios";
 import { toast } from "sonner";
 
+// * Shared API client using the HTTP-only session cookie.
 const api = axios.create({
   baseURL: "/api/v1",
-  withCredentials: true, // send JWT cookie
+  withCredentials: true,
 });
 
-// Request interceptor - attach access token if present
+// Preserve the existing request interceptor chain; authentication uses cookies.
 api.interceptors.request.use(
   (config) => config,
   (error) => Promise.reject(error),
 );
 
-// Endpoints that are safe to call without a session. A 401 on any of
-// these is a normal "not logged in" response and must NOT bounce the
-// user to the login page - that would lock them out of the storefront.
+// * URL patterns exempt from the global unauthorized-session event.
 const PUBLIC_ENDPOINTS = [
   "/products",
   "/products/featured",
@@ -35,7 +34,7 @@ const isPublicEndpoint = (url = "") =>
   (url.startsWith("/recovery/") && !url.startsWith("/recovery/admin")) ||
   PUBLIC_ENDPOINTS.some((path) => url.includes(path));
 
-// Response interceptor - handle auth failures + global errors
+// ? Handle authorization transitions and shared error messages.
 api.interceptors.response.use(
   (response) => response,
   (error) => {

@@ -1,8 +1,10 @@
 import { useLayoutEffect } from "react";
 
+// * Shared lock count and restoration callback for overlapping dialogs.
 let activeLocks = 0;
 let restorePageStyles = null;
 
+// ? Capture and lock page styles, returning an exact restoration callback.
 const lockPageScroll = () => {
   const root = document.documentElement;
   const body = document.body;
@@ -20,6 +22,7 @@ const lockPageScroll = () => {
   body.style.overflow = "hidden";
   body.style.overscrollBehavior = "none";
 
+  // ! Offset the removed scrollbar to avoid shifting the page horizontally.
   if (scrollbarWidth > 0) {
     const currentPadding = Number.parseFloat(window.getComputedStyle(body).paddingRight) || 0;
     body.style.paddingRight = `${currentPadding + scrollbarWidth}px`;
@@ -34,6 +37,7 @@ const lockPageScroll = () => {
   };
 };
 
+// ? Keep scrolling locked until the final consumer releases its lock.
 const usePageScrollLock = (locked = true) => {
   useLayoutEffect(() => {
     if (!locked) return undefined;

@@ -1,21 +1,20 @@
 import { useEffect } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-/**
- * Synchronizes active admin queries following successful mutations
- * and when the browser tab becomes visible.
- */
+// ? Refresh active admin queries after successful mutations and tab visibility changes.
 export const useAdminRealtimeRefresh = () => {
+  // * Shared admin query cache.
   const queryClient = useQueryClient();
 
+  // * Subscribe to successful mutations for the lifetime of this hook.
   useEffect(() => {
     const unsubscribe = queryClient.getMutationCache().subscribe((event) => {
-      // Only respond to successful mutation updates.
+      // ! Ignore intermediate mutation events.
       if (event?.type !== "updated" || event.action?.type !== "success") {
         return;
       }
 
-      // Allow mutations to handle their own targeted invalidation.
+      // ! Mutations with targeted invalidation opt out of the broad refresh.
       if (event.mutation?.options?.meta?.skipAdminRefresh) {
         return;
       }
@@ -36,6 +35,7 @@ export const useAdminRealtimeRefresh = () => {
     return unsubscribe;
   }, [queryClient]);
 
+  // * Refresh admin data when the tab becomes visible again.
   useEffect(() => {
     const handleVisibilityChange = () => {
       if (document.visibilityState !== "visible") {
@@ -57,10 +57,7 @@ export const useAdminRealtimeRefresh = () => {
   }, [queryClient]);
 };
 
-/**
- * Wrapper for admin queries that require fresh data
- * when mounted or when the window regains focus.
- */
+// ? Default admin queries to fresh data on mount and focus; callers may override.
 export const useAdminQuery = (options) => {
   return useQuery({
     refetchOnMount: "always",

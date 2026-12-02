@@ -1,5 +1,6 @@
 import { QueryClient } from "@tanstack/react-query";
 
+// * Shared query caching and retry defaults.
 export const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -9,7 +10,7 @@ export const queryClient = new QueryClient({
       retry: (failureCount, error) => {
         const status = error?.response?.status;
 
-        // Do not retry client errors, including rate limits.
+        // ! Do not retry client errors, including rate limits.
         if (status >= 400 && status < 500) {
           return false;
         }

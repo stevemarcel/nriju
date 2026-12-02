@@ -1,5 +1,6 @@
 import { createSlice } from "@reduxjs/toolkit";
 
+// * Shared visibility state for the mobile menu, cart drawer and search modal.
 const uiSlice = createSlice({
   name: "ui",
   initialState: {

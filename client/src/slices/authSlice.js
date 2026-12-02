@@ -1,7 +1,7 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import api from "../services/api";
 
-// Rehydrate user from localStorage on app load
+// * Restore the cached user before session verification.
 const storedUser = (() => {
   try {
     const raw = localStorage.getItem("nriju_user");
@@ -11,11 +11,13 @@ const storedUser = (() => {
   }
 })();
 
-export const fetchMe = createAsyncThunk("auth/fetchMe", async (_, { rejectWithValue }) => {
+// ? Verify the current cookie-based session.
+export const fetchMe = createAsyncThunk("auth/fetchMe", async () => {
   const res = await api.get("/auth/me");
   return res.data.data;
 });
 
+// * Authentication state, local cache and session bootstrap results.
 const authSlice = createSlice({
   name: "auth",
   initialState: {

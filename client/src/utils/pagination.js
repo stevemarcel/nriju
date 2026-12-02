@@ -9,6 +9,7 @@ const gapItem = (position, start, end) => ({
   pages: range(start, end),
 });
 
+// ? Build page and gap descriptors for compact pagination, clamping the current page.
 export const getPaginationItems = (currentPage, pageCount) => {
   const totalPages = Math.max(1, Math.trunc(Number(pageCount)) || 1);
   const selectedPage = Math.min(Math.max(1, Math.trunc(Number(currentPage)) || 1), totalPages);

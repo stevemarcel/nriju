@@ -1,4 +1,8 @@
-// Only a random key, request digest and recovered order ID are persisted, never the address.
+// * Address fields included in the canonical digest for each fulfilment type.
+const PICKUP_ADDRESS_FIELDS = ["phone"];
+const DELIVERY_ADDRESS_FIELDS = ["name", "phone", "line1", "line2", "city", "state"];
+
+// ! Only a random key, request digest and recovered order ID are persisted, never the address.
 const storageKey = (userId) => `nriju:checkout-attempt:${userId}`;
 
 export const readCheckoutAttempt = (userId) => {
@@ -20,7 +24,7 @@ export const forgetCheckoutAttempt = (userId) => localStorage.removeItem(storage
 export const isCheckoutStorageEvent = (event, userId) =>
   event.key === storageKey(userId) || event.key === null;
 
-// Serialize reservation and reset across tabs. Never silently fall back to independent keys.
+// ! Serialize reservation and reset across tabs; never fall back to independent keys.
 export const withCheckoutLock = (userId, operation) => {
   if (
     !userId ||
@@ -53,15 +57,15 @@ export const checkoutRequestDigest = async (payload) => {
         ? String(payload.pickupLocationId || "").toLowerCase()
         : "",
     shippingAddress: (payload.deliveryMethod === "pickup"
-      ? ["phone"]
-      : ["name", "phone", "line1", "line2", "city", "state"]
+      ? PICKUP_ADDRESS_FIELDS
+      : DELIVERY_ADDRESS_FIELDS
     ).map((field) => (address[field] || "").trim()),
   });
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(canonical));
   return Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 };
 
-// Call only while holding the user-specific checkout lock.
+// ! Call only while holding the user-specific checkout lock.
 export const reserveCheckoutAttempt = async (userId, payload) => {
   const fingerprint = await checkoutRequestDigest(payload);
   const previous = readCheckoutAttempt(userId);

@@ -1,10 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import api from "../services/api";
 
+// * Authentication, permission and rate-limit responses are not retried.
 const NON_RETRYABLE_STATUSES = [401, 403, 429];
 
-// The API paginates orders (default 10, maximum 100). Fetch every page so
-// account counts, search and grouped filters cover the full order history.
+// ? Fetch and deduplicate every page for account counts, search and grouped filters.
 export async function fetchAccountOrders({ signal }) {
   const limit = 100;
   const first = (await api.get("/orders", { params: { page: 1, limit }, signal })).data;
@@ -17,12 +17,14 @@ export async function fetchAccountOrders({ signal }) {
   return { ...first, data: [...byId.values()] };
 }
 
+// ? Cache order history per customer and poll only manageable histories.
 export default function useAccountOrders(userId, { live = false } = {}) {
   return useQuery({
     queryKey: ["orders", "mine", userId],
     enabled: Boolean(userId),
     queryFn: fetchAccountOrders,
     staleTime: 15_000,
+    // ! Large order histories require multiple requests per refresh.
     refetchInterval: live
       ? (query) => (query.state.data?.meta?.total > 100 ? false : 30_000)
       : false,

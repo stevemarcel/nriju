@@ -1,5 +1,6 @@
 import { centerCrop, makeAspectCrop } from "react-image-crop";
 
+// ? Fit the largest centered crop inside the displayed image.
 export const makeMaxAspectCrop = (width, height, aspect) => {
   const imageAspect = width / height;
   const seed = imageAspect >= aspect ? { unit: "%", height: 100 } : { unit: "%", width: 100 };
@@ -20,6 +21,7 @@ export const createCroppedImageFile = async (image, crop, originalName = "image"
     throw new Error("Choose a valid crop area before continuing.");
   }
 
+  // ! Convert displayed crop coordinates into the original image resolution.
   const scaleX = image.naturalWidth / image.width;
   const scaleY = image.naturalHeight / image.height;
   const canvas = document.createElement("canvas");

@@ -1,12 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import api from "../services/api";
 
+// * Shared query keys for paginated notifications and unread counts.
 const notificationKeys = {
   all: ["notifications"],
   list: (params) => ["notifications", "list", params],
   unread: ["notifications", "unread-count"],
 };
 
+// ? Fetch the requested notification page.
 const useNotifications = ({ page = 1, limit = 20, unreadOnly = false, enabled = true } = {}) =>
   useQuery({
     queryKey: notificationKeys.list({ page, limit, unreadOnly }),
@@ -20,6 +22,7 @@ const useNotifications = ({ page = 1, limit = 20, unreadOnly = false, enabled = 
     staleTime: 15_000,
   });
 
+// ? Poll the unread badge while the tab is active.
 const useUnreadNotificationCount = (enabled = true) =>
   useQuery({
     queryKey: notificationKeys.unread,
@@ -30,11 +33,15 @@ const useUnreadNotificationCount = (enabled = true) =>
     staleTime: 10_000,
   });
 
+// ? Apply optimistic unread-count updates and reconcile with the server.
 const useNotificationActions = () => {
+  // * Notification cache.
   const queryClient = useQueryClient();
 
+  // ? Invalidate notification queries after a mutation settles.
   const refresh = () => queryClient.invalidateQueries({ queryKey: notificationKeys.all });
 
+  // * Single-notification mutation with rollback.
   const markRead = useMutation({
     mutationFn: (id) => api.patch(`/notifications/${id}/read`),
     onMutate: async () => {
@@ -51,6 +58,7 @@ const useNotificationActions = () => {
     onSettled: refresh,
   });
 
+  // * Bulk-read mutation with rollback.
   const markAllRead = useMutation({
     mutationFn: () => api.patch("/notifications/read-all"),
     onMutate: async () => {

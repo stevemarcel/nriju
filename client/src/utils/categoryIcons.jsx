@@ -13,6 +13,7 @@ import {
   Pizza,
 } from "lucide-react";
 
+// ? Match category keywords in priority order to preserve the storefront icon selection.
 export const getCategoryIcon = (name) => {
   const n = (name || "").toLowerCase();
   if (n.includes("soup")) return { Icon: Soup, color: "text-text-muted" };
