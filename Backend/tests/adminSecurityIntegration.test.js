@@ -21,6 +21,11 @@ test(
     const { default: Category } = await import("../models/Category.js");
     const { default: Inventory } = await import("../models/Inventory.js");
     const { default: Order } = await import("../models/Order.js");
+    const { logout, resetPassword } = await import("../controllers/authController.js");
+    const { auth } = await import("../middleware/auth.js");
+    const { default: PasswordResetToken } = await import("../models/PasswordResetToken.js");
+    const { issueSecret } = await import("../utils/authSecurity.js");
+    const { default: Payment } = await import("../models/Payment.js");
     const { default: adminRoutes } = await import("../routes/adminRoutes.js");
     const { default: productRoutes } = await import("../routes/productRoutes.js");
     const { default: cartRoutes } = await import("../routes/cartRoutes.js");
@@ -48,6 +53,9 @@ test(
         });
       const app = express();
       app.use(express.json());
+      app.post("/test/logout", logout);
+      app.post("/test/reset", resetPassword);
+      app.get("/test/session", auth, (_req, res) => res.json({ success: true }));
       app.use("/admin", adminRoutes);
       app.use("/products", productRoutes);
       app.use("/cart", cartRoutes);
@@ -236,6 +244,125 @@ test(
           assert.equal(adminOrder.status, 200);
           assert.equal(adminOrder.body.data.items[0].costOfGoodsSold, 2000);
           assert.equal(adminOrder.body.data.items[0].stockAllocations[0].unitCost, 2000);
+        },
+      );
+      await t.test(
+        "cart rejects invalid quantities, merges idempotently and hides archived products",
+        async () => {
+          const buyer = await User.findById(customer._id);
+          const category = await Category.create({ name: "Cart regression category" });
+          const product = await Product.create({
+            name: "Cart regression food",
+            description: "Fixture",
+            price: 5000,
+            category: category._id,
+          });
+          await Inventory.create({ product: product._id, batch: "CART-FIXTURE", quantity: 10 });
+          const productId = String(product._id);
+          for (const quantity of [0, -1, 1.5, "2"]) {
+            assert.equal(
+              (await request("POST", "/cart/items", buyer, { productId, quantity })).status,
+              400,
+            );
+          }
+          const merge = { items: [{ productId, quantity: 3 }] };
+          const responses = await Promise.all([
+            request("POST", "/cart/merge", buyer, merge),
+            request("POST", "/cart/merge", buyer, merge),
+          ]);
+          assert.ok(responses.every((r) => r.status === 200));
+          const cart = await request("GET", "/cart", buyer);
+          assert.equal(
+            cart.body.data.find((item) => String(item.product._id) === productId).quantity,
+            3,
+          );
+          await request("POST", "/wishlist/items", buyer, { productId });
+          await Inventory.updateMany({ product: product._id }, { $set: { quantity: 0 } });
+          assert.equal(
+            (await request("PUT", `/cart/items/${productId}`, buyer, { quantity: 1 })).status,
+            409,
+          );
+          await Category.updateOne({ _id: category._id }, { $set: { isActive: false } });
+          assert.equal((await request("GET", `/products/${product.slug}`)).status, 404);
+          assert.ok(
+            !(await request("GET", "/cart", buyer)).body.data.some(
+              (item) => String(item.product._id) === productId,
+            ),
+          );
+          assert.ok(
+            !(await request("GET", "/wishlist", buyer)).body.data.some(
+              (item) => String(item._id) === productId,
+            ),
+          );
+        },
+      );
+      await t.test(
+        "dashboard distinguishes verified collections from unpaid or unsupported orders",
+        async () => {
+          const stats = await request("GET", "/admin/stats", superAdmin);
+          assert.equal(stats.status, 200);
+          assert.equal(stats.body.data.revenue, 0);
+          assert.ok(stats.body.data.financial.bookedOrderValue > 0);
+          const order = await Order.findOne({ orderNumber: "NRJ-SECURITY-FIXTURE" });
+          await Order.updateOne({ _id: order._id }, { $set: { paymentRef: "finance-fixture" } });
+          await Payment.create({
+            order: order._id,
+            provider: "paystack",
+            paystackRef: "finance-fixture",
+            amount: order.total,
+            status: "success",
+            paidAt: new Date(),
+            gatewayDomain: "test",
+            chargedAmount: order.total,
+            customerFee: 0,
+            gatewayFee: 100,
+          });
+          const verified = await request("GET", "/admin/stats", superAdmin);
+          assert.equal(verified.status, 200);
+          assert.equal(verified.body.data.revenue, order.total);
+          assert.equal(verified.body.data.financial.collections[0]._id.domain, "test");
+        },
+      );
+      await t.test("courier with outstanding assignments cannot lose access", async () => {
+        const courier = await makeUser("continuity-courier@example.test", "courier");
+        const order = await Order.findOne({ orderNumber: "NRJ-SECURITY-FIXTURE" });
+        await Order.updateOne({ _id: order._id }, { $set: { assignedCourier: courier._id } });
+        assert.equal((await update(superAdmin, courier, { isActive: false })).status, 409);
+        await Order.updateOne({ _id: order._id }, { $unset: { assignedCourier: 1 } });
+        assert.equal((await update(superAdmin, courier, { isActive: false })).status, 200);
+      });
+      await t.test("logout revokes only the presented session", async () => {
+        const buyer = await User.findById(customer._id);
+        const first = generateToken(buyer._id, buyer.sessionVersion);
+        const second = generateToken(buyer._id, buyer.sessionVersion);
+        const call = (url, token, method = "GET") =>
+          fetch(`${base}${url}`, { method, headers: { Authorization: `Bearer ${token}` } });
+        assert.equal((await call("/test/logout", first, "POST")).status, 200);
+        assert.equal((await call("/test/session", first)).status, 401);
+        assert.equal((await call("/test/session", second)).status, 200);
+      });
+      await t.test(
+        "password reset atomically consumes a link and revokes old sessions",
+        async () => {
+          const buyer = await User.findById(customer._id);
+          const secret = issueSecret();
+          await PasswordResetToken.create({
+            user: buyer._id,
+            email: buyer.email,
+            sessionVersion: buyer.sessionVersion,
+            token: secret.hash,
+            expiresAt: new Date(Date.now() + 60000),
+          });
+          const body = { token: secret.raw, newPassword: "new-fixture-password-123" };
+          const results = await Promise.all([
+            request("POST", "/test/reset", null, body),
+            request("POST", "/test/reset", null, body),
+          ]);
+          assert.deepEqual(results.map((r) => r.status).sort(), [200, 400]);
+          const changed = await User.findById(buyer._id).select("+password");
+          assert.equal(changed.sessionVersion, buyer.sessionVersion + 1);
+          assert.ok(await changed.matchPassword(body.newPassword));
+          assert.equal(await PasswordResetToken.countDocuments({ user: buyer._id }), 0);
         },
       );
     } finally {

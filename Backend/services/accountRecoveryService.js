@@ -70,6 +70,7 @@ export const recordEvent = async (record, action, actor, fromStatus, session) =>
     : null;
   const systemEvent = [
     "verification_delivery_failed",
+    "warning_delivery_failed",
     "expired",
     "insufficient_hold_time",
     "hold_started",
@@ -194,10 +195,13 @@ const startHold = async (id) =>
     if (!record) return;
     const notice = await EmailOutbox.findOne({
       eventKey: record.noticeKey,
-      status: "sent",
-      sentAt: { $ne: null },
     }).session(session);
-    if (!notice) return;
+    if (notice?.status === "permanent_failure") {
+      record.resolvedAt = new Date();
+      await transition(record, "cancelled", "warning_delivery_failed", null, session);
+      return;
+    }
+    if (notice?.status !== "sent" || !notice.sentAt) return;
     record.noticeSentAt = notice.sentAt;
     record.holdUntil = new Date(
       Math.max(Date.now(), notice.sentAt.getTime()) + record.holdHours * 3_600_000,

@@ -19,7 +19,7 @@ const send = async ({ to, toName, subject, html, text }) => {
   }
 
   try {
-    await getClient().transactionalEmails.sendTransacEmail({
+    const result = await getClient().transactionalEmails.sendTransacEmail({
       sender: {
         email: process.env.EMAIL_FROM || "orders@nriju.com",
         name: process.env.EMAIL_FROM_NAME || "Nriju Store",
@@ -29,7 +29,7 @@ const send = async ({ to, toName, subject, html, text }) => {
       htmlContent: ensureBrandedHtml({ subject, html, text }),
       ...(text ? { textContent: text } : {}),
     });
-    return true;
+    return result || true;
   } catch (error) {
     const providerMessage =
       error?.body?.message ||

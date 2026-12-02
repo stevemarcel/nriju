@@ -362,7 +362,11 @@ export const recoveryDetail = asyncHandler(async (req, res) => {
   });
 });
 const checkedStaff = async (actor, session) =>
-  User.exists({ ...identityFilter(actor), role: actor.role, isVerified: true }).session(session);
+  User.findOneAndUpdate(
+    { ...identityFilter(actor), role: actor.role, isVerified: true },
+    { $inc: { staffVerificationSerial: 1 } },
+    { session, timestamps: false },
+  );
 export const staffAction = asyncHandler(async (req, res) => {
   requireRecoveryEnabled();
   assertId(req.params.id);

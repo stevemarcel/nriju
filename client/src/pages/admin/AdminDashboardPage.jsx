@@ -164,9 +164,9 @@ const SalesChart = ({ data }) => {
         aria-labelledby="sales-chart-title sales-chart-description"
         className="h-72 w-full"
       >
-        <title id="sales-chart-title">Revenue and order trend</title>
+        <title id="sales-chart-title">Collected sales and paid order trend</title>
         <desc id="sales-chart-description">
-          Daily revenue bars and order-count line for the last 30 days.
+          Daily collection bars and paid-order-count line for the last 30 days.
         </desc>
 
         {[0, 1, 2, 3, 4].map((step) => {
@@ -320,14 +320,14 @@ const AdminDashboardPage = () => {
 
   const statCards = [
     {
-      label: "Revenue (30 days)",
+      label: "Collected sales (30 days)",
       value: formatNaira(stats?.period?.revenue || 0),
       icon: Banknote,
       tone: "success",
       meta: stats ? <TrendBadge value={stats.period?.revenueChange} /> : null,
     },
     {
-      label: "Orders (30 days)",
+      label: "Paid orders (30 days)",
       value: Number(stats?.period?.orders || 0).toLocaleString("en-NG"),
       icon: ShoppingCart,
       tone: "warning",
@@ -382,7 +382,7 @@ const AdminDashboardPage = () => {
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
         <DashboardPanel
           title="Sales overview"
-          description="Revenue and completed orders for the last 30 days."
+          description="Verified collections before refunds, including test payments."
           action={
             <span className="inline-flex min-h-8 items-center gap-2 rounded-lg bg-primary px-3 text-xs font-semibold text-on-accent">
               <CalendarDays className="h-4 w-4" aria-hidden="true" />
@@ -398,8 +398,8 @@ const AdminDashboardPage = () => {
             ) : (
               <EmptyState
                 icon={<Activity className="mx-auto h-10 w-10 text-text-muted" />}
-                title="No completed sales yet"
-                description="Revenue and order trends will appear after the first completed order."
+                title="No collected sales yet"
+                description="Collection trends will appear after the first verified payment."
               />
             )}
           </div>

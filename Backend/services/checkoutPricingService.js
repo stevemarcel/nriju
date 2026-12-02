@@ -1,5 +1,7 @@
 import mongoose from "mongoose";
 import { normalizeCheckoutItems } from "../utils/checkoutIdentity.js";
+import Category from "../models/Category.js";
+import Order from "../models/Order.js";
 import Coupon from "../models/Coupon.js";
 import { couponEntitlement, lockCoupon } from "./couponService.js";
 import PickupLocation from "../models/PickupLocation.js";
@@ -90,11 +92,41 @@ export const calculateCheckoutPricing = async ({
     : await Promise.all([productsQuery, getSettings(session)]);
   const productMap = new Map(products.map((product) => [String(product._id), product]));
 
+  const activeCategories = await withSession(
+    Category.find({ _id: { $in: products.map((p) => p.category) }, isActive: true }).select("_id"),
+    session,
+  );
+  const active = new Set(activeCategories.map((category) => String(category._id)));
+  // Existing maxDailyQty applies to orders placed on the current Lagos calendar day.
+  const dayStart = new Date(Date.now() + 3_600_000);
+  dayStart.setUTCHours(0, 0, 0, 0);
+  dayStart.setTime(dayStart.getTime() - 3_600_000);
+  const dayEnd = new Date(dayStart.getTime() + 86_400_000);
   let subtotalKobo = 0;
   const orderItems = [];
   for (const item of normalizedItems) {
     const product = productMap.get(item.productId);
-    if (!product || !product.isActive) fail("One or more products are unavailable.", 404);
+    if (!product || !product.isActive || !active.has(String(product.category)))
+      fail("One or more products are unavailable.", 404);
+
+    if (product.maxDailyQty > 0) {
+      const usage = Order.aggregate([
+        {
+          $match: {
+            createdAt: { $gte: dayStart, $lt: dayEnd },
+            status: { $nin: ["cancelled", "refunded"] },
+            "items.product": product._id,
+          },
+        },
+        { $unwind: "$items" },
+        { $match: { "items.product": product._id } },
+        { $group: { _id: null, quantity: { $sum: "$items.quantity" } } },
+      ]);
+      if (session) usage.session(session);
+      const [used] = await usage;
+      if ((used?.quantity || 0) + item.quantity > product.maxDailyQty)
+        fail(`${product.name} has reached its daily order quantity limit.`, 409);
+    }
 
     if (checkStock) {
       const available = await computeAvailableStock(product._id, session);

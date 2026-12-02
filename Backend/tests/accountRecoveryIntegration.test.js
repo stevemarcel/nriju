@@ -162,6 +162,26 @@ test(
           );
         },
       );
+      await t.test("permanent warning delivery failure cannot start a security hold", async () => {
+        const { record } = await recordFor("warning-failed", "awaiting_notice", {
+          noticeKey: "test-warning-failed",
+          noticeSentAt: null,
+          holdUntil: null,
+        });
+        await Outbox.create({
+          eventKey: record.noticeKey,
+          to: record.oldEmail,
+          subject: "Fixture",
+          html: "Fixture",
+          status: "permanent_failure",
+          attempts: 8,
+        });
+        await processAccountRecoveries();
+        const updated = await Recovery.findById(record._id);
+        assert.equal(updated.status, "cancelled");
+        assert.equal(updated.holdUntil, null);
+        assert.ok(await Audit.exists({ request: record._id, action: "warning_delivery_failed" }));
+      });
       await t.test("disputed and stale-version requests cannot change email", async () => {
         const disputed = await recordFor("disputed", "disputed");
         const stale = await recordFor("stale", "security_hold");

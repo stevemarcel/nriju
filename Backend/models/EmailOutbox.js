@@ -16,7 +16,7 @@ const emailOutboxSchema = new mongoose.Schema(
     text: { type: String, default: "" },
     status: {
       type: String,
-      enum: ["pending", "processing", "sent", "failed"],
+      enum: ["pending", "processing", "sent", "failed", "permanent_failure"],
       default: "pending",
       index: true,
     },
@@ -24,6 +24,7 @@ const emailOutboxSchema = new mongoose.Schema(
     nextAttemptAt: { type: Date, default: Date.now, index: true },
     claimedAt: { type: Date, default: null },
     sentAt: { type: Date, default: null },
+    providerMessageId: { type: String, default: "" },
     lastError: { type: String, default: "" },
   },
   { timestamps: true },

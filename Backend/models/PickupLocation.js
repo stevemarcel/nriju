@@ -16,6 +16,7 @@ const pickupLocationSchema = new mongoose.Schema(
       longitude: { type: Number, default: null },
     },
     isActive: { type: Boolean, default: true, index: true },
+    coverageRevision: { type: Number, default: 0, select: false },
     sortOrder: { type: Number, default: 0, index: true },
     createdBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },
     updatedBy: { type: mongoose.Schema.Types.ObjectId, ref: "User" },

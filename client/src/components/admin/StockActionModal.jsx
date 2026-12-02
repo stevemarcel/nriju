@@ -77,6 +77,8 @@ const StockActionModal = ({ product, action, onClose }) => {
       reason: reason.trim() || undefined,
     };
 
+    if (action === "adjust") body.expectedStock = Number(product?.stock ?? 0);
+
     if (supportsUnitCost) {
       if (costUnknown) {
         body.unitCost = null;

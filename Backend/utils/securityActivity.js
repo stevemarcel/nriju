@@ -2,6 +2,7 @@
 // tokens, email addresses, passwords, authenticator codes or review notes.
 const RECOVERY_ACTIONS = {
   submitted: "Account recovery request submitted",
+  warning_delivery_failed: "Recovery cancelled because the security warning could not be sent",
   verification_delivery_failed: "Recovery cancelled because verification delivery failed",
   new_email_verified: "New recovery email verified",
   identity_proved: "Existing account identity verified",

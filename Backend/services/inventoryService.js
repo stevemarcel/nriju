@@ -388,6 +388,7 @@ export const recordDamagedStock = async ({ productId, quantity, reason, performe
 export const adjustStockToCount = async ({
   productId,
   quantity,
+  expectedStock,
   unitCost,
   useProductCostFallback = true,
   reason,
@@ -397,6 +398,12 @@ export const adjustStockToCount = async ({
   assertNonNegativeInteger(quantity, "Physical stock count");
   const product = await getProductOrThrow(productId, session);
   const stockBefore = await computeAvailableStock(productId, session);
+
+  if (expectedStock !== undefined) {
+    assertNonNegativeInteger(expectedStock, "Expected available stock");
+    if (expectedStock !== stockBefore)
+      throw fail("Available stock changed. Refresh before submitting the physical count.", 409);
+  }
 
   if (quantity === stockBefore) {
     return {

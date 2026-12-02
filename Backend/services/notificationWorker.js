@@ -6,6 +6,7 @@ const EMAIL_INTERVAL_MS = 30 * 1000;
 const REVIEW_INTERVAL_MS = 5 * 60 * 1000;
 const CLAIM_TIMEOUT_MS = 10 * 60 * 1000;
 const MAX_EMAILS_PER_RUN = 20;
+const MAX_ATTEMPTS = 8;
 
 let workersStarted = false;
 
@@ -14,6 +15,7 @@ const claimNextEmail = async (now = new Date()) => {
   return EmailOutbox.findOneAndUpdate(
     {
       nextAttemptAt: { $lte: now },
+      attempts: { $lt: MAX_ATTEMPTS },
       $or: [
         { status: { $in: ["pending", "failed"] } },
         { status: "processing", claimedAt: { $lte: staleClaim } },
@@ -28,6 +30,18 @@ const claimNextEmail = async (now = new Date()) => {
 };
 
 const processPendingEmails = async ({ limit = MAX_EMAILS_PER_RUN } = {}) => {
+  if (!process.env.BREVO_API_KEY) return 0;
+  const staleClaim = new Date(Date.now() - CLAIM_TIMEOUT_MS);
+  await EmailOutbox.updateMany(
+    {
+      attempts: { $gte: MAX_ATTEMPTS },
+      $or: [
+        { status: { $in: ["pending", "failed"] } },
+        { status: "processing", claimedAt: { $lte: staleClaim } },
+      ],
+    },
+    { $set: { status: "permanent_failure", claimedAt: null } },
+  );
   let processed = 0;
 
   while (processed < limit) {
@@ -35,16 +49,10 @@ const processPendingEmails = async ({ limit = MAX_EMAILS_PER_RUN } = {}) => {
     if (!email) break;
 
     let sendError = null;
+    let result;
     try {
-      if (
-        email.eventKey?.startsWith("email:receipt:") ||
-        email.eventKey?.startsWith("email:security:") ||
-        email.eventKey?.startsWith("email:email-change-new:")
-      ) {
-        if (!process.env.BREVO_API_KEY)
-          throw new Error("Security email delivery is not configured");
-      }
-      await sendEmail({
+      if (!process.env.BREVO_API_KEY) throw new Error("Email delivery is not configured");
+      result = await sendEmail({
         to: email.to,
         toName: email.toName,
         subject: email.subject,
@@ -55,23 +63,27 @@ const processPendingEmails = async ({ limit = MAX_EMAILS_PER_RUN } = {}) => {
       sendError = error;
     }
     const now = new Date();
-
-    if (!sendError) {
-      email.status = "sent";
-      email.sentAt = now;
-      email.claimedAt = null;
-      email.lastError = "";
-    } else {
-      const retryMinutes = Math.min(60, 2 ** Math.min(email.attempts, 6));
-      email.status = "failed";
-      email.claimedAt = null;
-      email.lastError = String(
-        sendError?.message || "Email provider rejected the delivery attempt.",
-      ).slice(0, 1000);
-      email.nextAttemptAt = new Date(now.getTime() + retryMinutes * 60 * 1000);
-    }
-
-    await email.save();
+    const fields = sendError
+      ? {
+          status: email.attempts >= MAX_ATTEMPTS ? "permanent_failure" : "failed",
+          claimedAt: null,
+          lastError: "Email provider delivery attempt failed.",
+          nextAttemptAt: new Date(
+            now.getTime() + Math.min(60, 2 ** Math.min(email.attempts, 6)) * 60_000,
+          ),
+        }
+      : {
+          status: "sent",
+          sentAt: now,
+          claimedAt: null,
+          lastError: "",
+          providerMessageId: typeof result?.messageId === "string" ? result.messageId : "",
+        };
+    // An expired claim must not overwrite a newer worker's result.
+    await EmailOutbox.updateOne(
+      { _id: email._id, status: "processing", attempts: email.attempts },
+      { $set: fields },
+    );
     processed += 1;
   }
 

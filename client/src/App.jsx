@@ -2,7 +2,7 @@ import { useEffect, lazy, Suspense } from "react";
 import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "./store/store";
 import { fetchMe, clearAuth } from "./slices/authSlice";
-import { fetchCart } from "./slices/cartSlice";
+import { mergeGuestCart } from "./slices/cartSlice";
 import MainLayout from "./components/layout/MainLayout";
 import ProtectedRoute from "./components/guards/ProtectedRoute";
 import AdminRoute from "./components/guards/AdminRoute";
@@ -85,7 +85,7 @@ const App = () => {
   // After auth is resolved, fetch the server cart if logged in.
   useEffect(() => {
     if (!loading && user?.isVerified) {
-      dispatch(fetchCart());
+      dispatch(mergeGuestCart());
     }
   }, [dispatch, user, loading]);
 

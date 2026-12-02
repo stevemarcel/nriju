@@ -1,4 +1,5 @@
 import asyncHandler from "express-async-handler";
+import Category from "../models/Category.js";
 import Product from "../models/Product.js";
 import Wishlist from "../models/Wishlist.js";
 import { PUBLIC_PRODUCT_FIELDS, publicProductSummary } from "../utils/format.js";
@@ -7,14 +8,18 @@ import { PUBLIC_PRODUCT_FIELDS, publicProductSummary } from "../utils/format.js"
 // @ROUTE       GET /api/v1/wishlist
 // @ACCESS      Authenticated
 const getWishlist = asyncHandler(async (req, res) => {
-  let wishlist = await Wishlist.findOne({ user: req.user._id }).populate(
-    "products",
-    PUBLIC_PRODUCT_FIELDS,
-  );
-  if (!wishlist) {
-    wishlist = await Wishlist.create({ user: req.user._id, products: [] });
-  }
-  res.json({ success: true, data: wishlist.products.filter(Boolean).map(publicProductSummary) });
+  const wishlist = await Wishlist.findOne({ user: req.user._id }).populate({
+    path: "products",
+    select: PUBLIC_PRODUCT_FIELDS,
+    match: { isActive: true },
+  });
+  const active = new Set((await Category.find({ isActive: true }).distinct("_id")).map(String));
+  res.json({
+    success: true,
+    data: (wishlist?.products || [])
+      .filter((p) => p && active.has(String(p.category)))
+      .map(publicProductSummary),
+  });
 });
 
 // @DESCRIPTION Add a product to the wishlist
@@ -24,20 +29,22 @@ const addToWishlist = asyncHandler(async (req, res) => {
   const { productId } = req.body;
 
   const product = await Product.findById(productId);
-  if (!product || !product.isActive) {
+  if (
+    !product ||
+    !product.isActive ||
+    !(await Category.exists({ _id: product.category, isActive: true }))
+  ) {
     res.status(404);
     throw new Error("Product not found");
   }
 
-  let wishlist = await Wishlist.findOne({ user: req.user._id });
-  if (!wishlist) {
-    wishlist = await Wishlist.create({ user: req.user._id, products: [] });
-  }
-
-  const exists = wishlist.products.some((p) => p.equals(productId));
-  if (!exists) {
-    wishlist.products.push(productId);
-    await wishlist.save();
+  const filter = { user: req.user._id };
+  const update = { $addToSet: { products: product._id } };
+  try {
+    await Wishlist.updateOne(filter, update, { upsert: true });
+  } catch (error) {
+    if (error.code !== 11000) throw error;
+    await Wishlist.updateOne(filter, update);
   }
 
   res.json({ success: true, message: "Added to wishlist" });
@@ -49,14 +56,14 @@ const addToWishlist = asyncHandler(async (req, res) => {
 const removeWishlistItem = asyncHandler(async (req, res) => {
   const { productId } = req.params;
 
-  const wishlist = await Wishlist.findOne({ user: req.user._id });
-  if (!wishlist) {
+  const result = await Wishlist.updateOne(
+    { user: req.user._id },
+    { $pull: { products: productId } },
+  );
+  if (!result.matchedCount) {
     res.status(404);
     throw new Error("Wishlist not found");
   }
-
-  wishlist.products = wishlist.products.filter((p) => !p.equals(productId));
-  await wishlist.save();
 
   res.json({ success: true, message: "Removed from wishlist" });
 });
@@ -65,11 +72,7 @@ const removeWishlistItem = asyncHandler(async (req, res) => {
 // @ROUTE       DELETE /api/v1/wishlist
 // @ACCESS      Authenticated
 const clearWishlist = asyncHandler(async (req, res) => {
-  const wishlist = await Wishlist.findOne({ user: req.user._id });
-  if (wishlist) {
-    wishlist.products = [];
-    await wishlist.save();
-  }
+  await Wishlist.updateOne({ user: req.user._id }, { $set: { products: [] } });
   res.json({ success: true, message: "Wishlist cleared" });
 });
 

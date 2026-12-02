@@ -534,6 +534,7 @@ const adjustStockDirect = asyncHandler(async (req, res) => {
     adjustStockToCount({
       productId: req.params.productId,
       quantity,
+      expectedStock: req.body.expectedStock,
       unitCost,
       useProductCostFallback,
       reason,

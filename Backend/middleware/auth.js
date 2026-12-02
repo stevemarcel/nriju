@@ -1,6 +1,7 @@
 import asyncHandler from "express-async-handler";
 import jwt from "jsonwebtoken";
 import { hashToken } from "../utils/authSecurity.js";
+import RevokedSession from "../models/RevokedSession.js";
 import User from "../models/User.js";
 
 // JWT verification - prefers HttpOnly cookie, falls back to Authorization header
@@ -21,6 +22,10 @@ const authenticate = (allowUnverified = false) =>
       throw new Error("Your session has expired. Please log in again");
     }
 
+    if (await RevokedSession.exists({ digest: hashToken(token) })) {
+      res.status(401);
+      throw new Error("Your session has ended. Please log in again");
+    }
     const user = await User.findById(decoded.userId).select("-password");
     if (!user) {
       res.status(401);

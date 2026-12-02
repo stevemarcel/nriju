@@ -306,6 +306,49 @@ test(
           );
         },
       );
+      await t.test(
+        "daily preparation capacity is not oversold by concurrent checkout",
+        async () => {
+          const limited = await Product.create({
+            name: "Daily limit fixture",
+            description: "Fixture",
+            price: 100000,
+            category: category._id,
+            productType: "cooked",
+            maxDailyQty: 1,
+          });
+          await Inventory.create({ product: limited._id, batch: "DAILY-FIXTURE", quantity: 10 });
+          const body = { ...payload, items: [{ productId: String(limited._id), quantity: 1 }] };
+          const results = await Promise.all([
+            request(randomUUID(), body, user),
+            request(randomUUID(), body, other),
+          ]);
+          assert.deepEqual(results.map((r) => r.status).sort(), [201, 409]);
+          assert.equal(await Order.countDocuments({ "items.product": limited._id }), 1);
+        },
+      );
+      await t.test("stale inventory count cannot overwrite a new stock reservation", async () => {
+        const { adjustStockToCount, computeAvailableStock } =
+          await import("../services/inventoryService.js");
+        const actual = await computeAvailableStock(product._id);
+        const session = await mongoose.startSession();
+        try {
+          await assert.rejects(
+            session.withTransaction(() =>
+              adjustStockToCount({
+                productId: product._id,
+                quantity: actual + 1,
+                expectedStock: actual + 2,
+                session,
+              }),
+            ),
+            { status: 409 },
+          );
+          assert.equal(await computeAvailableStock(product._id), actual);
+        } finally {
+          await session.endSession();
+        }
+      });
     } finally {
       if (server) await new Promise((resolve) => server.close(resolve));
       await mongoose.connection.dropDatabase();

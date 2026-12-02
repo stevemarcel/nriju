@@ -1,9 +1,11 @@
+import { randomUUID } from "node:crypto";
 import jwt from "jsonwebtoken";
 
 // JWT access token - short-lived
 export const generateToken = (userId, sessionVersion = 0) => {
   return jwt.sign({ userId, sessionVersion }, process.env.JWT_SECRET, {
     expiresIn: "24h",
+    jwtid: randomUUID(),
   });
 };
 

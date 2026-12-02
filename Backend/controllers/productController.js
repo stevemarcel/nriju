@@ -2,6 +2,7 @@ import asyncHandler from "express-async-handler";
 import mongoose from "mongoose";
 import Product from "../models/Product.js";
 import Category from "../models/Category.js";
+import Wishlist from "../models/Wishlist.js";
 import Cart from "../models/Cart.js";
 import Review from "../models/Review.js";
 import Inventory from "../models/Inventory.js";
@@ -363,7 +364,10 @@ const buildAdminProductQuery = async (req, res) => {
 const buildPublicProductQuery = async (req, res) => {
   const { category, search, minPrice, maxPrice, type, sort } = req.query;
 
-  const query = { isActive: true };
+  const query = {
+    isActive: true,
+    category: { $in: await Category.find({ isActive: true }).distinct("_id") },
+  };
 
   let categoryNotFound = false;
   if (category !== undefined && category !== "") {
@@ -461,6 +465,7 @@ const getFeatured = asyncHandler(async (_req, res) => {
   const products = await Product.find({
     isActive: true,
     isFeatured: true,
+    category: { $in: await Category.find({ isActive: true }).distinct("_id") },
   })
     .select(PUBLIC_PRODUCT_FIELDS)
     .sort("-createdAt -_id")
@@ -480,6 +485,7 @@ const getProductBySlug = asyncHandler(async (req, res) => {
   const product = await Product.findOne({
     slug: req.params.slug,
     isActive: true,
+    category: { $in: await Category.find({ isActive: true }).distinct("_id") },
   })
     .select(PUBLIC_PRODUCT_FIELDS)
     .populate("category");
@@ -867,37 +873,50 @@ const deleteProduct = asyncHandler(async (req, res) => {
   // Permanent deletion
   // ------------------------------------------------------------
   if (permanentValue === "true") {
-    // Preserve products that have inventory or order history.
-    // These records are important for stock reconciliation,
-    // valuation and historical reporting.
-    const [inventoryBatchCount, inventoryMovementCount, orderCount] = await Promise.all([
-      Inventory.countDocuments({ product: product._id }),
-      InventoryMovement.countDocuments({ product: product._id }),
-      Order.countDocuments({ "items.product": product._id }),
-    ]);
-
-    const hasHistory = inventoryBatchCount > 0 || inventoryMovementCount > 0 || orderCount > 0;
-
-    if (hasHistory) {
-      res.status(409);
-
-      throw new Error(
-        "This product cannot be permanently deleted because it has inventory or order history. Archive it instead.",
-      );
+    const session = await mongoose.startSession();
+    let productSnapshot;
+    try {
+      await session.withTransaction(async () => {
+        const current = await Product.findById(product._id).session(session);
+        if (!current) {
+          res.status(404);
+          throw new Error("Product not found.");
+        }
+        // Checkout and inventory operations write the same product document. Deletion conflicts
+        // with those transactions and rechecks history before a retry can remove the product.
+        const hasHistory =
+          (await Inventory.exists({ product: current._id }).session(session)) ||
+          (await InventoryMovement.exists({ product: current._id }).session(session)) ||
+          (await Order.exists({ "items.product": current._id }).session(session));
+        if (hasHistory) {
+          res.status(409);
+          throw new Error(
+            "This product cannot be permanently deleted because it has inventory or order history. Archive it instead.",
+          );
+        }
+        productSnapshot = {
+          _id: current._id,
+          name: current.name,
+          images: [...(current.images || [])],
+        };
+        await current.deleteOne({ session });
+        await Cart.updateMany(
+          { "items.product": current._id },
+          { $pull: { items: { product: current._id } } },
+          { session },
+        );
+        await Wishlist.updateMany(
+          { products: current._id },
+          { $pull: { products: current._id } },
+          { session },
+        );
+        await Review.deleteMany({ product: current._id }, { session });
+      });
+    } finally {
+      await session.endSession();
     }
-
-    const productSnapshot = {
-      _id: product._id,
-      name: product.name,
-      images: [...(product.images || [])],
-    };
-
-    // No inventory or order history exists, so physical deletion is safe.
-    await product.deleteOne();
-
+    // External image cleanup only after the database transaction commits.
     const cleanupResults = await Promise.allSettled([
-      Cart.deleteMany({ product: product._id }),
-      Review.deleteMany({ product: product._id }),
       cleanupCloudinaryImages(productSnapshot.images),
     ]);
 

@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { AlertCircle, ChevronRight, Eye, EyeOff, Lock, Mail } from "lucide-react";
 import AuthPageShell from "../../components/public/AuthPageShell";
 import { setUser } from "../../slices/authSlice";
-import { mergeGuestCart } from "../../slices/cartSlice";
 import { useAppDispatch, useAppSelector } from "../../store/store";
 import api from "../../services/api";
 
@@ -81,7 +80,6 @@ export default function LoginPage() {
       const response = await api.post("/auth/login", { email, password });
       const account = response.data.data;
       dispatch(setUser(account));
-      if (account.isVerified) dispatch(mergeGuestCart());
       navigate(destinationFor(account, requestedFrom), { replace: true });
     } catch (err) {
       setError(err.response?.data?.message || "Login failed. Please try again.");

@@ -1,3 +1,6 @@
+import jwt from "jsonwebtoken";
+import RevokedSession from "../models/RevokedSession.js";
+import mongoose from "mongoose";
 import ActivityLog from "../models/ActivityLog.js";
 import { accountActivity } from "../utils/securityActivity.js";
 import bcrypt from "bcryptjs";
@@ -113,6 +116,24 @@ const login = asyncHandler(async (req, res) => {
 // @ROUTE       POST /api/v1/auth/logout
 // @ACCESS      Public
 const logout = asyncHandler(async (req, res) => {
+  const token = req.cookies?.jwt || req.headers.authorization?.split(" ")[1];
+  let decoded;
+  try {
+    if (token) decoded = jwt.verify(token, process.env.JWT_SECRET);
+  } catch {
+    /* Invalid or expired token. */
+  }
+  if (decoded && Number.isFinite(decoded.exp)) {
+    try {
+      await RevokedSession.updateOne(
+        { digest: hashToken(token) },
+        { $setOnInsert: { expiresAt: new Date(decoded.exp * 1000) } },
+        { upsert: true },
+      );
+    } catch (error) {
+      if (error.code !== 11000) throw error;
+    }
+  }
   clearAuthCookie(res);
   res.json({ success: true, message: "Logged out" });
 });
@@ -232,40 +253,57 @@ const resetPassword = asyncHandler(async (req, res) => {
   const { token, newPassword } = req.body;
   if (!validToken(token)) fail(400, "Invalid or expired reset link. Request a new one.");
   if (!validPassword(newPassword)) fail(400, passwordErrorMessage(newPassword));
-  const record = await PasswordResetToken.findOneAndUpdate(
-    {
-      token: hashToken(token),
-      used: false,
-      expiresAt: { $gt: new Date() },
-      email: { $type: "string" },
-      sessionVersion: { $type: "number" },
-    },
-    { $set: { used: true } },
-    { new: true },
-  );
-  if (!record) fail(400, "Invalid or expired reset link. Request a new one.");
   const password = await bcrypt.hash(newPassword, Number(process.env.SALT) || 10);
-  // CAS prevents an old recovery link from resetting a password after an email or password change.
-  const filter = identityFilter({ _id: record.user }, record.email, record.sessionVersion);
-  // An unverified federated signup may have been created by someone who no longer controls
-  // the mailbox. Recovery proves mailbox ownership, not ownership of that Google identity.
-  // Revoke an unverified Google binding before allowing recovery to activate the account.
-  const existing = await User.findOne(filter).select("isVerified");
-  if (!existing) fail(400, "Invalid or expired reset link. Request a new one.");
-  const update = {
-    $set: { password, passwordConfigured: true, isVerified: true },
-    $inc: { sessionVersion: 1 },
-    ...(!existing.isVerified ? { $unset: { googleId: 1 } } : {}),
-  };
-  const user = await User.findOneAndUpdate({ ...filter, isVerified: existing.isVerified }, update, {
-    new: true,
-  });
-  if (!user) fail(400, "Invalid or expired reset link. Request a new one.");
-  await Promise.all([
-    PasswordResetToken.deleteMany({ user: user._id, sessionVersion: record.sessionVersion }),
-    EmailVerificationToken.deleteMany({ user: user._id, sessionVersion: record.sessionVersion }),
-    EmailChangeRequest.deleteMany({ user: user._id, sessionVersion: record.sessionVersion }),
-  ]);
+  const session = await mongoose.startSession();
+  let record;
+  let user;
+  try {
+    await session.withTransaction(async () => {
+      record = await PasswordResetToken.findOneAndUpdate(
+        {
+          token: hashToken(token),
+          used: false,
+          expiresAt: { $gt: new Date() },
+          email: { $type: "string" },
+          sessionVersion: { $type: "number" },
+        },
+        { $set: { used: true } },
+        { new: true, session },
+      );
+      if (!record) fail(400, "Invalid or expired reset link. Request a new one.");
+      // CAS prevents an old recovery link from resetting a password after an email or password change.
+      const filter = identityFilter({ _id: record.user }, record.email, record.sessionVersion);
+      // An unverified federated signup may have been created by someone who no longer controls
+      // the mailbox. Recovery proves mailbox ownership, not ownership of that Google identity.
+      // Revoke an unverified Google binding before allowing recovery to activate the account.
+      const existing = await User.findOne(filter).select("isVerified").session(session);
+      if (!existing) fail(400, "Invalid or expired reset link. Request a new one.");
+      const update = {
+        $set: { password, passwordConfigured: true, isVerified: true },
+        $inc: { sessionVersion: 1 },
+        ...(!existing.isVerified ? { $unset: { googleId: 1 } } : {}),
+      };
+      user = await User.findOneAndUpdate({ ...filter, isVerified: existing.isVerified }, update, {
+        new: true,
+        session,
+      });
+      if (!user) fail(400, "Invalid or expired reset link. Request a new one.");
+      await PasswordResetToken.deleteMany(
+        { user: user._id, sessionVersion: record.sessionVersion },
+        { session },
+      );
+      await EmailVerificationToken.deleteMany(
+        { user: user._id, sessionVersion: record.sessionVersion },
+        { session },
+      );
+      await EmailChangeRequest.deleteMany(
+        { user: user._id, sessionVersion: record.sessionVersion },
+        { session },
+      );
+    });
+  } finally {
+    await session.endSession();
+  }
 
   try {
     await createUserNotification({

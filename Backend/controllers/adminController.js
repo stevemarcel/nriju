@@ -1,5 +1,10 @@
 import asyncHandler from "express-async-handler";
 import mongoose from "mongoose";
+import Payment from "../models/Payment.js";
+import PaymentReceipt from "../models/PaymentReceipt.js";
+import AccountRecoveryRequest from "../models/AccountRecoveryRequest.js";
+import { REVIEW_STATUSES } from "../utils/accountRecoveryPolicy.js";
+import { transition } from "../services/accountRecoveryService.js";
 import Order from "../models/Order.js";
 import Product from "../models/Product.js";
 import PickupLocation from "../models/PickupLocation.js";
@@ -139,12 +144,146 @@ const getStats = asyncHandler(async (_req, res) => {
   const now = new Date();
   const currentPeriodStart = new Date(now);
   currentPeriodStart.setUTCDate(currentPeriodStart.getUTCDate() - 29);
+  currentPeriodStart.setTime(currentPeriodStart.getTime() + 3_600_000);
   currentPeriodStart.setUTCHours(0, 0, 0, 0);
+  currentPeriodStart.setTime(currentPeriodStart.getTime() - 3_600_000);
 
   const previousPeriodStart = new Date(currentPeriodStart);
   previousPeriodStart.setUTCDate(previousPeriodStart.getUTCDate() - 30);
 
-  const revenueStatusFilter = { $nin: ["pending", "cancelled", "refunded"] };
+  // Count each verified primary collection once. Prefer immutable receipts; legacy orders
+  // qualify only when their payment record independently matches the order and amount.
+  const receiptPipeline = [
+    {
+      $lookup: {
+        from: Payment.collection.name,
+        localField: "payment",
+        foreignField: "_id",
+        as: "payment",
+      },
+    },
+    { $unwind: "$payment" },
+    {
+      $set: {
+        collectedAt: {
+          $convert: { input: "$snapshot.paidAt", to: "date", onError: null, onNull: null },
+        },
+      },
+    },
+    { $match: { collectedAt: { $type: "date" }, "snapshot.total": { $type: "number" } } },
+    {
+      $unionWith: {
+        coll: Payment.collection.name,
+        pipeline: [
+          {
+            $match: {
+              paidAt: { $type: "date" },
+              status: { $in: ["success", "collected", "reconciled", "refunded"] },
+            },
+          },
+          {
+            $lookup: {
+              from: PaymentReceipt.collection.name,
+              localField: "order",
+              foreignField: "order",
+              as: "receipt",
+            },
+          },
+          { $match: { "receipt.0": { $exists: false } } },
+          {
+            $lookup: {
+              from: Order.collection.name,
+              localField: "order",
+              foreignField: "_id",
+              as: "orderDoc",
+            },
+          },
+          { $unwind: "$orderDoc" },
+          {
+            $match: {
+              $expr: {
+                $and: [
+                  { $eq: ["$amount", "$orderDoc.total"] },
+                  {
+                    $or: [
+                      {
+                        $and: [
+                          { $eq: ["$provider", "paystack"] },
+                          { $eq: ["$orderDoc.paymentMethod", "paystack"] },
+                          { $in: ["$status", ["success", "refunded"]] },
+                          { $in: ["$orderDoc.paymentStatus", ["paid", "refunded"]] },
+                          { $eq: ["$paystackRef", "$orderDoc.paymentRef"] },
+                          { $eq: [{ $type: "$paystackRef" }, "string"] },
+                          { $ne: ["$paystackRef", ""] },
+                          {
+                            $or: [
+                              {
+                                $and: [
+                                  { $eq: [{ $ifNull: ["$chargedAmount", null] }, null] },
+                                  { $eq: [{ $ifNull: ["$customerFee", null] }, null] },
+                                ],
+                              },
+                              {
+                                $and: [
+                                  { $isNumber: "$chargedAmount" },
+                                  { $isNumber: "$customerFee" },
+                                  { $gte: ["$customerFee", 0] },
+                                  {
+                                    $eq: [
+                                      { $subtract: ["$chargedAmount", "$customerFee"] },
+                                      "$amount",
+                                    ],
+                                  },
+                                ],
+                              },
+                            ],
+                          },
+                        ],
+                      },
+                      {
+                        $and: [
+                          { $eq: ["$provider", "offline"] },
+                          {
+                            $in: ["$orderDoc.paymentMethod", ["pay_on_delivery", "pay_at_pickup"]],
+                          },
+                          { $in: ["$status", ["collected", "reconciled", "refunded"]] },
+                          {
+                            $in: [
+                              "$orderDoc.paymentStatus",
+                              ["collected", "reconciled", "refunded"],
+                            ],
+                          },
+                          { $eq: ["$collectedAmount", "$amount"] },
+                          { $in: ["$channel", ["cash", "pos", "transfer"]] },
+                        ],
+                      },
+                    ],
+                  },
+                ],
+              },
+            },
+          },
+          { $sort: { paidAt: 1, _id: 1 } },
+          { $group: { _id: "$order", payment: { $first: "$$ROOT" } } },
+          {
+            $project: {
+              payment: 1,
+              collectedAt: "$payment.paidAt",
+              snapshot: {
+                total: "$payment.amount",
+                testMode: {
+                  $or: [
+                    { $eq: ["$payment.gatewayDomain", "test"] },
+                    { $eq: ["$payment.metadata.domain", "test"] },
+                  ],
+                },
+              },
+            },
+          },
+        ],
+      },
+    },
+  ];
   const activeCouponFilter = {
     isActive: true,
     expiryDate: { $gte: now },
@@ -178,49 +317,29 @@ const getStats = asyncHandler(async (_req, res) => {
     User.countDocuments({ role: "customer" }),
     Review.countDocuments({ status: "pending" }),
     Order.find().sort("-createdAt").limit(5).populate("user", "name email"),
-    Order.aggregate([
-      { $match: { status: revenueStatusFilter } },
-      { $group: { _id: null, total: { $sum: "$total" } } },
+    PaymentReceipt.aggregate([
+      ...receiptPipeline,
+      { $group: { _id: null, total: { $sum: "$snapshot.total" } } },
     ]),
-    Order.aggregate([
-      {
-        $match: {
-          createdAt: { $gte: currentPeriodStart },
-          status: revenueStatusFilter,
-        },
-      },
-      {
-        $group: { _id: null, revenue: { $sum: "$total" }, orders: { $sum: 1 } },
-      },
+    PaymentReceipt.aggregate([
+      ...receiptPipeline,
+      { $match: { collectedAt: { $gte: currentPeriodStart } } },
+      { $group: { _id: null, revenue: { $sum: "$snapshot.total" }, orders: { $sum: 1 } } },
     ]),
-    Order.aggregate([
-      {
-        $match: {
-          createdAt: { $gte: previousPeriodStart, $lt: currentPeriodStart },
-          status: revenueStatusFilter,
-        },
-      },
-      {
-        $group: { _id: null, revenue: { $sum: "$total" }, orders: { $sum: 1 } },
-      },
+    PaymentReceipt.aggregate([
+      ...receiptPipeline,
+      { $match: { collectedAt: { $gte: previousPeriodStart, $lt: currentPeriodStart } } },
+      { $group: { _id: null, revenue: { $sum: "$snapshot.total" }, orders: { $sum: 1 } } },
     ]),
-    Order.aggregate([
-      {
-        $match: {
-          createdAt: { $gte: currentPeriodStart },
-          status: revenueStatusFilter,
-        },
-      },
+    PaymentReceipt.aggregate([
+      ...receiptPipeline,
+      { $match: { collectedAt: { $gte: currentPeriodStart } } },
       {
         $group: {
           _id: {
-            $dateToString: {
-              format: "%Y-%m-%d",
-              date: "$createdAt",
-              timezone: "Africa/Lagos",
-            },
+            $dateToString: { format: "%Y-%m-%d", date: "$collectedAt", timezone: "Africa/Lagos" },
           },
-          revenue: { $sum: "$total" },
+          revenue: { $sum: "$snapshot.total" },
           orders: { $sum: 1 },
         },
       },
@@ -287,6 +406,65 @@ const getStats = asyncHandler(async (_req, res) => {
     ]),
   ]);
 
+  const [booked, outstanding, collections, refunds] = await Promise.all([
+    Order.aggregate([
+      { $match: { status: { $nin: ["pending", "cancelled", "refunded"] } } },
+      { $group: { _id: null, total: { $sum: "$total" } } },
+    ]),
+    Order.aggregate([
+      {
+        $match: {
+          status: { $nin: ["pending", "cancelled", "refunded"] },
+          paymentStatus: "unpaid",
+          paymentMethod: { $in: ["pay_on_delivery", "pay_at_pickup"] },
+        },
+      },
+      { $group: { _id: null, total: { $sum: "$total" } } },
+    ]),
+    PaymentReceipt.aggregate([
+      ...receiptPipeline,
+      {
+        $group: {
+          _id: {
+            provider: "$payment.provider",
+            domain: {
+              $cond: [
+                "$snapshot.testMode",
+                "test",
+                { $ifNull: ["$payment.gatewayDomain", "unknown"] },
+              ],
+            },
+          },
+          orderAmount: { $sum: "$snapshot.total" },
+          gatewayFees: { $sum: "$payment.gatewayFee" },
+          customerFees: { $sum: "$payment.customerFee" },
+          reconciledOffline: {
+            $sum: {
+              $cond: [
+                {
+                  $and: [
+                    { $eq: ["$payment.provider", "offline"] },
+                    { $eq: ["$payment.reconciliationStatus", "reconciled"] },
+                  ],
+                },
+                "$payment.collectedAmount",
+                0,
+              ],
+            },
+          },
+        },
+      },
+    ]),
+    Payment.aggregate([
+      { $match: { "refund.state": "processed" } },
+      {
+        $group: {
+          _id: { domain: "$refund.domain", kind: "$refund.kind" },
+          amount: { $sum: "$refund.amount" },
+        },
+      },
+    ]),
+  ]);
   const currentPeriod = currentPeriodAgg[0] || { revenue: 0, orders: 0 };
   const previousPeriod = previousPeriodAgg[0] || { revenue: 0, orders: 0 };
   const usersByRole = Object.fromEntries(userRoleCounts.map(({ _id, count }) => [_id, count]));
@@ -303,6 +481,12 @@ const getStats = asyncHandler(async (_req, res) => {
         lowStock,
       },
       revenue: revenueAgg[0]?.total ?? 0, // integer kobo
+      financial: {
+        bookedOrderValue: booked[0]?.total ?? 0,
+        outstandingOffline: outstanding[0]?.total ?? 0,
+        collections,
+        processedRefunds: refunds,
+      },
       recentOrders,
       salesOverview: salesOverview.map(({ _id, revenue, orders }) => ({
         date: _id,
@@ -518,9 +702,78 @@ const updateUser = asyncHandler(async (req, res) => {
       }
       if (resultingRole !== "pickupStaff") updates.pickupLocationIds = [];
       const previous = user.toObject({ depopulate: true });
+      const losingAccess =
+        updates.isActive === false ||
+        updates.isVerified === false ||
+        resultingRole !== previous.role;
+      if (previous.role === "courier" && losingAccess) {
+        if (
+          await Order.exists({
+            assignedCourier: user._id,
+            status: { $nin: ["delivered", "picked_up", "cancelled", "refunded"] },
+          }).session(session)
+        ) {
+          res.status(409);
+          throw new Error("Reassign outstanding courier orders before removing staff access.");
+        }
+      }
+      if (previous.role === "pickupStaff") {
+        const retained = new Set(
+          losingAccess
+            ? []
+            : (updates.pickupLocationIds ?? previous.pickupLocationIds ?? []).map(String),
+        );
+        for (const location of previous.pickupLocationIds || []) {
+          if (retained.has(String(location))) continue;
+          // Serialize coverage changes at the location, including concurrent removals.
+          await PickupLocation.updateOne(
+            { _id: location },
+            { $inc: { coverageRevision: 1 } },
+            { session, timestamps: false },
+          );
+          const other = await User.exists({
+            _id: { $ne: user._id },
+            role: "pickupStaff",
+            isActive: true,
+            isVerified: true,
+            pickupLocationIds: location,
+          }).session(session);
+          if (
+            !other &&
+            (await Order.exists({
+              "pickupLocation.location": location,
+              status: { $nin: ["delivered", "picked_up", "cancelled", "refunded"] },
+            }).session(session))
+          ) {
+            res.status(409);
+            throw new Error(
+              "Assign another verified pickup staff member before removing coverage for outstanding orders.",
+            );
+          }
+        }
+      }
+      if (previous.role === "admin" && losingAccess) {
+        // Reopen unfinished reviews without carrying over an old recommendation.
+        const requests = await AccountRecoveryRequest.find({
+          reviewer: user._id,
+          status: { $in: [...REVIEW_STATUSES, "awaiting_approval"] },
+        }).session(session);
+        for (const record of requests) {
+          record.reviewer = undefined;
+          record.reviewNote = undefined;
+          await transition(
+            record,
+            record.status === "awaiting_customer_response" ? record.status : "pending_review",
+            "review_released",
+            req.user._id,
+            session,
+          );
+        }
+      }
 
       // Assign first so Mongoose casts address subdocuments and creates their _ids.
       Object.assign(user, updates);
+      if (previous.role !== user.role) user.$inc("sessionVersion", 1);
       if (
         previous.role !== user.role &&
         [previous.role, user.role].some((role) => role === "admin" || role === "superAdmin")
@@ -528,7 +781,6 @@ const updateUser = asyncHandler(async (req, res) => {
         user.staffAuthenticatorReady = false;
         user.staffAuthenticator = null;
         user.staffAuthenticatorLegacyBlocked = true;
-        user.$inc("sessionVersion", 1);
       }
 
       const changes = [];

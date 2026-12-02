@@ -1,19 +1,21 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
 import api from "../services/api";
-import { clearAuth } from "./authSlice";
+import { clearAuth, fetchMe } from "./authSlice";
 import { toast } from "sonner";
 
 // Rehydrate cart from localStorage (guest cart)
 const loadCart = () => {
   try {
-    return normalizeItems(JSON.parse(localStorage.getItem("nriju_cart") || "[]"));
+    // Legacy storage mixed account and guest carts; do not import an unowned cart.
+    localStorage.removeItem("nriju_cart");
+    return normalizeItems(JSON.parse(localStorage.getItem("nriju_guest_cart") || "[]"));
   } catch {
     return [];
   }
 };
 
 const saveCart = (items) => {
-  localStorage.setItem("nriju_cart", JSON.stringify(items));
+  localStorage.setItem("nriju_guest_cart", JSON.stringify(items));
 };
 
 const idOf = (value) => (value && typeof value === "object" ? value._id : value);
@@ -118,25 +120,20 @@ export const clearCart = createAsyncThunk("cart/clear", async (_, { rejectWithVa
 export const mergeGuestCart = createAsyncThunk(
   "cart/mergeGuest",
   async (_, { rejectWithValue, getState }) => {
-    const { items } = getState().cart;
-    if (!items.length) return [];
-    // Send all guest items to server
-    for (const item of items) {
-      const productId = getCartItemProductId(item);
-      try {
-        await api.post("/cart/items", {
-          productId,
-          quantity: item.quantity,
-          categoryId: item.categoryId,
-        });
-      } catch (err) {
-        console.warn("Failed to merge item", productId, err?.response?.data?.message);
-      }
+    const { items, source } = getState().cart;
+    if (source !== "local" || !items.length) {
+      const res = await api.get("/cart");
+      return res.data.data || [];
     }
-    // After merge, fetch the authoritative server cart
-    const res = await api.get("/cart");
+    const res = await api.post("/cart/merge", {
+      items: items.map((item) => ({
+        productId: getCartItemProductId(item),
+        quantity: item.quantity,
+      })),
+    });
     return res.data.data || [];
   },
+  { condition: (_, { getState }) => !getState().cart.requests.mergeGuestCart },
 );
 
 const cartSlice = createSlice({
@@ -147,6 +144,8 @@ const cartSlice = createSlice({
     loading: false,
     error: null,
     source: "local", // "local" or "server"
+    accountRequest: false,
+    requests: {},
   },
   reducers: {
     // Optimistic local update (guest flow or fallback)
@@ -187,23 +186,34 @@ const cartSlice = createSlice({
   },
   extraReducers: (builder) => {
     builder
-      .addCase(fetchCart.pending, (state) => {
+      .addCase(fetchCart.pending, (state, action) => {
+        state.accountRequest = true;
+        state.requests.fetchCart = action.meta.requestId;
         state.loading = true;
       })
       .addCase(fetchCart.fulfilled, (state, action) => {
+        if (state.requests.fetchCart !== action.meta.requestId) return;
+        delete state.requests.fetchCart;
+        state.accountRequest = Object.keys(state.requests).length > 0;
         // If null (401), keep guest cart; otherwise use server cart
         if (action.payload !== null) {
           state.items = normalizeItems(action.payload);
           state.confirmedItems = state.items; // Sync backup
           state.source = "server";
+          saveCart([]);
         }
         state.loading = false;
       })
-      .addCase(fetchCart.rejected, (state) => {
+      .addCase(fetchCart.rejected, (state, action) => {
+        if (state.requests.fetchCart !== action.meta.requestId) return;
+        delete state.requests.fetchCart;
+        state.accountRequest = Object.keys(state.requests).length > 0;
         state.loading = false;
       })
       // ── Optimistic Add ──────────────────────────────────────────
       .addCase(addToCart.pending, (state, action) => {
+        state.accountRequest = true;
+        state.requests.addToCart = action.meta.requestId;
         state.confirmedItems = [...state.items]; // Snapshot for rollback
         // Synchronously apply same logic as addLocal
         const normalized = normalizeItem(action.meta.arg);
@@ -216,17 +226,25 @@ const cartSlice = createSlice({
         }
       })
       .addCase(addToCart.fulfilled, (state, action) => {
+        if (state.requests.addToCart !== action.meta.requestId) return;
+        delete state.requests.addToCart;
+        state.accountRequest = Object.keys(state.requests).length > 0;
         state.items = normalizeItems(action.payload);
         state.confirmedItems = state.items; // Update backup to new server state
         state.source = "server";
-        saveCart(state.items);
+        saveCart([]);
       })
       .addCase(addToCart.rejected, (state, action) => {
+        if (state.requests.addToCart !== action.meta.requestId) return;
+        delete state.requests.addToCart;
+        state.accountRequest = Object.keys(state.requests).length > 0;
         state.items = state.confirmedItems; // Rollback
         toast.error(action.payload || "Could not add item to cart.");
       })
       // ── Optimistic Update ───────────────────────────────────────
       .addCase(updateCartItem.pending, (state, action) => {
+        state.accountRequest = true;
+        state.requests.updateCartItem = action.meta.requestId;
         state.confirmedItems = [...state.items];
         const { productId, quantity } = action.meta.arg;
         const item = state.items.find((cartItem) => getCartItemProductId(cartItem) === productId);
@@ -235,54 +253,109 @@ const cartSlice = createSlice({
         }
       })
       .addCase(updateCartItem.fulfilled, (state, action) => {
+        if (state.requests.updateCartItem !== action.meta.requestId) return;
+        delete state.requests.updateCartItem;
+        state.accountRequest = Object.keys(state.requests).length > 0;
         state.items = normalizeItems(action.payload);
         state.confirmedItems = state.items;
-        saveCart(state.items);
+        saveCart([]);
       })
       .addCase(updateCartItem.rejected, (state, action) => {
+        if (state.requests.updateCartItem !== action.meta.requestId) return;
+        delete state.requests.updateCartItem;
+        state.accountRequest = Object.keys(state.requests).length > 0;
         state.items = state.confirmedItems;
         toast.error(action.payload || "Could not update quantity.");
       })
       // ── Optimistic Remove ───────────────────────────────────────
       .addCase(removeCartItem.pending, (state, action) => {
+        state.accountRequest = true;
+        state.requests.removeCartItem = action.meta.requestId;
         state.confirmedItems = [...state.items];
         state.items = state.items.filter((item) => getCartItemProductId(item) !== action.meta.arg);
       })
       .addCase(removeCartItem.fulfilled, (state, action) => {
+        if (state.requests.removeCartItem !== action.meta.requestId) return;
+        delete state.requests.removeCartItem;
+        state.accountRequest = Object.keys(state.requests).length > 0;
         // action.payload is the productId in this case
         state.items = state.items.filter((item) => getCartItemProductId(item) !== action.payload);
         state.confirmedItems = state.items;
-        saveCart(state.items);
+        saveCart([]);
       })
       .addCase(removeCartItem.rejected, (state, action) => {
+        if (state.requests.removeCartItem !== action.meta.requestId) return;
+        delete state.requests.removeCartItem;
+        state.accountRequest = Object.keys(state.requests).length > 0;
         state.items = state.confirmedItems;
         toast.error(action.payload || "Could not remove item.");
       })
       // ── Optimistic Clear ────────────────────────────────────────
-      .addCase(clearCart.pending, (state) => {
+      .addCase(clearCart.pending, (state, action) => {
+        state.accountRequest = true;
+        state.requests.clearCart = action.meta.requestId;
         state.confirmedItems = [...state.items];
         state.items = [];
       })
       .addCase(clearCart.fulfilled, (state, action) => {
+        if (state.requests.clearCart !== action.meta.requestId) return;
+        delete state.requests.clearCart;
+        state.accountRequest = Object.keys(state.requests).length > 0;
         state.items = normalizeItems(action.payload);
         state.confirmedItems = state.items;
-        saveCart(state.items);
+        saveCart([]);
       })
       .addCase(clearCart.rejected, (state, action) => {
+        if (state.requests.clearCart !== action.meta.requestId) return;
+        delete state.requests.clearCart;
+        state.accountRequest = Object.keys(state.requests).length > 0;
         state.items = state.confirmedItems;
         toast.error(action.payload || "Could not clear cart.");
       })
+      .addCase(mergeGuestCart.pending, (state, action) => {
+        state.accountRequest = true;
+        state.requests.mergeGuestCart = action.meta.requestId;
+        state.loading = true;
+      })
+      .addCase(mergeGuestCart.rejected, (state, action) => {
+        if (state.requests.mergeGuestCart !== action.meta.requestId) return;
+        delete state.requests.mergeGuestCart;
+        state.accountRequest = Object.keys(state.requests).length > 0;
+        state.loading = false;
+        toast.error("Could not synchronize your cart. Refresh to retry.");
+      })
       .addCase(mergeGuestCart.fulfilled, (state, action) => {
+        if (state.requests.mergeGuestCart !== action.meta.requestId) return;
+        delete state.requests.mergeGuestCart;
+        state.accountRequest = Object.keys(state.requests).length > 0;
         state.items = normalizeItems(action.payload);
         state.confirmedItems = state.items;
         state.source = "server";
-        saveCart(state.items);
+        state.loading = false;
+        saveCart([]);
       })
-      // After logout the server cart is gone; keep showing the items but send
-      // further mutations to localStorage, or they'd 401 and bounce to login.
+      // Account carts must never be offered to the next signed-in customer.
       .addCase(clearAuth, (state) => {
+        if (state.source === "server" || state.accountRequest) {
+          state.items = [];
+          state.confirmedItems = [];
+          saveCart([]);
+        }
         state.source = "local";
-        saveCart(state.items);
+        state.loading = false;
+        state.accountRequest = false;
+        state.requests = {};
+      })
+      .addCase(fetchMe.rejected, (state) => {
+        if (state.source === "server" || state.accountRequest) {
+          state.items = [];
+          state.confirmedItems = [];
+          saveCart([]);
+        }
+        state.source = "local";
+        state.loading = false;
+        state.accountRequest = false;
+        state.requests = {};
       });
   },
 });
