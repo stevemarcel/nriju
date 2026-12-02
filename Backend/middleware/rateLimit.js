@@ -1,6 +1,6 @@
 import rateLimit from "express-rate-limit";
 
-// Authentication rate limiter
+// * Authentication rate limiter.
 export const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 10,
@@ -15,7 +15,7 @@ export const authLimiter = rateLimit({
   legacyHeaders: false,
 });
 
-// General API rate limiter
+// * General API rate limiter.
 export const apiLimiter = rateLimit({
   windowMs: 60 * 1000,
   max: 100,

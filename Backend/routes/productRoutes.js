@@ -12,6 +12,7 @@ import {
 import { auth, admin } from "../middleware/auth.js";
 import { uploadProductImageFiles } from "../middleware/upload.js";
 
+// Storefront and administrative product routes.
 const router = Router();
 
 // Public storefront routes.

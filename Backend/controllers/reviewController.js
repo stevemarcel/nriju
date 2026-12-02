@@ -73,7 +73,7 @@ const getOrderReviewEligibility = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Submit a new review (pending admin approval)
 // @ROUTE       POST /api/v1/reviews
-// @ACCESS      Authenticated
+// @ACCESS      Authenticated (verified account)
 const submitReview = asyncHandler(async (req, res) => {
   const { productId, rating, title = "", comment = "", description = "" } = req.body;
   const parsedRating = Number(rating);
@@ -142,9 +142,9 @@ const submitReview = asyncHandler(async (req, res) => {
   });
 });
 
-// @DESCRIPTION Update a review before it is approved
+// @DESCRIPTION Revise and resubmit an eligible unapproved review
 // @ROUTE       PATCH /api/v1/reviews/:id
-// @ACCESS      Authenticated (Owner)
+// @ACCESS      Authenticated (review owner)
 const updateReview = asyncHandler(async (req, res) => {
   const review = await Review.findById(req.params.id);
 
@@ -191,7 +191,7 @@ const updateReview = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Moderation: Approve or reject a review (admin)
 // @ROUTE       PATCH /api/v1/reviews/:id/moderate
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const moderateReview = asyncHandler(async (req, res) => {
   const { status, moderationNote, version } = req.body;
   if (!["approved", "rejected"].includes(status)) {
@@ -272,10 +272,9 @@ const moderateReview = asyncHandler(async (req, res) => {
   res.json({ success: true, data: review });
 });
 
-// @DESCRIPTION List every review across the catalogue (admin), with
-// product/user populated so the moderation queue is readable at a glance.
+// @DESCRIPTION List all reviews with product and user details for moderation
 // @ROUTE       GET /api/v1/reviews/all
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const getAllReviews = asyncHandler(async (req, res) => {
   const { page = 1, limit = 20, status } = req.query;
 

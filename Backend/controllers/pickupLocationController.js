@@ -4,6 +4,7 @@ import PickupLocation from "../models/PickupLocation.js";
 import Setting from "../models/Setting.js";
 import { recordActivity } from "../utils/activityUtils.js";
 
+// ? Raise a request error with its HTTP status.
 const fail = (message, statusCode = 400) => {
   const error = new Error(message);
   error.status = statusCode;
@@ -11,6 +12,9 @@ const fail = (message, statusCode = 400) => {
   throw error;
 };
 
+// @DESCRIPTION List active public pickup locations
+// @ROUTE       GET /api/v1/pickup-locations
+// @ACCESS      Public
 const getPickupLocations = asyncHandler(async (_req, res) => {
   const pickupSetting = await Setting.findOne({ key: "pickup_available" }).lean();
   if (pickupSetting && (pickupSetting.value === false || pickupSetting.value === "false")) {
@@ -20,11 +24,17 @@ const getPickupLocations = asyncHandler(async (_req, res) => {
   res.json({ success: true, data: locations });
 });
 
+// @DESCRIPTION List all pickup locations for administration
+// @ROUTE       GET /api/v1/pickup-locations/all
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const getAllPickupLocations = asyncHandler(async (_req, res) => {
   const locations = await PickupLocation.find().sort({ sortOrder: 1, name: 1 });
   res.json({ success: true, data: locations });
 });
 
+// @DESCRIPTION Create a pickup location
+// @ROUTE       POST /api/v1/pickup-locations
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const createPickupLocation = asyncHandler(async (req, res) => {
   const location = await PickupLocation.create({
     ...req.body,
@@ -44,6 +54,9 @@ const createPickupLocation = asyncHandler(async (req, res) => {
   res.status(201).json({ success: true, data: location });
 });
 
+// @DESCRIPTION Update a pickup location
+// @ROUTE       PATCH /api/v1/pickup-locations/:id
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const updatePickupLocation = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) fail("Invalid pickup location ID.");
   const location = await PickupLocation.findById(req.params.id);

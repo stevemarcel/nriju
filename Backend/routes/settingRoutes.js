@@ -7,6 +7,7 @@ import {
 } from "../controllers/settingController.js";
 import { auth, admin } from "../middleware/auth.js";
 
+// Public settings and administrative configuration routes.
 const router = Router();
 
 router.get("/public", getPublicSettings);

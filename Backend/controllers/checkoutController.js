@@ -1,6 +1,9 @@
 import asyncHandler from "express-async-handler";
 import { calculateCheckoutPricing } from "../services/checkoutPricingService.js";
 
+// @DESCRIPTION Calculate the checkout quote for the submitted cart and fulfilment details
+// @ROUTE       POST /api/v1/checkout/quote
+// @ACCESS      Authenticated (verified account)
 const quoteCheckout = asyncHandler(async (req, res) => {
   const pricing = await calculateCheckoutPricing({
     items: req.body.items,

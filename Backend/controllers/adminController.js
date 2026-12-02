@@ -24,7 +24,9 @@ import { assertCanManageUser, assertUserUpdateAllowed } from "../utils/adminUser
 import { withAuthorizedUserMutation } from "../services/adminUserMutation.js";
 import { LOW_STOCK_THRESHOLD } from "../utils/inventoryConstants.js";
 
+// * Allowed account roles.
 const USER_ROLES = ["customer", "courier", "pickupStaff", "admin", "superAdmin"];
+// * Fields accepted by administrative user updates.
 const USER_UPDATE_FIELDS = [
   "name",
   "email",
@@ -36,6 +38,7 @@ const USER_UPDATE_FIELDS = [
   "pickupLocationIds",
 ];
 
+// * Human-readable account role labels.
 const ROLE_LABELS = {
   customer: "Customer",
   courier: "Courier",
@@ -44,11 +47,13 @@ const ROLE_LABELS = {
   superAdmin: "Super Admin",
 };
 
+// ? Calculate percentage change against the previous period.
 const percentageChange = (current, previous) => {
   if (previous === 0) return current > 0 ? 100 : 0;
   return Number((((current - previous) / previous) * 100).toFixed(1));
 };
 
+// * Field labels for activity changes.
 const USER_FIELD_LABELS = {
   name: "Name",
   email: "Email",
@@ -58,6 +63,7 @@ const USER_FIELD_LABELS = {
   isVerified: "Email verification",
 };
 
+// * Address fields accepted by the update workflow.
 const ADDRESS_FIELDS = [
   "_id",
   "label",
@@ -70,8 +76,10 @@ const ADDRESS_FIELDS = [
   "isDefault",
 ];
 
+// ? Escape literal search text for a regular expression.
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+// ? Validate and calculate pagination parameters.
 const getPagination = (req, res, defaultLimit = 20) => {
   const page = Number(req.query.page ?? 1);
   const limit = Number(req.query.limit ?? defaultLimit);
@@ -89,6 +97,7 @@ const getPagination = (req, res, defaultLimit = 20) => {
   return { page, limit, skip: (page - 1) * limit };
 };
 
+// ? Project a user into the administrative response.
 const getPublicUser = (user) => {
   const result = user.toObject ? user.toObject() : { ...user };
   delete result.password;
@@ -99,6 +108,7 @@ const getPublicUser = (user) => {
   return result;
 };
 
+// ? Validate and normalize submitted address records.
 const sanitizeAddresses = (addresses, res) => {
   if (!Array.isArray(addresses)) {
     res.status(400);
@@ -139,7 +149,7 @@ const sanitizeAddresses = (addresses, res) => {
 
 // @DESCRIPTION Get high-level stats for the admin dashboard
 // @ROUTE       GET /api/v1/admin/stats
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const getStats = asyncHandler(async (_req, res) => {
   const now = new Date();
   const currentPeriodStart = new Date(now);
@@ -480,7 +490,8 @@ const getStats = asyncHandler(async (_req, res) => {
         pendingReviews,
         lowStock,
       },
-      revenue: revenueAgg[0]?.total ?? 0, // integer kobo
+      // * Revenue is expressed in integer kobo.
+      revenue: revenueAgg[0]?.total ?? 0,
       financial: {
         bookedOrderValue: booked[0]?.total ?? 0,
         outstandingOffline: outstanding[0]?.total ?? 0,
@@ -523,7 +534,7 @@ const getStats = asyncHandler(async (_req, res) => {
 
 // @DESCRIPTION List all users with filtering (admin)
 // @ROUTE       GET /api/v1/admin/users
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const getUsers = asyncHandler(async (req, res) => {
   const { role, roles, isActive, search } = req.query;
   const { page, limit, skip } = getPagination(req, res, 20);
@@ -595,7 +606,7 @@ const getUsers = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Get a single user by id with full profile data (admin)
 // @ROUTE       GET /api/v1/admin/users/:id
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const getUser = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) {
     res.status(400);
@@ -614,7 +625,7 @@ const getUser = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Update user profile, role, account status, verification and addresses
 // @ROUTE       PATCH /api/v1/admin/users/:id
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const updateUser = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) {
     res.status(400);
@@ -859,7 +870,7 @@ const updateUser = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Return the target user's avatar source bytes through this API origin
 // @ROUTE       GET /api/v1/admin/users/:id/avatar/source
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const getUserAvatarSource = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) {
     res.status(400);
@@ -898,7 +909,7 @@ const getUserAvatarSource = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Upload (or replace) a user's profile picture
 // @ROUTE       POST /api/v1/admin/users/:id/avatar
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const uploadUserAvatar = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) {
     res.status(400);
@@ -976,7 +987,7 @@ const uploadUserAvatar = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Delete a user's profile picture
 // @ROUTE       DELETE /api/v1/admin/users/:id/avatar
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const deleteUserAvatar = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) {
     res.status(400);
@@ -1023,7 +1034,7 @@ const deleteUserAvatar = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Get full system activity logs (admin)
 // @ROUTE       GET /api/v1/admin/activity-logs
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const getActivityLogs = asyncHandler(async (req, res) => {
   const { user, entity, action, actionType } = req.query;
   const { page, limit, skip } = getPagination(req, res, 50);

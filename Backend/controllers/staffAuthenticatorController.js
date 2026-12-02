@@ -29,6 +29,7 @@ import {
   notice,
 } from "../services/staffAuthenticatorService.js";
 import { transaction, quota } from "../services/accountRecoveryService.js";
+// * Supported staff verification purposes.
 const PURPOSES = [
   "enroll",
   "replace",
@@ -38,18 +39,23 @@ const PURPOSES = [
   "recovery:approve",
   "recovery:reject",
 ];
+// ? Return the standard staff verification response.
 const json = (res, data) => res.json({ success: true, data });
+// ? Project challenge status without secret material.
 const view = (step) => ({
   id: String(step._id),
   primaryVerified: Boolean(step.primaryAt),
   factorVerified: Boolean(step.factorAt),
   expiresAt: step.expiresAt,
 });
+// ! Existing Google accounts may already have set a local password.
+// ? List primary verification methods for the staff account.
 const methods = (user) => ({
   password: user.passwordConfigured !== false,
   legacyPassword: user.passwordConfigured === undefined && Boolean(user.googleId),
   google: Boolean(user.googleId),
-}); // Existing Google accounts may already have set a local password.
+});
+// ? Create a session-bound challenge with a limited lifetime.
 const challenge = (ctx, kind, fields, session = null) =>
   Challenge.create(
     [
@@ -64,7 +70,9 @@ const challenge = (ctx, kind, fields, session = null) =>
     ],
     { session },
   ).then((rows) => rows[0]);
+// ? Require a recent primary verification timestamp.
 const primaryFilter = () => ({ $gte: new Date(Date.now() - 5 * 60_000), $lte: new Date() });
+// ? Validate the role, resource and verification purpose.
 const allowed = (user, purpose, resource) => {
   if (!PURPOSES.includes(purpose)) fail(400, "Invalid verification purpose.");
   if (purpose.startsWith("recovery:")) {
@@ -82,7 +90,10 @@ const allowed = (user, purpose, resource) => {
   if ((purpose === "enroll") === Boolean(user.staffAuthenticatorReady))
     fail(409, "Authenticator status changed. Refresh and try again.");
 };
-export const status = asyncHandler(async (req, res) => {
+// @DESCRIPTION Get staff authenticator enrollment and verification methods
+// @ROUTE       GET /api/v1/staff-authenticator/status
+// @ACCESS      Admin or Super Admin (authenticated; enrollment not required)
+const status = asyncHandler(async (req, res) => {
   const user = await currentStaff(staffContext(req));
   json(res, {
     ready: Boolean(user.staffAuthenticatorReady),
@@ -91,7 +102,10 @@ export const status = asyncHandler(async (req, res) => {
     recoveryRemaining: user.staffAuthenticator?.recoveryHashes?.length ?? 0,
   });
 });
-export const start = asyncHandler(async (req, res) => {
+// @DESCRIPTION Start a purpose-bound staff verification challenge
+// @ROUTE       POST /api/v1/staff-authenticator/step
+// @ACCESS      Admin or Super Admin (authenticated; enrollment not required)
+const start = asyncHandler(async (req, res) => {
   const ctx = staffContext(req),
     user = await currentStaff(ctx);
   const { purpose, resource } = req.body;
@@ -106,11 +120,15 @@ export const start = asyncHandler(async (req, res) => {
     allowRecovery: purpose === "replace",
   });
 });
-export const stepStatus = asyncHandler(async (req, res) => {
+// @DESCRIPTION Get the status of a session-bound verification challenge
+// @ROUTE       GET /api/v1/staff-authenticator/step/:id
+// @ACCESS      Admin or Super Admin (authenticated; enrollment not required)
+const stepStatus = asyncHandler(async (req, res) => {
   const step = await Challenge.findOne(boundFilter(staffContext(req), "step", req.params.id));
   if (!step) fail(404, "Verification expired. Start again.");
   json(res, view(step));
 });
+// ? Record primary verification and update factor requirements.
 const markPrimary = async (ctx, step, time, user) => {
   const noFactor = step.purpose === "enroll" && !legacySeed(user);
   return Challenge.findOneAndUpdate(
@@ -125,7 +143,10 @@ const markPrimary = async (ctx, step, time, user) => {
     { new: true },
   );
 };
-export const password = asyncHandler(async (req, res) => {
+// @DESCRIPTION Verify the primary password for a staff challenge
+// @ROUTE       POST /api/v1/staff-authenticator/step/:id/password
+// @ACCESS      Admin or Super Admin (authenticated; enrollment not required)
+const password = asyncHandler(async (req, res) => {
   const ctx = staffContext(req);
   await quota("staff-primary", ctx.user._id, 5);
   const step = await Challenge.findOne(boundFilter(ctx, "step", req.params.id));
@@ -137,7 +158,10 @@ export const password = asyncHandler(async (req, res) => {
   if (!updated) fail(400, "Verification expired.");
   json(res, view(updated));
 });
-export const factor = asyncHandler(async (req, res) => {
+// @DESCRIPTION Verify and consume an allowed authenticator factor
+// @ROUTE       POST /api/v1/staff-authenticator/step/:id/factor
+// @ACCESS      Admin or Super Admin (authenticated; enrollment not required)
+const factor = asyncHandler(async (req, res) => {
   const ctx = staffContext(req);
   await quota("staff-factor", ctx.user._id, 5);
   const updated = await transaction(async (session) => {
@@ -170,8 +194,10 @@ export const factor = asyncHandler(async (req, res) => {
   });
   json(res, view(updated));
 });
+// ? Build the Google staff verification callback URL.
 const callback = () =>
   `${process.env.CLIENT_URL.replace(/\/$/, "")}/api/v1/staff-authenticator/google/callback`;
+// ? Render the verification result for the popup window.
 const popup = (res, success) =>
   res
     .status(success ? 200 : 400)
@@ -179,12 +205,16 @@ const popup = (res, success) =>
     .send(
       `<!doctype html><html lang="en"><meta charset="utf-8"><title>Nriju staff verification</title><body><h1>${success ? "Google identity verified" : "Google verification unsuccessful"}</h1><p>${success ? "Return to Nriju and continue verification." : "Sign into your linked Google account again, then retry. Google must supply a recent authentication time. Alternatively, use your configured Nriju password."}</p><p>You may close this window.</p></body></html>`,
     );
+// ? Fetch Google JSON with a bounded request timeout.
 const fetchJson = async (url, options) => {
   const response = await fetch(url, { ...options, signal: AbortSignal.timeout(12_000) });
   if (!response.ok) throw new Error("Google request failed");
   return response.json();
 };
-export const google = asyncHandler(async (req, res) => {
+// @DESCRIPTION Start linked Google verification for a staff challenge
+// @ROUTE       GET /api/v1/staff-authenticator/google
+// @ACCESS      Admin or Super Admin (authenticated; enrollment not required)
+const google = asyncHandler(async (req, res) => {
   const ctx = staffContext(req),
     user = await currentStaff(ctx);
   await quota("staff-google", user._id, 10);
@@ -215,7 +245,10 @@ export const google = asyncHandler(async (req, res) => {
   });
   res.redirect(`https://accounts.google.com/o/oauth2/v2/auth?${params}`);
 });
-export const googleCallback = asyncHandler(async (req, res) => {
+// @DESCRIPTION Validate Google identity and complete the primary verification step
+// @ROUTE       GET /api/v1/staff-authenticator/google/callback
+// @ACCESS      Admin or Super Admin (authenticated; enrollment not required)
+const googleCallback = asyncHandler(async (req, res) => {
   try {
     const ctx = staffContext(req);
     if (
@@ -282,7 +315,10 @@ export const googleCallback = asyncHandler(async (req, res) => {
     return popup(res, false);
   }
 });
-export const beginEnrollment = asyncHandler(async (req, res) => {
+// @DESCRIPTION Begin authenticator enrollment or replacement
+// @ROUTE       POST /api/v1/staff-authenticator/enrollment
+// @ACCESS      Admin or Super Admin (authenticated; enrollment not required)
+const beginEnrollment = asyncHandler(async (req, res) => {
   const ctx = staffContext(req);
   await quota("staff-enroll", ctx.user._id, 5);
   const seed = newSeed();
@@ -302,7 +338,10 @@ export const beginEnrollment = asyncHandler(async (req, res) => {
     uri = `otpauth://totp/${encodeURIComponent(`Nriju Staff:${ctx.user.email}`)}?secret=${key}&issuer=Nriju%20Staff&algorithm=SHA1&digits=6&period=30`;
   json(res, { id: String(record._id), key, matrix: qrMatrix(uri), expiresAt: record.expiresAt });
 });
-export const finishEnrollment = asyncHandler(async (req, res) => {
+// @DESCRIPTION Confirm enrollment and issue recovery codes
+// @ROUTE       POST /api/v1/staff-authenticator/enrollment/confirm
+// @ACCESS      Admin or Super Admin (authenticated; enrollment not required)
+const finishEnrollment = asyncHandler(async (req, res) => {
   const ctx = staffContext(req);
   await quota("staff-enroll-confirm", ctx.user._id, 8);
   const codes = newRecoveryCodes();
@@ -351,7 +390,10 @@ export const finishEnrollment = asyncHandler(async (req, res) => {
   });
   json(res, { codes });
 });
-export const regenerate = asyncHandler(async (req, res) => {
+// @DESCRIPTION Regenerate authenticator recovery codes
+// @ROUTE       POST /api/v1/staff-authenticator/codes
+// @ACCESS      Admin or Super Admin (authenticated; enrollment not required)
+const regenerate = asyncHandler(async (req, res) => {
   const ctx = staffContext(req),
     codes = newRecoveryCodes();
   await transaction(async (session) => {
@@ -369,3 +411,16 @@ export const regenerate = asyncHandler(async (req, res) => {
   });
   json(res, { codes });
 });
+
+export {
+  status,
+  start,
+  stepStatus,
+  password,
+  factor,
+  google,
+  googleCallback,
+  beginEnrollment,
+  finishEnrollment,
+  regenerate,
+};

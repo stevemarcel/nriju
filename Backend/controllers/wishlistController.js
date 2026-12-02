@@ -6,7 +6,7 @@ import { PUBLIC_PRODUCT_FIELDS, publicProductSummary } from "../utils/format.js"
 
 // @DESCRIPTION Get current user's wishlist
 // @ROUTE       GET /api/v1/wishlist
-// @ACCESS      Authenticated
+// @ACCESS      Authenticated (verified account)
 const getWishlist = asyncHandler(async (req, res) => {
   const wishlist = await Wishlist.findOne({ user: req.user._id }).populate({
     path: "products",
@@ -24,7 +24,7 @@ const getWishlist = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Add a product to the wishlist
 // @ROUTE       POST /api/v1/wishlist/items
-// @ACCESS      Authenticated
+// @ACCESS      Authenticated (verified account)
 const addToWishlist = asyncHandler(async (req, res) => {
   const { productId } = req.body;
 
@@ -52,7 +52,7 @@ const addToWishlist = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Remove a product from the wishlist
 // @ROUTE       DELETE /api/v1/wishlist/items/:productId
-// @ACCESS      Authenticated
+// @ACCESS      Authenticated (verified account)
 const removeWishlistItem = asyncHandler(async (req, res) => {
   const { productId } = req.params;
 
@@ -70,7 +70,7 @@ const removeWishlistItem = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Clear the entire wishlist
 // @ROUTE       DELETE /api/v1/wishlist
-// @ACCESS      Authenticated
+// @ACCESS      Authenticated (verified account)
 const clearWishlist = asyncHandler(async (req, res) => {
   await Wishlist.updateOne({ user: req.user._id }, { $set: { products: [] } });
   res.json({ success: true, message: "Wishlist cleared" });

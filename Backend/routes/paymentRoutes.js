@@ -10,6 +10,7 @@ import {
 } from "../controllers/paymentController.js";
 import { auth, admin, superAdmin } from "../middleware/auth.js";
 
+// Payment initialization, verification and administration routes.
 const router = Router();
 
 router.post("/initialize", auth, initializePayment);

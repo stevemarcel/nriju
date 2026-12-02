@@ -40,15 +40,19 @@ import {
   bindProof,
 } from "../services/accountRecoveryService.js";
 
+// ? Return the standard successful recovery response.
 const json = (res, data, message) => res.json({ success: true, data, message });
+// ? Validate and hash a recovery secret.
 const tokenHash = (token) => {
   if (!validToken(token)) unavailable();
   return hashToken(token);
 };
+// ? Build a lookup for an unexpired tracking token.
 const requestFilter = (token) => ({
   trackingHash: tokenHash(token),
   expiresAt: { $gt: new Date() },
 });
+// ? Expose only the customer-facing recovery details.
 const publicData = (record) => ({
   reference: record.reference,
   status:
@@ -62,6 +66,7 @@ const publicData = (record) => ({
   expiresAt: record.expiresAt,
   messages: record.verifiedAt ? record.messages : [],
 });
+// ? Load an eligible tracked request and check verification state.
 const findTracked = async (token, session, requireVerified = true) => {
   const record = await Recovery.findOne({
     trackingHash: tokenHash(token),
@@ -75,15 +80,20 @@ const findTracked = async (token, session, requireVerified = true) => {
     unavailable();
   return record;
 };
+// ? Reject invalid recovery identifiers.
 const assertId = (id) => {
   if (!mongoose.isValidObjectId(id)) fail(404, "Recovery request not found.");
 };
+// * Non-enumerating submission response.
 const GENERIC =
   "If your submission can be processed, you will receive a link at the new email address. Check your inbox and spam folder.";
 // A syntactically valid bcrypt digest for timing equalization on unknown accounts.
 const DUMMY_PASSWORD_HASH = "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
 
-export const submitRecovery = asyncHandler(async (req, res) => {
+// @DESCRIPTION Submit a customer account recovery request
+// @ROUTE       POST /api/v1/recovery
+// @ACCESS      Public
+const submitRecovery = asyncHandler(async (req, res) => {
   requireRecoveryEnabled();
   const oldEmail = normalizeEmail(req.body.oldEmail),
     newEmail = normalizeEmail(req.body.newEmail);
@@ -148,11 +158,17 @@ export const submitRecovery = asyncHandler(async (req, res) => {
   res.status(202).json({ success: true, message: GENERIC });
 });
 
-export const recoveryStatus = asyncHandler(async (req, res) => {
+// @DESCRIPTION Return recovery status for a tracking token
+// @ROUTE       POST /api/v1/recovery/status
+// @ACCESS      Public (valid tracking token)
+const recoveryStatus = asyncHandler(async (req, res) => {
   const record = await findTracked(req.body.token, null, false);
   json(res, publicData(record));
 });
-export const verifyRecoveryEmail = asyncHandler(async (req, res) => {
+// @DESCRIPTION Verify the new recovery email address
+// @ROUTE       POST /api/v1/recovery/verify
+// @ACCESS      Public (valid verification tracking token)
+const verifyRecoveryEmail = asyncHandler(async (req, res) => {
   requireRecoveryEnabled();
   const data = await transaction(async (session) => {
     const record = await Recovery.findOne({
@@ -167,7 +183,10 @@ export const verifyRecoveryEmail = asyncHandler(async (req, res) => {
   });
   json(res, data);
 });
-export const provePassword = asyncHandler(async (req, res) => {
+// @DESCRIPTION Record proof of the existing account password
+// @ROUTE       POST /api/v1/recovery/proof/password
+// @ACCESS      Public (verified recovery tracking token and existing password)
+const provePassword = asyncHandler(async (req, res) => {
   requireRecoveryEnabled();
   const record = await findTracked(req.body.token);
   if (!REVIEW_STATUSES.includes(record.status) || record.proofMethod) unavailable();
@@ -187,7 +206,10 @@ export const provePassword = asyncHandler(async (req, res) => {
   json(res, null, "Identity proof recorded.");
 });
 
-export const prepareGoogleProof = asyncHandler(async (req, res) => {
+// @DESCRIPTION Prepare a browser session for Google recovery proof
+// @ROUTE       POST /api/v1/recovery/google/prepare
+// @ACCESS      Public (verified recovery tracking token)
+const prepareGoogleProof = asyncHandler(async (req, res) => {
   requireRecoveryEnabled();
   const record = await findTracked(req.body.token);
   if (!REVIEW_STATUSES.includes(record.status) || record.proofMethod) unavailable();
@@ -207,7 +229,10 @@ export const prepareGoogleProof = asyncHandler(async (req, res) => {
   );
   json(res, null);
 });
-export const requireGoogleProofSession = (req, res, next) => {
+// @DESCRIPTION Guard Google recovery proof routes with the prepared browser session
+// @ROUTE       GET /api/v1/recovery/google or GET /api/v1/recovery/google/callback
+// @ACCESS      Public (valid recovery proof session; Google configured)
+const requireGoogleProofSession = (req, res, next) => {
   if (
     !recoveryEnabled() ||
     !req.session?.recoveryProof ||
@@ -226,7 +251,10 @@ export const requireGoogleProofSession = (req, res, next) => {
     );
   next();
 };
-export const finishGoogleProof = asyncHandler(async (req, res) => {
+// @DESCRIPTION Bind verified Google identity to the recovery request
+// @ROUTE       GET /api/v1/recovery/google/callback
+// @ACCESS      Public (valid recovery proof session; Google identity required for success)
+const finishGoogleProof = asyncHandler(async (req, res) => {
   const proof = req.session?.recoveryProof;
   if (req.session) {
     delete req.session.recoveryProof;
@@ -257,7 +285,10 @@ export const finishGoogleProof = asyncHandler(async (req, res) => {
   );
 });
 
-export const customerMessage = asyncHandler(async (req, res) => {
+// @DESCRIPTION Send a customer message on a recovery request
+// @ROUTE       POST /api/v1/recovery/message
+// @ACCESS      Public (verified recovery tracking token)
+const customerMessage = asyncHandler(async (req, res) => {
   requireRecoveryEnabled();
   const text = safeText(req.body.message);
   if (!text) fail(400, "Enter a message.");
@@ -275,7 +306,10 @@ export const customerMessage = asyncHandler(async (req, res) => {
   });
   json(res, null, "Message sent.");
 });
-export const cancelRecovery = asyncHandler(async (req, res) => {
+// @DESCRIPTION Cancel an eligible recovery request
+// @ROUTE       POST /api/v1/recovery/cancel
+// @ACCESS      Public (verified recovery tracking token)
+const cancelRecovery = asyncHandler(async (req, res) => {
   await transaction(async (session) => {
     const record = await findTracked(req.body.token, session);
     if (!ACTIVE_RECOVERY_STATUSES.includes(record.status) || record.status === "disputed")
@@ -285,7 +319,10 @@ export const cancelRecovery = asyncHandler(async (req, res) => {
   });
   json(res, null, "Recovery cancelled.");
 });
-export const disputeRecovery = asyncHandler(async (req, res) => {
+// @DESCRIPTION Dispute recovery using the old email warning link
+// @ROUTE       POST /api/v1/recovery/dispute
+// @ACCESS      Public (valid dispute token)
+const disputeRecovery = asyncHandler(async (req, res) => {
   const hash = tokenHash(req.body.token);
   await transaction(async (session) => {
     const record = await Recovery.findOne({
@@ -299,8 +336,12 @@ export const disputeRecovery = asyncHandler(async (req, res) => {
   json(res, null, "Recovery has been stopped. Contact support to investigate.");
 });
 
+// * Exclude recovery secrets from staff projections.
 const staffProjection = "-trackingHash -disputeHash -noticeKey";
-export const listRecoveries = asyncHandler(async (req, res) => {
+// @DESCRIPTION List verified recovery requests for staff review
+// @ROUTE       GET /api/v1/recovery/admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
+const listRecoveries = asyncHandler(async (req, res) => {
   const status = safeText(req.query.status, 40),
     search = safeText(req.query.search, 120);
   const filter = { verifiedAt: { $ne: null } };
@@ -339,7 +380,10 @@ export const listRecoveries = asyncHandler(async (req, res) => {
     enabled: recoveryEnabled(),
   });
 });
-export const recoveryDetail = asyncHandler(async (req, res) => {
+// @DESCRIPTION Return recovery details, audit and available staff actions
+// @ROUTE       GET /api/v1/recovery/admin/:id
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
+const recoveryDetail = asyncHandler(async (req, res) => {
   assertId(req.params.id);
   const record = await Recovery.findOne({ _id: req.params.id, verifiedAt: { $ne: null } })
     .select(staffProjection)
@@ -358,13 +402,17 @@ export const recoveryDetail = asyncHandler(async (req, res) => {
     allowedActions: recoveryEnabled() ? availableStaffActions(record, req.user) : [],
   });
 });
+// ? Revalidate staff identity and serialize security-sensitive mutations.
 const checkedStaff = async (actor, session) =>
   User.findOneAndUpdate(
     { ...identityFilter(actor), role: actor.role, isVerified: true },
     { $inc: { staffVerificationSerial: 1 } },
     { session, timestamps: false },
   );
-export const staffAction = asyncHandler(async (req, res) => {
+// @DESCRIPTION Execute an allowed staff recovery action
+// @ROUTE       POST /api/v1/recovery/admin/:id/action
+// @ACCESS      Admin or Super Admin (enrolled; action-specific role and step-up checks)
+const staffAction = asyncHandler(async (req, res) => {
   requireRecoveryEnabled();
   assertId(req.params.id);
   const action = safeText(req.body.action, 40),
@@ -517,3 +565,19 @@ export const staffAction = asyncHandler(async (req, res) => {
   });
   json(res, null, "Recovery request updated.");
 });
+
+export {
+  submitRecovery,
+  recoveryStatus,
+  verifyRecoveryEmail,
+  provePassword,
+  prepareGoogleProof,
+  requireGoogleProofSession,
+  finishGoogleProof,
+  customerMessage,
+  cancelRecovery,
+  disputeRecovery,
+  listRecoveries,
+  recoveryDetail,
+  staffAction,
+};

@@ -112,9 +112,9 @@ const login = asyncHandler(async (req, res) => {
   });
 });
 
-// @DESCRIPTION Log out by clearing the JWT cookie
+// @DESCRIPTION Revoke the presented valid session and clear its JWT cookie
 // @ROUTE       POST /api/v1/auth/logout
-// @ACCESS      Public
+// @ACCESS      Public (valid session required for revocation)
 const logout = asyncHandler(async (req, res) => {
   const token = req.cookies?.jwt || req.headers.authorization?.split(" ")[1];
   let decoded;
@@ -140,7 +140,7 @@ const logout = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Verify email via token
 // @ROUTE       POST /api/v1/auth/verify-email
-// @ACCESS      Public
+// @ACCESS      Authenticated (email verification not required)
 const verifyEmail = asyncHandler(async (req, res) => {
   const { token } = req.body;
   if (!validToken(token)) fail(400, "Invalid or expired verification link.");
@@ -173,6 +173,9 @@ const verifyEmail = asyncHandler(async (req, res) => {
   res.json({ success: true, message: "Email verified. Sign in again." });
 });
 
+// @DESCRIPTION Resend the authenticated user email verification link
+// @ROUTE       POST /api/v1/auth/resend-verification
+// @ACCESS      Authenticated (email verification not required)
 const resendVerification = asyncHandler(async (req, res) => {
   if (req.user.isVerified)
     return res.json({ success: true, message: "Your email is already verified." });
@@ -248,7 +251,7 @@ const forgotPassword = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Reset password using a token
 // @ROUTE       POST /api/v1/auth/reset-password
-// @ACCESS      Public
+// @ACCESS      Public (valid password reset token)
 const resetPassword = asyncHandler(async (req, res) => {
   const { token, newPassword } = req.body;
   if (!validToken(token)) fail(400, "Invalid or expired reset link. Request a new one.");
@@ -339,7 +342,7 @@ const resetPassword = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Change password while logged in
 // @ROUTE       POST /api/v1/auth/change-password
-// @ACCESS      Authenticated
+// @ACCESS      Authenticated (verified account)
 const changePassword = asyncHandler(async (req, res) => {
   const { currentPassword, newPassword } = req.body;
   if (typeof currentPassword !== "string") fail(400, "Enter your current password.");
@@ -397,9 +400,9 @@ const changePassword = asyncHandler(async (req, res) => {
   res.json({ success: true, message: "Password changed" });
 });
 
-// @DESCRIPTION Google OAuth callback
+// @DESCRIPTION Complete Google OAuth sign-in
 // @ROUTE       GET /api/v1/auth/google/callback
-// @ACCESS      Public
+// @ACCESS      Public (successful Google OAuth authentication)
 const googleCallback = asyncHandler(async (req, res) => {
   const user = req.user;
   if (!user?.isActive)
@@ -418,7 +421,7 @@ const googleCallback = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Get the currently authenticated user
 // @ROUTE       GET /api/v1/auth/me
-// @ACCESS      Authenticated
+// @ACCESS      Authenticated (email verification not required)
 const getMe = asyncHandler(async (req, res) => {
   const user = await User.findById(req.user._id).select("-password");
   res.json({ success: true, data: user });
@@ -426,7 +429,7 @@ const getMe = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Return the current avatar's original image bytes through this API origin
 // @ROUTE       GET /api/v1/auth/me/avatar/source
-// @ACCESS      Authenticated
+// @ACCESS      Authenticated (verified account)
 const getAvatarSource = asyncHandler(async (req, res) => {
   const user = await User.findById(req.user._id).select("avatarPublicId");
   if (!user) {
@@ -456,7 +459,7 @@ const getAvatarSource = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Add a new shipping address
 // @ROUTE       POST /api/v1/auth/me/addresses
-// @ACCESS      Authenticated
+// @ACCESS      Authenticated (verified account)
 const addAddress = asyncHandler(async (req, res) => {
   const { label, name, phone, line1, line2, city, state, isDefault } = req.body;
   const user = await User.findById(req.user._id);
@@ -489,7 +492,7 @@ const addAddress = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Update user profile, optionally including a new avatar upload
 // @ROUTE       PUT /api/v1/auth/me or POST /api/v1/auth/me/avatar
-// @ACCESS      Authenticated
+// @ACCESS      Authenticated (verified account)
 const updateMe = asyncHandler(async (req, res) => {
   const { name, email, phone } = req.body;
   const user = await User.findById(req.user._id);
@@ -587,7 +590,7 @@ const updateMe = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Delete the authenticated user's profile picture
 // @ROUTE       DELETE /api/v1/auth/me/avatar
-// @ACCESS      Authenticated
+// @ACCESS      Authenticated (verified account)
 const deleteAvatar = asyncHandler(async (req, res) => {
   const user = await User.findById(req.user._id);
   if (!user) {
@@ -620,7 +623,7 @@ const deleteAvatar = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Remove a shipping address
 // @ROUTE       DELETE /api/v1/auth/me/addresses/:addressId
-// @ACCESS      Authenticated
+// @ACCESS      Authenticated (verified account)
 const deleteAddress = asyncHandler(async (req, res) => {
   const { addressId } = req.params;
   const user = await User.findById(req.user._id);
@@ -647,7 +650,7 @@ const deleteAddress = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Update an existing shipping address
 // @ROUTE       PUT /api/v1/auth/me/addresses/:addressId
-// @ACCESS      Authenticated
+// @ACCESS      Authenticated (verified account)
 const updateAddress = asyncHandler(async (req, res) => {
   const { addressId } = req.params;
   const { label, name, phone, line1, line2, city, state, isDefault } = req.body;
@@ -686,7 +689,7 @@ const updateAddress = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Set the default shipping address
 // @ROUTE       PATCH /api/v1/auth/me/addresses/:addressId/default
-// @ACCESS      Authenticated
+// @ACCESS      Authenticated (verified account)
 const setAddressDefault = asyncHandler(async (req, res) => {
   const { addressId } = req.params;
   const user = await User.findById(req.user._id);

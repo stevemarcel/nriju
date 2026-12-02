@@ -1,11 +1,13 @@
-// Centralized error handler - never exposes stack traces or DB internals
+// ? Forward an unmatched route to the centralized error handler.
 const notFound = (req, res, next) => {
   const error = new Error(`Not Found - ${req.originalUrl}`);
   res.status(404);
   next(error);
 };
 
-const errorHandler = (err, req, res, next) => {
+// ? Return safe client errors without exposing database internals or stack traces.
+// ! Express identifies error middleware by its four positional parameters.
+const errorHandler = (err, _req, res, _next) => {
   // Mongoose duplicate key
   if (err.code === 11000) {
     const field = Object.keys(err.keyPattern || err.keyValue || {})[0];

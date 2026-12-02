@@ -21,6 +21,7 @@ import {
 
 import { confirmPickup } from "../controllers/pickupController.js";
 
+// Checkout, order history and fulfilment routes.
 const router = Router();
 
 router.post("/", auth, createOrder);
@@ -31,7 +32,7 @@ router.get("/all", auth, admin, getAllOrders);
 router.get("/checkout-attempt", auth, getCheckoutAttempt);
 router.post("/checkout-attempt/close", auth, closeCheckout);
 
-// Owners can view their orders; administrators can view any order.
+// Financial documents and handoff codes are owner-only; order details also allow administrators.
 router.get("/:id/receipt", auth, getPaymentReceipt);
 router.get("/:id/refunds/:reference/confirmation", auth, getRefundConfirmation);
 router.get("/:id", auth, getOrderById);

@@ -23,8 +23,11 @@ import {
   recordProductDeleted,
 } from "../utils/productActivity.js";
 
+// * Supported product types.
 const PRODUCT_TYPES = ["cooked", "packaged", "fresh"];
+// * Maximum product image count.
 const MAX_PRODUCT_IMAGES = 10;
+// * Supported product measurement units.
 const PRODUCT_UNITS = [
   "portion",
   "bowl",
@@ -40,6 +43,7 @@ const PRODUCT_UNITS = [
   "250g",
   "500g",
 ];
+// * Administrative sort options.
 const ADMIN_PRODUCT_SORT_OPTIONS = {
   name_asc: { name: 1, _id: 1 },
   name_desc: { name: -1, _id: 1 },
@@ -52,6 +56,7 @@ const ADMIN_PRODUCT_SORT_OPTIONS = {
   stock_desc: { stock: -1, _id: -1 },
 };
 
+// * Public storefront sort options.
 const SORT_OPTIONS = {
   newest: "-createdAt -_id",
   price_asc: "price _id",
@@ -60,6 +65,7 @@ const SORT_OPTIONS = {
   popular: "-salesCount -_id",
 };
 
+// ? Parse the product multipart form payload.
 const parseFormPayload = (req, res) => {
   if (req.body?.payload === undefined) return req.body || {};
 
@@ -80,8 +86,10 @@ const parseFormPayload = (req, res) => {
   }
 };
 
+// ? Escape literal search text for a regular expression.
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+// ? Validate and calculate pagination parameters.
 const getPagination = (req, res, defaultLimit = 20) => {
   const page = Number(req.query.page ?? 1);
   const limit = Number(req.query.limit ?? defaultLimit);
@@ -99,6 +107,7 @@ const getPagination = (req, res, defaultLimit = 20) => {
   return { page, limit, skip: (page - 1) * limit };
 };
 
+// ? Validate a boolean form value.
 const parseBoolean = (value, label) => {
   if (value === true || value === "true") return true;
   if (value === false || value === "false") return false;
@@ -109,9 +118,11 @@ const parseBoolean = (value, label) => {
   throw error;
 };
 
+// ? Parse a boolean only when supplied.
 const parseOptionalBoolean = (value, label) =>
   value === undefined ? undefined : parseBoolean(value, label);
 
+// ? Validate a non-negative integer field.
 const parseNonNegativeInteger = (value, label, { nullable = false, defaultValue } = {}) => {
   if (value === undefined) return defaultValue;
   if (nullable && (value === null || value === "")) return null;
@@ -135,11 +146,13 @@ const parseNonNegativeInteger = (value, label, { nullable = false, defaultValue 
   return parsed;
 };
 
+// ? Parse an optional non-negative integer field.
 const parseOptionalNonNegativeInteger = (value, label, defaultValue = 0) => {
   if (value === undefined || value === null || value === "") return defaultValue;
   return parseNonNegativeInteger(value, label);
 };
 
+// ? Normalize submitted product tags.
 const parseTags = (value) => {
   if (value === undefined || value === null || value === "") return [];
 
@@ -170,6 +183,7 @@ const parseTags = (value) => {
   return [...new Set(tags.map((tag) => tag.trim()).filter(Boolean))];
 };
 
+// ? Validate the existing product image list.
 const parseImageList = (value) => {
   if (value === undefined) return undefined;
   if (!Array.isArray(value)) {
@@ -217,6 +231,7 @@ const parseImageList = (value) => {
   return [...new Set(images)];
 };
 
+// ? Validate the requested category.
 const assertCategoryExists = async (categoryId, res) => {
   if (!mongoose.isValidObjectId(categoryId)) {
     res.status(400);
@@ -232,6 +247,7 @@ const assertCategoryExists = async (categoryId, res) => {
   return category;
 };
 
+// ? Extract the public ID of a managed image.
 const extractCloudinaryPublicId = (url) => {
   if (!url || typeof url !== "string") return null;
 
@@ -268,6 +284,7 @@ const extractCloudinaryPublicId = (url) => {
   }
 };
 
+// ? Remove managed image assets during cleanup.
 const cleanupCloudinaryImages = async (urls = []) => {
   const publicIds = [...new Set(urls.map(extractCloudinaryPublicId).filter(Boolean))];
   if (!publicIds.length) return;
@@ -283,6 +300,7 @@ const cleanupCloudinaryImages = async (urls = []) => {
   });
 };
 
+// ? Upload submitted product images.
 const uploadProductFiles = async (files = []) => {
   if (!files.length) return [];
 
@@ -304,6 +322,7 @@ const uploadProductFiles = async (files = []) => {
   return uploaded;
 };
 
+// ? Build administrative product filters.
 const buildAdminProductQuery = async (req, res) => {
   const { isActive, category, stockFilter, search } = req.query;
   const query = {};
@@ -361,6 +380,7 @@ const buildAdminProductQuery = async (req, res) => {
   return query;
 };
 
+// ? Build public storefront product filters.
 const buildPublicProductQuery = async (req, res) => {
   const { category, search, minPrice, maxPrice, type, sort } = req.query;
 
@@ -503,7 +523,7 @@ const getProductBySlug = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Create a product (admin).
 // @ROUTE       POST /api/v1/products
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const createProduct = asyncHandler(async (req, res) => {
   const body = parseFormPayload(req, res);
   const {
@@ -641,7 +661,7 @@ const createProduct = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Update a product (admin).
 // @ROUTE       PUT /api/v1/products/:id
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const updateProduct = asyncHandler(async (req, res) => {
   const body = parseFormPayload(req, res);
   if (!mongoose.isValidObjectId(req.params.id)) {
@@ -816,7 +836,7 @@ const updateProduct = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION List all products, including archived products (admin).
 // @ROUTE       GET /api/v1/products/all
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const getAllProducts = asyncHandler(async (req, res) => {
   const { page, limit, skip } = getPagination(req, res, 20);
   const query = await buildAdminProductQuery(req, res);
@@ -848,7 +868,7 @@ const getAllProducts = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Archive or permanently delete a product (admin).
 // @ROUTE       DELETE /api/v1/products/:id
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const deleteProduct = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) {
     res.status(400);
@@ -967,7 +987,7 @@ const deleteProduct = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Get product statistics for the admin products page.
 // @ROUTE       GET /api/v1/products/stats
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const getProductStats = asyncHandler(async (req, res) => {
   const query = await buildAdminProductQuery(req, res);
 

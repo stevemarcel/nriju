@@ -6,8 +6,10 @@ import Cart from "../models/Cart.js";
 import { PUBLIC_PRODUCT_FIELDS, publicProductSummary } from "../utils/format.js";
 import { computeAvailableStock } from "../services/inventoryService.js";
 
+// ? Normalize a cart item product identifier.
 const productIdOf = (item) => String(item.product?._id ?? item.product ?? "");
 
+// ? Load or create the account cart.
 const getOrCreateCart = async (userId) => {
   try {
     return await Cart.findOneAndUpdate(
@@ -21,13 +23,16 @@ const getOrCreateCart = async (userId) => {
   }
 };
 
+// ? Raise a request error with its HTTP status.
 const fail = (status, message) => {
   throw Object.assign(new Error(message), { status });
 };
+// ? Reject invalid cart quantities.
 const validateQuantity = (quantity) => {
   if (!Number.isSafeInteger(quantity) || quantity <= 0)
     fail(400, "Quantity must be a positive whole number.");
 };
+// ? Load an available product for a cart mutation.
 const availableProduct = async (id, session) => {
   if (typeof id !== "string" || !mongoose.isValidObjectId(id)) fail(400, "Invalid product ID.");
   const product = await Product.findOne({ _id: id, isActive: true }).session(session);
@@ -41,6 +46,7 @@ const availableProduct = async (id, session) => {
   return { product, available };
 };
 
+// ? Serialize cart mutations in a transaction.
 const mutateCart = async (userId, work) => {
   await getOrCreateCart(userId);
   const session = await mongoose.startSession();
@@ -57,6 +63,7 @@ const mutateCart = async (userId, work) => {
   }
 };
 
+// ? Project available cart items for the customer response.
 const publicCartItems = async (cart) => {
   await cart.populate({
     path: "items.product",
@@ -75,7 +82,7 @@ const publicCartItems = async (cart) => {
 
 // @DESCRIPTION Get current user's cart
 // @ROUTE       GET /api/v1/cart
-// @ACCESS      Authenticated
+// @ACCESS      Authenticated (verified account)
 const getCart = asyncHandler(async (req, res) => {
   const cart = await getOrCreateCart(req.user._id);
   res.json({ success: true, data: await publicCartItems(cart) });
@@ -83,7 +90,7 @@ const getCart = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Add or update an item in the cart
 // @ROUTE       POST /api/v1/cart/items
-// @ACCESS      Authenticated
+// @ACCESS      Authenticated (verified account)
 const addToCart = asyncHandler(async (req, res) => {
   const { productId, quantity = 1 } = req.body;
   validateQuantity(quantity);
@@ -110,7 +117,7 @@ const addToCart = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Merge a guest cart into the current account
 // @ROUTE       POST /api/v1/cart/merge
-// @ACCESS      Authenticated
+// @ACCESS      Authenticated (verified account)
 const mergeCart = asyncHandler(async (req, res) => {
   const { items } = req.body;
   if (!Array.isArray(items) || items.length > 200) fail(400, "Invalid guest cart.");
@@ -150,7 +157,7 @@ const mergeCart = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Update cart item quantity
 // @ROUTE       PUT /api/v1/cart/items/:productId
-// @ACCESS      Authenticated
+// @ACCESS      Authenticated (verified account)
 const updateCartItem = asyncHandler(async (req, res) => {
   const { quantity } = req.body;
   const { productId } = req.params;
@@ -168,7 +175,7 @@ const updateCartItem = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Remove an item from the cart
 // @ROUTE       DELETE /api/v1/cart/items/:productId
-// @ACCESS      Authenticated
+// @ACCESS      Authenticated (verified account)
 const removeCartItem = asyncHandler(async (req, res) => {
   const { productId } = req.params;
 
@@ -181,7 +188,7 @@ const removeCartItem = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Clear the entire cart
 // @ROUTE       DELETE /api/v1/cart
-// @ACCESS      Authenticated
+// @ACCESS      Authenticated (verified account)
 const clearCart = asyncHandler(async (req, res) => {
   await mutateCart(req.user._id, async (cart) => {
     cart.items = [];

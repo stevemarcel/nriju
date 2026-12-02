@@ -8,6 +8,7 @@ import {
 } from "../controllers/newsletterController.js";
 import { auth, admin } from "../middleware/auth.js";
 
+// Newsletter subscription and administration routes.
 const router = Router();
 
 // Public subscription endpoint

@@ -22,19 +22,24 @@ import {
   validToken,
 } from "../utils/authSecurity.js";
 
+// * Email change approval lifetime.
 const EXPIRY_MS = 30 * 60 * 1000;
+// * Minimum interval between email change requests.
 const COOLDOWN_MS = 60 * 1000;
+// ? Return a generic unavailable email-change error.
 const unavailable = () =>
   fail(
     400,
     "This link is invalid, expired, or already used. Start a new request from your account.",
   );
+// ? Build the pending email-change request filter.
 const pendingFor = (user) => ({
   user: user._id,
   oldEmail: user.email,
   sessionVersion: user.sessionVersion ?? 0,
   expiresAt: { $gt: new Date() },
 });
+// ? Build the approval email for the requested address.
 const approvalEmail = (request, side, raw) => {
   const url = clientLink("/confirm-email-change", raw);
   const to = side === "old" ? request.oldEmail : request.newEmail;
@@ -55,14 +60,20 @@ const approvalEmail = (request, side, raw) => {
   };
 };
 
-export const getEmailChange = asyncHandler(async (req, res) => {
+// @DESCRIPTION Get the current account email change status
+// @ROUTE       GET /api/v1/auth/email-change
+// @ACCESS      Authenticated (verified account)
+const getEmailChange = asyncHandler(async (req, res) => {
   const record = await EmailChangeRequest.findOne(pendingFor(req.user)).select(
     "newEmail oldConfirmed newConfirmed expiresAt",
   );
   res.json({ success: true, data: record });
 });
 
-export const requestEmailChange = asyncHandler(async (req, res) => {
+// @DESCRIPTION Request an email change and send approval links
+// @ROUTE       POST /api/v1/auth/email-change
+// @ACCESS      Authenticated (verified account)
+const requestEmailChange = asyncHandler(async (req, res) => {
   const user = req.user;
   const newEmail = normalizeEmail(req.body.email);
   if (!user.isVerified) fail(403, "Verify your current email first.");
@@ -126,7 +137,10 @@ export const requestEmailChange = asyncHandler(async (req, res) => {
   res.json({ success: true, message: "Confirmation links sent to both addresses." });
 });
 
-export const cancelEmailChange = asyncHandler(async (req, res) => {
+// @DESCRIPTION Cancel the current account email change request
+// @ROUTE       DELETE /api/v1/auth/email-change
+// @ACCESS      Authenticated (verified account)
+const cancelEmailChange = asyncHandler(async (req, res) => {
   const result = await EmailChangeRequest.deleteOne(pendingFor(req.user));
   if (result.deletedCount)
     recordActivity(req, {
@@ -140,7 +154,10 @@ export const cancelEmailChange = asyncHandler(async (req, res) => {
   res.json({ success: true, message: "Email change cancelled." });
 });
 
-export const getEmailChangeDetails = asyncHandler(async (req, res) => {
+// @DESCRIPTION Return email change approval details for a valid token
+// @ROUTE       POST /api/v1/auth/email-change/details
+// @ACCESS      Public (valid email change token)
+const getEmailChangeDetails = asyncHandler(async (req, res) => {
   const { token } = req.body;
   if (!validToken(token)) unavailable();
   const hash = hashToken(token);
@@ -170,7 +187,10 @@ export const getEmailChangeDetails = asyncHandler(async (req, res) => {
   });
 });
 
-export const confirmEmailChange = asyncHandler(async (req, res) => {
+// @DESCRIPTION Confirm an email change approval using its token
+// @ROUTE       POST /api/v1/auth/email-change/confirm
+// @ACCESS      Public (valid email change token)
+const confirmEmailChange = asyncHandler(async (req, res) => {
   const { token } = req.body;
   if (!validToken(token)) unavailable();
   const hash = hashToken(token);
@@ -269,3 +289,11 @@ export const confirmEmailChange = asyncHandler(async (req, res) => {
       : "Confirmed. The other inbox must also approve.",
   });
 });
+
+export {
+  getEmailChange,
+  requestEmailChange,
+  cancelEmailChange,
+  getEmailChangeDetails,
+  confirmEmailChange,
+};

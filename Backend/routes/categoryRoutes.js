@@ -9,6 +9,7 @@ import {
 import { auth, admin } from "../middleware/auth.js";
 import { uploadCategoryImageFiles } from "../middleware/upload.js";
 
+// Catalogue category routes.
 const router = Router();
 
 router.get("/", getCategories);

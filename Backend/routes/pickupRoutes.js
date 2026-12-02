@@ -6,7 +6,9 @@ import {
   reissuePickupCode,
   confirmPickup,
 } from "../controllers/pickupController.js";
+// Scoped pickup operations routes.
 const router = Router();
+// ! Verify account access before applying location scope in the controllers.
 router.use(auth, (req, res, next) =>
   ["pickupStaff", "admin", "superAdmin"].includes(req.user.role)
     ? next()

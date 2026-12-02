@@ -9,6 +9,7 @@ import {
 } from "../controllers/reviewController.js";
 import { auth, admin } from "../middleware/auth.js";
 
+// Product reviews and moderation routes.
 const router = Router();
 
 // Admin moderation routes must come before the public /:productId route.

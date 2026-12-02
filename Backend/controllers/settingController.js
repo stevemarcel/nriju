@@ -2,6 +2,7 @@ import asyncHandler from "express-async-handler";
 import mongoose from "mongoose";
 import Setting from "../models/Setting.js";
 
+// * Setting keys that require non-negative integer values.
 const NON_NEGATIVE_INTEGER_KEYS = new Set([
   "delivery_fee_own",
   "delivery_fee_thirdparty",
@@ -9,6 +10,7 @@ const NON_NEGATIVE_INTEGER_KEYS = new Set([
   "pay_on_delivery_max_order_kobo",
 ]);
 
+// ? Validate and normalize a setting according to its key.
 const normalizeSettingValue = (key, value) => {
   if (["delivery_states_own", "delivery_states_thirdparty"].includes(key)) {
     if (typeof value !== "string" || value.length > 2000) {
@@ -55,7 +57,7 @@ const normalizeSettingValue = (key, value) => {
 // @DESCRIPTION Get public settings (delivery fees, business info)
 // @ROUTE       GET /api/v1/settings/public
 // @ACCESS      Public
-const getPublicSettings = asyncHandler(async (req, res) => {
+const getPublicSettings = asyncHandler(async (_req, res) => {
   const keys = [
     "business_name",
     "business_phone",
@@ -90,15 +92,15 @@ const getPublicSettings = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Get all settings (admin)
 // @ROUTE       GET /api/v1/settings
-// @ACCESS      Admin
-const getSettings = asyncHandler(async (req, res) => {
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
+const getSettings = asyncHandler(async (_req, res) => {
   const settings = await Setting.find().sort("key");
   res.json({ success: true, data: settings });
 });
 
 // @DESCRIPTION Update a setting (admin)
 // @ROUTE       PUT /api/v1/settings/:key
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const updateSetting = asyncHandler(async (req, res) => {
   const { key } = req.params;
   const value = normalizeSettingValue(key, req.body.value);
@@ -114,7 +116,7 @@ const updateSetting = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Update multiple settings at once (admin)
 // @ROUTE       PUT /api/v1/settings
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const updateSettings = asyncHandler(async (req, res) => {
   const updates = req.body;
   if (!updates || typeof updates !== "object" || Array.isArray(updates)) {

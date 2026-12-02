@@ -8,6 +8,7 @@ import {
 } from "../controllers/courierController.js";
 import { auth, courier } from "../middleware/auth.js";
 
+// Assigned courier operations routes.
 const router = Router();
 router.use(auth, courier);
 router.get("/orders", listCourierOrders);

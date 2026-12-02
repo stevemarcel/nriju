@@ -13,13 +13,16 @@ import {
 } from "../services/inventoryService.js";
 import { recordInventoryActivity } from "../utils/inventoryActivity.js";
 
+// ? Set the response status and raise a request error.
 const fail = (res, message, status = 400) => {
   res.status(status);
   throw new Error(message);
 };
 
+// ? Escape literal search text for a regular expression.
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+// ? Validate and calculate pagination parameters.
 const getPagination = (req, res, defaultLimit = 10) => {
   const page = Number(req.query.page ?? 1);
   const limit = Number(req.query.limit ?? defaultLimit);
@@ -34,6 +37,7 @@ const getPagination = (req, res, defaultLimit = 10) => {
   return { page, limit, skip: (page - 1) * limit };
 };
 
+// ? Validate an integer stock quantity.
 const parseQuantity = (value, label = "Quantity", { allowZero = false } = {}) => {
   if (value === undefined || value === null || value === "") {
     const error = new Error(`${label} is required.`);
@@ -54,6 +58,7 @@ const parseQuantity = (value, label = "Quantity", { allowZero = false } = {}) =>
 };
 
 // Money fields sent to the API are integer kobo, consistent with Product.price.
+// ? Parse optional integer-kobo acquisition cost.
 const parseOptionalKobo = (value, label = "Unit cost") => {
   if (value === undefined || value === null || value === "") return undefined;
   const amount = Number(value);
@@ -65,12 +70,14 @@ const parseOptionalKobo = (value, label = "Unit cost") => {
   return amount;
 };
 
+// ? Validate the product identifier.
 const parseProductId = (productId, res) => {
   if (!mongoose.isValidObjectId(productId)) {
     fail(res, "Invalid product ID.");
   }
 };
 
+// ? Execute inventory changes in a transaction.
 const runInTransaction = async (callback) => {
   const session = await mongoose.startSession();
   let result;
@@ -84,6 +91,7 @@ const runInTransaction = async (callback) => {
   }
 };
 
+// ? Build inventory filters from the request.
 const getInventoryQuery = (req, res) => {
   const { search, category, stockFilter, isActive } = req.query;
   const query = {};
@@ -138,7 +146,7 @@ const getInventoryQuery = (req, res) => {
 
 // @DESCRIPTION List products with their current inventory valuation.
 // @ROUTE       GET /api/v1/inventory
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const getInventory = asyncHandler(async (req, res) => {
   const { page, limit, skip } = getPagination(req, res, 10);
   const query = getInventoryQuery(req, res);
@@ -262,7 +270,7 @@ const getInventory = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Get inventory valuation and stock health statistics.
 // @ROUTE       GET /api/v1/inventory/stats
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const getInventoryStats = asyncHandler(async (_req, res) => {
   const [activeProducts, lowStock, outOfStock, [valuation]] = await Promise.all([
     Product.countDocuments({ isActive: true }),
@@ -355,7 +363,7 @@ const getInventoryStats = asyncHandler(async (_req, res) => {
 
 // @DESCRIPTION List physical batches for a product.
 // @ROUTE       GET /api/v1/inventory/:productId/batches
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const getProductBatches = asyncHandler(async (req, res) => {
   parseProductId(req.params.productId, res);
   const product = await Product.findById(req.params.productId).select("name unit stock");
@@ -377,7 +385,7 @@ const getProductBatches = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION List stock movement history.
 // @ROUTE       GET /api/v1/inventory/movements
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const getInventoryMovements = asyncHandler(async (req, res) => {
   const { page, limit, skip } = getPagination(req, res, 25);
   const { productId, type, direction } = req.query;
@@ -413,7 +421,7 @@ const getInventoryMovements = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Add a new stock batch.
 // @ROUTE       POST /api/v1/inventory/:productId/add
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const addStock = asyncHandler(async (req, res) => {
   parseProductId(req.params.productId, res);
   const quantity = parseQuantity(req.body.quantity);
@@ -473,7 +481,7 @@ const addStock = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Remove stock using FIFO batch consumption.
 // @ROUTE       POST /api/v1/inventory/:productId/remove
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const removeStock = asyncHandler(async (req, res) => {
   parseProductId(req.params.productId, res);
   const quantity = parseQuantity(req.body.quantity);
@@ -513,7 +521,7 @@ const removeStock = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Reconcile stock to a physical count.
 // @ROUTE       POST /api/v1/inventory/:productId/adjust
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const adjustStockDirect = asyncHandler(async (req, res) => {
   parseProductId(req.params.productId, res);
   const quantity = parseQuantity(req.body.quantity, "Physical stock count", {
@@ -573,7 +581,7 @@ const adjustStockDirect = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Record damaged stock.
 // @ROUTE       POST /api/v1/inventory/:productId/damage
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const damageStock = asyncHandler(async (req, res) => {
   parseProductId(req.params.productId, res);
   const quantity = parseQuantity(req.body.quantity);
@@ -614,7 +622,7 @@ const damageStock = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Record inspected, resalable customer returns as a new batch.
 // @ROUTE       POST /api/v1/inventory/:productId/return
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const returnStock = asyncHandler(async (req, res) => {
   parseProductId(req.params.productId, res);
   const quantity = parseQuantity(req.body.quantity);

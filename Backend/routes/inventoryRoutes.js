@@ -12,6 +12,7 @@ import {
 } from "../controllers/inventoryController.js";
 import { auth, admin } from "../middleware/auth.js";
 
+// Administrative stock and movement routes.
 const router = express.Router();
 
 router.use(auth, admin);

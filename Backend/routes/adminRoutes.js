@@ -12,6 +12,7 @@ import {
 import { auth, admin } from "../middleware/auth.js";
 import { uploadAvatar } from "../middleware/upload.js";
 
+// Administrative reporting and account management routes.
 const router = Router();
 
 // Every admin route requires an authenticated user first so req.user is populated

@@ -4,7 +4,8 @@ import { hashToken } from "../utils/authSecurity.js";
 import RevokedSession from "../models/RevokedSession.js";
 import User from "../models/User.js";
 
-// JWT verification - prefers HttpOnly cookie, falls back to Authorization header
+// ? Authenticate a session, optionally allowing an unverified email address.
+// ! Prefer the HttpOnly cookie; accept an Authorization header as a fallback.
 const authenticate = (allowUnverified = false) =>
   asyncHandler(async (req, res, next) => {
     const token = req.cookies?.jwt || req.headers.authorization?.split(" ")[1];
@@ -17,7 +18,7 @@ const authenticate = (allowUnverified = false) =>
     let decoded;
     try {
       decoded = jwt.verify(token, process.env.JWT_SECRET);
-    } catch (error) {
+    } catch {
       res.status(401);
       throw new Error("Your session has expired. Please log in again");
     }
@@ -54,9 +55,11 @@ const authenticate = (allowUnverified = false) =>
     next();
   });
 
+// * Authentication policies for verified-only and unverified account routes.
 const auth = authenticate();
 const authUnverified = authenticate(true);
 
+// ? Require enrolled authenticators for administrative staff.
 export const requireStaffEnrollment = (req, res, next) => {
   if (["admin", "superAdmin"].includes(req.user?.role) && req.user.staffAuthenticatorReady !== true)
     return res.status(403).json({
@@ -67,7 +70,7 @@ export const requireStaffEnrollment = (req, res, next) => {
   next();
 };
 
-// Admin or super admin only
+// ? Require an administrative role and staff authenticator enrollment.
 const admin = asyncHandler(async (req, res, next) => {
   if (!req.user || (req.user.role !== "admin" && req.user.role !== "superAdmin")) {
     res.status(403);
@@ -76,7 +79,7 @@ const admin = asyncHandler(async (req, res, next) => {
   return requireStaffEnrollment(req, res, next);
 });
 
-// Super admin only - cannot be edited or deleted by other admins
+// ? Require the Super Admin role and staff authenticator enrollment.
 const superAdmin = asyncHandler(async (req, res, next) => {
   if (!req.user || req.user.role !== "superAdmin") {
     res.status(403);
@@ -85,6 +88,7 @@ const superAdmin = asyncHandler(async (req, res, next) => {
   return requireStaffEnrollment(req, res, next);
 });
 
+// ? Restrict the route to courier accounts.
 const courier = asyncHandler(async (req, res, next) => {
   if (!req.user || req.user.role !== "courier") {
     res.status(403);

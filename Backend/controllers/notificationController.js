@@ -5,6 +5,7 @@ import Order from "../models/Order.js";
 import User from "../models/User.js";
 import { createUserNotification } from "../services/notificationService.js";
 
+// ? Validate notification pagination parameters.
 const parsePagination = (req) => {
   const page = Number(req.query.page ?? 1);
   const limit = Number(req.query.limit ?? 20);
@@ -23,6 +24,9 @@ const parsePagination = (req) => {
   return { page, limit, skip: (page - 1) * limit };
 };
 
+// @DESCRIPTION List the current account notifications with pagination
+// @ROUTE       GET /api/v1/notifications
+// @ACCESS      Authenticated (verified account)
 const getNotifications = asyncHandler(async (req, res) => {
   const { page, limit, skip } = parsePagination(req);
   const query = { user: req.user._id };
@@ -41,6 +45,9 @@ const getNotifications = asyncHandler(async (req, res) => {
   });
 });
 
+// @DESCRIPTION Count unread notifications for the current account
+// @ROUTE       GET /api/v1/notifications/unread-count
+// @ACCESS      Authenticated (verified account)
 const getUnreadCount = asyncHandler(async (req, res) => {
   const unread = await Notification.countDocuments({
     user: req.user._id,
@@ -49,6 +56,9 @@ const getUnreadCount = asyncHandler(async (req, res) => {
   res.json({ success: true, data: { unread } });
 });
 
+// @DESCRIPTION Mark an owned notification as read
+// @ROUTE       PATCH /api/v1/notifications/:id/read
+// @ACCESS      Authenticated (verified account)
 const markRead = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) {
     res.status(400);
@@ -69,6 +79,9 @@ const markRead = asyncHandler(async (req, res) => {
   res.json({ success: true, data: notification });
 });
 
+// @DESCRIPTION Mark all notifications for the current account as read
+// @ROUTE       PATCH /api/v1/notifications/read-all
+// @ACCESS      Authenticated (verified account)
 const markAllRead = asyncHandler(async (req, res) => {
   await Notification.updateMany(
     { user: req.user._id, read: false },
@@ -77,6 +90,9 @@ const markAllRead = asyncHandler(async (req, res) => {
   res.json({ success: true, message: "All notifications marked as read." });
 });
 
+// @DESCRIPTION Get optional notification preferences
+// @ROUTE       GET /api/v1/notifications/preferences
+// @ACCESS      Authenticated (verified account)
 const getPreferences = asyncHandler(async (req, res) => {
   res.json({
     success: true,
@@ -87,6 +103,9 @@ const getPreferences = asyncHandler(async (req, res) => {
   });
 });
 
+// @DESCRIPTION Update optional notification preferences
+// @ROUTE       PATCH /api/v1/notifications/preferences
+// @ACCESS      Authenticated (verified account)
 const updatePreferences = asyncHandler(async (req, res) => {
   const keys = ["reviewRemindersEnabled", "promotionalNotificationsEnabled"];
   const changes = Object.fromEntries(Object.entries(req.body || {}));
@@ -109,6 +128,9 @@ const updatePreferences = asyncHandler(async (req, res) => {
   });
 });
 
+// @DESCRIPTION Dismiss an owned review reminder and stop future reminders
+// @ROUTE       PATCH /api/v1/notifications/:id/dismiss-review
+// @ACCESS      Authenticated (verified account)
 const dismissReviewReminder = asyncHandler(async (req, res) => {
   const notification = await Notification.findOne({
     _id: req.params.id,
@@ -138,6 +160,9 @@ const dismissReviewReminder = asyncHandler(async (req, res) => {
   res.json({ success: true });
 });
 
+// @DESCRIPTION Create a notification for an active account
+// @ROUTE       POST /api/v1/notifications
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const createNotification = asyncHandler(async (req, res) => {
   const { userId, type, title, message, link } = req.body;
   if (!mongoose.isValidObjectId(userId)) {

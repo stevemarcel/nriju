@@ -14,8 +14,10 @@ import {
   finishEnrollment,
   regenerate,
 } from "../controllers/staffAuthenticatorController.js";
+// Staff verification and authenticator management routes.
 const router = Router();
-router.use((req, res, next) => {
+// ! Prevent caching and referrer disclosure on staff verification routes.
+router.use((_req, res, next) => {
   res.set({
     "Cache-Control": "no-store",
     "Referrer-Policy": "no-referrer",
@@ -42,7 +44,8 @@ router.get("/google/callback", googleCallback);
 router.post("/enrollment", beginEnrollment);
 router.post("/enrollment/confirm", finishEnrollment);
 router.post("/codes", regenerate);
-router.use((error, req, res, next) => {
+// ! Keep internal verification failures out of the client response.
+router.use((error, _req, res, next) => {
   if (res.headersSent) return next(error);
   const code = Number(
     error.status || error.statusCode || (res.statusCode >= 400 ? res.statusCode : 500),

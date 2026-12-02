@@ -6,6 +6,7 @@ import {
   uploadCategoryToCloudinary,
 } from "../utils/cloudinaryUtils.js";
 
+// ? Parse the category multipart form payload.
 const parseFormPayload = (req, res) => {
   if (req.body?.payload === undefined) return req.body || {};
 
@@ -29,7 +30,7 @@ const parseFormPayload = (req, res) => {
 // @DESCRIPTION List all active categories
 // @ROUTE       GET /api/v1/categories
 // @ACCESS      Public
-const getCategories = asyncHandler(async (req, res) => {
+const getCategories = asyncHandler(async (_req, res) => {
   const categories = await Category.find({ isActive: true }).sort("sortOrder");
   res.json({ success: true, data: categories });
 });
@@ -48,7 +49,7 @@ const getCategoryBySlug = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Create a category (admin)
 // @ROUTE       POST /api/v1/categories
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const createCategory = asyncHandler(async (req, res) => {
   const body = parseFormPayload(req, res);
   const { name, description, image, isActive, sortOrder } = body;
@@ -82,7 +83,7 @@ const createCategory = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Update a category (admin)
 // @ROUTE       PUT /api/v1/categories/:id
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const updateCategory = asyncHandler(async (req, res) => {
   const body = parseFormPayload(req, res);
   const category = await Category.findById(req.params.id);
@@ -140,7 +141,7 @@ const updateCategory = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Soft-delete a category (admin)
 // @ROUTE       DELETE /api/v1/categories/:id
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const deleteCategory = asyncHandler(async (req, res) => {
   const category = await Category.findById(req.params.id);
   if (!category) {

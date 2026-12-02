@@ -38,10 +38,13 @@ const PICKUP_SEARCH_FIELDS = [
 // * Pickup queue statuses.
 const PICKUP_QUEUE_STATUSES = ["ready", "attention", "incoming"];
 
+// ? Raise a request error with its HTTP status.
 const fail = (message, status = 400) => {
   throw Object.assign(new Error(message), { status, statusCode: status });
 };
+// ? Validate a pickup order identifier.
 const validId = (id) => typeof id === "string" && mongoose.isValidObjectId(id);
+// ? Build a pickup queue status filter.
 const statusFilter = (tab, now) => {
   const ready = { status: "ready_for_pickup" };
   const usable = {
@@ -79,6 +82,9 @@ const statusFilter = (tab, now) => {
     return { status: { $in: ["confirmed", "preparing", "ready_for_pickup", "picked_up"] } };
   fail("Invalid pickup status filter.");
 };
+// @DESCRIPTION List pickup locations within the actor scope
+// @ROUTE       GET /api/v1/pickup/locations
+// @ACCESS      Pickup staff (assigned locations), Admin or Super Admin (staff authenticator enrolled for admins)
 const listLocations = asyncHandler(async (req, res) => {
   const filter = isAdmin(req.user) ? {} : { _id: { $in: req.user.pickupLocationIds || [] } };
   const data = await PickupLocation.find(filter)
@@ -96,6 +102,9 @@ const listLocations = asyncHandler(async (req, res) => {
   }
   res.json({ success: true, data });
 });
+// @DESCRIPTION List pickup orders within the actor scope
+// @ROUTE       GET /api/v1/pickup/orders
+// @ACCESS      Pickup staff (assigned locations), Admin or Super Admin (staff authenticator enrolled for admins)
 const listOrders = asyncHandler(async (req, res) => {
   const { locationId, tab = "ready", search = "" } = req.query;
   const page = Number(req.query.page || 1);
@@ -120,7 +129,8 @@ const listOrders = asyncHandler(async (req, res) => {
   const now = new Date();
   const day = new Date(now.getTime() + 3600000);
   day.setUTCHours(0, 0, 0, 0);
-  day.setTime(day.getTime() - 3600000); // Lagos midnight
+  // ! Convert local midnight in Lagos to its UTC instant.
+  day.setTime(day.getTime() - 3600000);
   const query = { $and: [scope, statusFilter(tab, now)] };
   if (search.trim()) {
     const pattern = search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
@@ -156,6 +166,7 @@ const listOrders = asyncHandler(async (req, res) => {
     stats: { ready, attention, incoming, collectedToday },
   });
 });
+// ? Execute pickup changes in a transaction.
 const transaction = async (work) => {
   const session = await mongoose.startSession();
   let result;
@@ -168,6 +179,7 @@ const transaction = async (work) => {
     await session.endSession();
   }
 };
+// ? Reload the actor and check scoped pickup eligibility.
 const findReady = async (req, session) => {
   if (!validId(req.params.id)) fail("Invalid order ID.");
   const actor = await User.findById(req.user._id).session(session);
@@ -186,6 +198,7 @@ const findReady = async (req, session) => {
   if (!paymentEligible(order)) fail("Order payment is not eligible for pickup.", 409);
   return order;
 };
+// ? Record pickup activity in the same transaction.
 const audit = (req, order, action, description, changes, session) =>
   ActivityLog.create(
     [
@@ -205,6 +218,9 @@ const audit = (req, order, action, description, changes, session) =>
     ],
     { session },
   );
+// @DESCRIPTION Reissue a code for an eligible scoped pickup order
+// @ROUTE       POST /api/v1/pickup/orders/:id/handoff-code/reissue
+// @ACCESS      Pickup staff (assigned locations), Admin or Super Admin (staff authenticator enrolled for admins)
 const reissuePickupCode = asyncHandler(async (req, res) => {
   const data = await transaction(async (session) => {
     const order = await findReady(req, session);
@@ -239,6 +255,9 @@ const reissuePickupCode = asyncHandler(async (req, res) => {
     data,
   });
 });
+// @DESCRIPTION Confirm an eligible pickup handoff and record offline payment when required
+// @ROUTE       POST /api/v1/pickup/orders/:id/confirm or POST /api/v1/orders/:id/confirm-pickup
+// @ACCESS      POST /api/v1/pickup/orders/:id/confirm: Pickup staff (assigned locations), Admin or Super Admin (staff authenticator enrolled for admins); POST /api/v1/orders/:id/confirm-pickup: Admin or Super Admin (staff authenticator enrolled)
 const confirmPickup = asyncHandler(async (req, res) => {
   const { otp, amount, method, reference = "" } = req.body;
   if (typeof otp !== "string" || !/^\d{6}$/.test(otp)) fail("Enter the six-digit pickup code.");

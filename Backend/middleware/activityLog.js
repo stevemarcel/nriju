@@ -2,9 +2,9 @@ import asyncHandler from "express-async-handler";
 import ActivityLog from "../models/ActivityLog.js";
 import { getActivityActorLabel } from "../utils/activityUtils.js";
 
-// Captures successful mutations after authentication. Controllers can set
+// ? Capture successful mutations after authentication. Controllers can set
 // req.activity for a detailed business description and structured changes.
-// Logging is fire-and-forget and must never block the original response.
+// ! Logging is fire-and-forget and must never block the original response.
 const activityLog = asyncHandler(async (req, res, next) => {
   const originalSend = res.send;
 
@@ -65,6 +65,7 @@ const activityLog = asyncHandler(async (req, res, next) => {
   next();
 });
 
+// ? Resolve an activity entity from the request path.
 const inferEntity = (req) => {
   const path = req.path.toLowerCase();
   if (path.includes("/products")) return "product";
@@ -78,6 +79,7 @@ const inferEntity = (req) => {
   return "system";
 };
 
+// ? Build a fallback activity description when the controller supplies none.
 const inferDescription = (req, entity) => {
   const actor = getActivityActorLabel(req);
   const entityId = req.params?.id || "unknown";

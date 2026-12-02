@@ -9,6 +9,7 @@ import {
   lockCoupon,
 } from "../services/couponService.js";
 
+// ? Run coupon changes in a transaction.
 const withCouponTransaction = async (id, callback) => {
   const session = await mongoose.startSession();
   try {
@@ -21,6 +22,7 @@ const withCouponTransaction = async (id, callback) => {
   }
 };
 
+// ? Raise a coupon conflict error.
 const conflict = (message) => {
   const error = new Error(message);
   error.statusCode = 409;
@@ -29,7 +31,7 @@ const conflict = (message) => {
 
 // @DESCRIPTION Validate a coupon code against a cart
 // @ROUTE       POST /api/v1/coupons/validate
-// @ACCESS      Public (used at checkout)
+// @ACCESS      Public
 const validateCoupon = asyncHandler(async (req, res) => {
   const { code, subtotal, items } = req.body;
   if (typeof code !== "string" || !code.trim()) {
@@ -79,15 +81,15 @@ const validateCoupon = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION List all coupons (admin)
 // @ROUTE       GET /api/v1/coupons
-// @ACCESS      Admin
-const getCoupons = asyncHandler(async (req, res) => {
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
+const getCoupons = asyncHandler(async (_req, res) => {
   const coupons = await Coupon.find().sort("-createdAt");
   res.json({ success: true, data: coupons });
 });
 
 // @DESCRIPTION Create a new coupon (admin)
 // @ROUTE       POST /api/v1/coupons
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const createCoupon = asyncHandler(async (req, res) => {
   const {
     code,
@@ -127,7 +129,7 @@ const createCoupon = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Update a coupon (admin)
 // @ROUTE       PUT /api/v1/coupons/:id
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const updateCoupon = asyncHandler(async (req, res) => {
   const allowed = [
     "code",
@@ -203,7 +205,7 @@ const updateCoupon = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Delete a coupon (admin)
 // @ROUTE       DELETE /api/v1/coupons/:id
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const deleteCoupon = asyncHandler(async (req, res) => {
   const coupon = await withCouponTransaction(req.params.id, async (coupon, session) => {
     if (await countCouponReservations(coupon._id, session)) {

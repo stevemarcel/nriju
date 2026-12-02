@@ -44,8 +44,10 @@ import {
 } from "../services/reviewReminderService.js";
 import { issueHandoffOtp } from "../services/handoffOtpService.js";
 
+// * Supported fulfilment methods.
 const DELIVERY_METHODS = ["own", "thirdparty", "pickup"];
 
+// ? Raise a request error with its HTTP status.
 const fail = (message, status = 400) => {
   const error = new Error(message);
   error.status = status;
@@ -53,8 +55,10 @@ const fail = (message, status = 400) => {
   throw error;
 };
 
+// ? Escape literal search text for a regular expression.
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
+// ? Validate and calculate pagination parameters.
 const getPagination = (req, defaultLimit = 10) => {
   const page = Number(req.query.page ?? 1);
   const limit = Number(req.query.limit ?? defaultLimit);
@@ -65,6 +69,7 @@ const getPagination = (req, defaultLimit = 10) => {
   return { page, limit, skip: (page - 1) * limit };
 };
 
+// ? Execute order changes in a transaction.
 const runInTransaction = async (callback, options) => {
   const session = await mongoose.startSession();
   let result;
@@ -78,6 +83,7 @@ const runInTransaction = async (callback, options) => {
   }
 };
 
+// ? Calculate acquisition cost from reserved stock allocations.
 const calculateCostOfGoodsSold = (allocations) => {
   if (!allocations.length || allocations.some((allocation) => allocation.unitCost == null)) {
     return null;
@@ -88,6 +94,7 @@ const calculateCostOfGoodsSold = (allocations) => {
   );
 };
 
+// ? Populate order relations for response projection.
 const populateOrder = (query) =>
   query
     .populate("items.product", "name images")
@@ -96,6 +103,7 @@ const populateOrder = (query) =>
     .populate("assignedCourier", "name email phone")
     .populate("pickupLocation.location", "name code addressLine city state openingHours");
 
+// ? Find an order owned by the checkout attempt user.
 const findCheckoutOrder = (user, key, session) => {
   const query = Order.findOne({ user, checkoutKey: key }).select("+checkoutFingerprint");
   return session ? query.session(session) : query;
@@ -103,7 +111,7 @@ const findCheckoutOrder = (user, key, session) => {
 
 // @DESCRIPTION Find a previously submitted checkout belonging to the authenticated user.
 // @ROUTE       GET /api/v1/orders/checkout-attempt
-// @ACCESS      Authenticated
+// @ACCESS      Authenticated (verified account)
 const getCheckoutAttempt = asyncHandler(async (req, res) => {
   const key = checkoutKey(req.get("Idempotency-Key"));
   res.set("Cache-Control", "no-store");
@@ -114,7 +122,7 @@ const getCheckoutAttempt = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Close an uncommitted checkout or recover the order that won the race.
 // @ROUTE       POST /api/v1/orders/checkout-attempt/close
-// @ACCESS      Authenticated
+// @ACCESS      Authenticated (verified account)
 const closeCheckout = asyncHandler(async (req, res) => {
   const key = checkoutKey(req.get("Idempotency-Key"));
   const attempt = await closeCheckoutAttempt(req.user._id, key);
@@ -129,7 +137,7 @@ const closeCheckout = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Create a new authenticated order and reserve its stock FIFO.
 // @ROUTE       POST /api/v1/orders
-// @ACCESS      Authenticated
+// @ACCESS      Authenticated (verified account)
 const createOrder = asyncHandler(async (req, res) => {
   const key = checkoutKey(req.get("Idempotency-Key"));
   const intent = checkoutIntent(req.body);
@@ -302,7 +310,7 @@ const createOrder = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Get the authenticated user's order history.
 // @ROUTE       GET /api/v1/orders
-// @ACCESS      Authenticated
+// @ACCESS      Authenticated (verified account)
 const getMyOrders = asyncHandler(async (req, res) => {
   const { page, limit, skip } = getPagination(req, 10);
   const query = { user: req.user._id };
@@ -353,7 +361,7 @@ const getMyOrders = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Get one order for its owner or an administrator.
 // @ROUTE       GET /api/v1/orders/:id
-// @ACCESS      Authenticated (owner or admin)
+// @ACCESS      Authenticated (order owner, Admin or Super Admin)
 const getOrderById = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) fail("Invalid order ID.");
 
@@ -381,7 +389,7 @@ const getOrderById = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Update order status/tracking and restore reserved stock on cancellation.
 // @ROUTE       PATCH /api/v1/orders/:id/status
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const updateOrderStatus = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) fail("Invalid order ID.");
 
@@ -689,7 +697,7 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION List all orders for admin fulfilment.
 // @ROUTE       GET /api/v1/orders/all
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const getAllOrders = asyncHandler(async (req, res) => {
   const { page, limit, skip } = getPagination(req, 20);
   const { status, search, deliveryMethod, paymentStatus, courierAssignment } = req.query;

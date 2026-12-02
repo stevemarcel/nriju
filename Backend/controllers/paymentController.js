@@ -19,9 +19,11 @@ import { authorizeRefund, flagExternalRefund, refreshRefund } from "../services/
 import { staffContext } from "../services/staffAuthenticatorService.js";
 import { refundKind } from "../utils/refundPolicy.js";
 
+// ? Raise a request error with its HTTP status.
 const fail = (message, status = 400) => {
   throw Object.assign(new Error(message), { status, statusCode: status });
 };
+// ? Resolve a trusted checkout callback URL.
 const callbackUrlFor = (requested) => {
   const origins = trustedClientOrigins();
   try {
@@ -31,10 +33,12 @@ const callbackUrlFor = (requested) => {
   } catch {}
   return `${new URL(process.env.CLIENT_URL).origin}/checkout/result`;
 };
+// ? Project the order and its payment state.
 const result = (order) => ({
   status: paymentState(order),
   order: orderPublicView(order),
 });
+// ? Load an owned Paystack order or reject the request.
 const ownerOrder = async (id, user) => {
   if (!mongoose.isValidObjectId(id)) fail("Invalid order ID.");
   const order = await Order.findOne({ _id: id, user });
@@ -42,6 +46,7 @@ const ownerOrder = async (id, user) => {
   if (order.paymentMethod !== "paystack") fail("This is not an online-payment order.", 409);
   return order;
 };
+// ? Validate the provider checkout URL.
 const safeCheckoutUrl = (value) => {
   try {
     const u = new URL(value);
@@ -52,6 +57,7 @@ const safeCheckoutUrl = (value) => {
     return null;
   }
 };
+// ? Report temporary provider verification unavailability.
 const checkUnavailable = () =>
   fail(
     "We could not check the payment with Paystack. Please check your orders before trying again.",
@@ -61,6 +67,9 @@ const checkUnavailable = () =>
 // Reuse an existing checkout reference while its outcome is uncertain; create a
 // new reference only after ALL older attempts are verified unpaid. A write to
 // the order in the reservation transaction serializes competing initializations.
+// @DESCRIPTION Initialize or resume Paystack checkout
+// @ROUTE       POST /api/v1/payments/initialize
+// @ACCESS      Authenticated (order owner only)
 const initializePayment = asyncHandler(async (req, res) => {
   let order = await ownerOrder(req.body.orderId, req.user._id);
   const callback = callbackUrlFor(req.body.callbackUrl);
@@ -204,6 +213,9 @@ const initializePayment = asyncHandler(async (req, res) => {
     data: { status: "checkout", authorization_url: url, reference: reserved.paystackRef },
   });
 });
+// @DESCRIPTION Verify an owned Paystack payment reference
+// @ROUTE       POST /api/v1/payments/verify/:reference
+// @ACCESS      Authenticated (order owner only)
 const verifyPayment = asyncHandler(async (req, res) => {
   const payment = await Payment.findOne({
     paystackRef: req.params.reference,
@@ -220,6 +232,9 @@ const verifyPayment = asyncHandler(async (req, res) => {
   }
   res.json({ success: true, data: result(order) });
 });
+// @DESCRIPTION Refresh payment status for an owned online order
+// @ROUTE       POST /api/v1/payments/orders/:id/check
+// @ACCESS      Authenticated (order owner only)
 const checkOrderPayment = asyncHandler(async (req, res) => {
   const order = await ownerOrder(req.params.id, req.user._id);
   let refreshed;
@@ -231,6 +246,9 @@ const checkOrderPayment = asyncHandler(async (req, res) => {
   }
   res.json({ success: true, data: result(refreshed) });
 });
+// @DESCRIPTION List Paystack payments for administration
+// @ROUTE       GET /api/v1/payments/admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const listPayments = asyncHandler(async (req, res) => {
   const page = Math.max(1, Math.min(10000, parseInt(req.query.page, 10) || 1));
   const query = { provider: "paystack" };
@@ -267,6 +285,9 @@ const listPayments = asyncHandler(async (req, res) => {
     meta: { page, limit: 25, total },
   });
 });
+// @DESCRIPTION Refresh a Paystack payment from provider evidence
+// @ROUTE       POST /api/v1/payments/admin/:id/verify
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const adminVerify = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) fail("Invalid payment ID.");
   const payment = await Payment.findOne({ _id: req.params.id, provider: "paystack" });
@@ -290,13 +311,16 @@ const adminVerify = asyncHandler(async (req, res) => {
 });
 // @DESCRIPTION Authorize or resume a full verified Paystack refund.
 // @ROUTE       POST /api/v1/payments/admin/:id/refund
-// @ACCESS      Super Admin with fresh staff verification
+// @ACCESS      Super Admin (staff authenticator enrolled and fresh staff verification)
 const adminRefund = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id)) fail("Invalid payment ID.");
   skipActivityLog(req);
   const order = await authorizeRefund(staffContext(req), req.params.id, req.body || {});
   res.json({ success: true, data: result(order) });
 });
+// @DESCRIPTION Process signed Paystack charge and refund events
+// @ROUTE       POST /api/v1/payments/webhook
+// @ACCESS      Public endpoint (valid Paystack signature required)
 const handleWebhook = asyncHandler(async (req, res) => {
   const secret = process.env.PAYSTACK_SECRET_KEY;
   const signature = req.get("x-paystack-signature") || "";
@@ -315,8 +339,8 @@ const handleWebhook = asyncHandler(async (req, res) => {
       paystackRef: req.body.data?.reference,
       provider: "paystack",
     });
-    if (payment)
-      await verifyReference(payment); // Webhook payload alone may omit requested_amount.
+    // ! Webhook payload alone may omit requested_amount.
+    if (payment) await verifyReference(payment);
     else
       console.warn(
         "Paystack successful webhook has no local payment reference; inspect Paystack dashboard.",

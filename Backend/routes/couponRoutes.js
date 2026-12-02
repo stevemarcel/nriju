@@ -8,6 +8,7 @@ import {
 } from "../controllers/couponController.js";
 import { auth, admin } from "../middleware/auth.js";
 
+// Coupon validation and management routes.
 const router = Router();
 
 router.post("/validate", validateCoupon);

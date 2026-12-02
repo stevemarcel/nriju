@@ -20,7 +20,9 @@ import {
   staffAction,
 } from "../controllers/accountRecoveryController.js";
 
+// Account recovery routes.
 const router = Router();
+// ? Create a rate limiter for each recovery operation class.
 const limit = (max) =>
   rateLimit({
     windowMs: 15 * 60_000,
@@ -29,11 +31,13 @@ const limit = (max) =>
     legacyHeaders: false,
     message: { success: false, message: "Too many recovery requests. Try again later." },
   });
+// * Recovery limits for submission, public requests, proof and staff actions.
 const submissionLimit = limit(5),
   publicLimit = limit(60),
   proofLimit = limit(10),
   staffLimit = limit(30);
-router.use((req, res, next) => {
+// ! Do not cache recovery responses or expose their URLs as referrers.
+router.use((_req, res, next) => {
   res.set("Cache-Control", "no-store");
   res.set("Referrer-Policy", "no-referrer");
   next();

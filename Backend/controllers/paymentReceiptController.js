@@ -7,7 +7,10 @@ import { renderReceiptPdf, renderRefundPdf } from "../services/receiptPdf.js";
 import { renderReceiptDocument } from "../services/receiptDocument.js";
 import { findRefundConfirmation } from "../services/refundConfirmationService.js";
 
-export const getPaymentReceipt = asyncHandler(async (req, res) => {
+// @DESCRIPTION View or download a verified payment receipt
+// @ROUTE       GET /api/v1/orders/:id/receipt
+// @ACCESS      Authenticated (order owner only)
+const getPaymentReceipt = asyncHandler(async (req, res) => {
   // No admin override: receipts contain private financial information.
   const order =
     mongoose.isValidObjectId(req.params.id) &&
@@ -52,9 +55,9 @@ export const getPaymentReceipt = asyncHandler(async (req, res) => {
 });
 
 // @DESCRIPTION Download a provider-verified refund confirmation
-// @ROUTE GET /api/v1/orders/:id/refunds/:reference/confirmation
-// @ACCESS Private (order owner only)
-export const getRefundConfirmation = asyncHandler(async (req, res) => {
+// @ROUTE       GET /api/v1/orders/:id/refunds/:reference/confirmation
+// @ACCESS      Authenticated (order owner only)
+const getRefundConfirmation = asyncHandler(async (req, res) => {
   res.set({
     "Cache-Control": "private, no-store",
     "X-Content-Type-Options": "nosniff",
@@ -80,3 +83,5 @@ export const getRefundConfirmation = asyncHandler(async (req, res) => {
     });
   }
 });
+
+export { getPaymentReceipt, getRefundConfirmation };

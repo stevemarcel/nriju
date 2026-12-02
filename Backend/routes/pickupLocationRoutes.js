@@ -7,6 +7,7 @@ import {
 } from "../controllers/pickupLocationController.js";
 import { admin, auth } from "../middleware/auth.js";
 
+// Public pickup locations and administrative management routes.
 const router = Router();
 
 router.get("/", getPickupLocations);

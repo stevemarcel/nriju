@@ -26,8 +26,10 @@ import {
 } from "../services/reviewReminderService.js";
 import { formatNairaFromKobo, recordActivity } from "../utils/activityUtils.js";
 
+// * Supported offline collection methods.
 const COLLECTION_METHODS = ["cash", "pos", "transfer"];
 
+// ? Raise a request error with its HTTP status.
 const fail = (message, status = 400) => {
   const error = new Error(message);
   error.status = status;
@@ -35,6 +37,7 @@ const fail = (message, status = 400) => {
   throw error;
 };
 
+// ? Execute courier changes in a transaction.
 const runInTransaction = async (callback) => {
   const session = await mongoose.startSession();
   let result;
@@ -48,6 +51,7 @@ const runInTransaction = async (callback) => {
   }
 };
 
+// ? Record rejected handoff attempts for audit.
 const logRejectedHandoffAttempt = async ({ req, order, context }) => {
   const previousAttempts = Math.max(0, order.handoffOtpAttemptCount - 1);
   try {
@@ -75,6 +79,9 @@ const logRejectedHandoffAttempt = async ({ req, order, context }) => {
   }
 };
 
+// @DESCRIPTION List orders assigned to the authenticated courier
+// @ROUTE       GET /api/v1/courier/orders
+// @ACCESS      Courier (assigned orders only)
 const listCourierOrders = asyncHandler(async (req, res) => {
   const startOfToday = new Date();
   startOfToday.setHours(0, 0, 0, 0);
@@ -108,6 +115,9 @@ const listCourierOrders = asyncHandler(async (req, res) => {
   });
 });
 
+// @DESCRIPTION Assign or reassign a courier to an eligible own-fleet order
+// @ROUTE       PATCH /api/v1/orders/:id/assign-courier
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const assignCourier = asyncHandler(async (req, res) => {
   if (!mongoose.isValidObjectId(req.params.id) || !mongoose.isValidObjectId(req.body.courierId)) {
     fail("A valid order and courier are required.");
@@ -147,6 +157,9 @@ const assignCourier = asyncHandler(async (req, res) => {
   res.json({ success: true, data: order });
 });
 
+// @DESCRIPTION Dispatch an assigned ready order and issue its handoff code
+// @ROUTE       POST /api/v1/courier/orders/:id/start
+// @ACCESS      Courier (assigned orders only)
 const startDelivery = asyncHandler(async (req, res) => {
   const delivery = await runInTransaction(async (session) => {
     const actor = await User.findOne({
@@ -204,6 +217,9 @@ const startDelivery = asyncHandler(async (req, res) => {
   });
 });
 
+// @DESCRIPTION Reissue the handoff code for an eligible assigned delivery
+// @ROUTE       POST /api/v1/courier/orders/:id/handoff-code/reissue
+// @ACCESS      Courier (assigned orders only)
 const reissueHandoffCode = asyncHandler(async (req, res) => {
   const result = await runInTransaction(async (session) => {
     const actor = await User.findOne({
@@ -279,6 +295,9 @@ const reissueHandoffCode = asyncHandler(async (req, res) => {
   });
 });
 
+// @DESCRIPTION Return a valid handoff code for the order owner
+// @ROUTE       GET /api/v1/orders/:id/handoff-code
+// @ACCESS      Authenticated (order owner only)
 const getHandoffCode = asyncHandler(async (req, res) => {
   const order = await Order.findOne({
     _id: req.params.id,
@@ -312,6 +331,9 @@ const getHandoffCode = asyncHandler(async (req, res) => {
   });
 });
 
+// @DESCRIPTION Confirm offline collection and delivery handoff for an assigned order
+// @ROUTE       POST /api/v1/courier/orders/:id/collect
+// @ACCESS      Courier (assigned orders only)
 const confirmCollection = asyncHandler(async (req, res) => {
   const { otp, method, amount, reference = "" } = req.body;
   if (!COLLECTION_METHODS.includes(method)) fail("Select cash, POS, or transfer.");
@@ -427,6 +449,9 @@ const confirmCollection = asyncHandler(async (req, res) => {
   res.json({ success: true, data: orderPublicView(completedOrder) });
 });
 
+// @DESCRIPTION Confirm prepaid delivery handoff for an assigned order
+// @ROUTE       POST /api/v1/courier/orders/:id/handoff
+// @ACCESS      Courier (assigned orders only)
 const confirmPrepaidHandoff = asyncHandler(async (req, res) => {
   const { otp } = req.body;
   if (typeof otp !== "string" || !/^\d{6}$/.test(otp)) fail("Enter the six-digit handoff code.");
@@ -500,6 +525,9 @@ const confirmPrepaidHandoff = asyncHandler(async (req, res) => {
   res.json({ success: true, data: orderPublicView(completedOrder) });
 });
 
+// @DESCRIPTION Reconcile a verified eligible offline collection
+// @ROUTE       PATCH /api/v1/orders/:id/reconcile
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const reconcileCollection = asyncHandler(async (req, res) => {
   const order = await runInTransaction(async (session) => {
     const order = await Order.findById(req.params.id).session(session);

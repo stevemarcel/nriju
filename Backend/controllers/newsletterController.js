@@ -77,7 +77,7 @@ const unsubscribe = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION List subscribers with search and pagination (admin)
 // @ROUTE       GET /api/v1/newsletter
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const getSubscribers = asyncHandler(async (req, res) => {
   const page = Math.max(1, parseInt(req.query.page, 10) || 1);
   const limit = Math.min(100, Math.max(1, parseInt(req.query.limit, 10) || 20));
@@ -100,7 +100,7 @@ const getSubscribers = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Delete a subscriber (admin)
 // @ROUTE       DELETE /api/v1/newsletter/:id
-// @ACCESS      Admin
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const deleteSubscriber = asyncHandler(async (req, res) => {
   const subscriber = await Subscriber.findById(req.params.id);
 
@@ -115,8 +115,8 @@ const deleteSubscriber = asyncHandler(async (req, res) => {
 
 // @DESCRIPTION Export all subscribers as a CSV file (admin)
 // @ROUTE       GET /api/v1/newsletter/export
-// @ACCESS      Admin
-const exportSubscribers = asyncHandler(async (req, res) => {
+// @ACCESS      Admin or Super Admin (staff authenticator enrolled)
+const exportSubscribers = asyncHandler(async (_req, res) => {
   const subscribers = await Subscriber.find().sort("-createdAt").lean();
 
   const escapeCsv = (value) => `"${String(value).replaceAll('"', '""')}"`;

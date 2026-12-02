@@ -11,6 +11,7 @@ import {
 } from "../controllers/notificationController.js";
 import { auth, admin } from "../middleware/auth.js";
 
+// Account notifications and preferences routes.
 const router = Router();
 
 router.get("/", auth, getNotifications);

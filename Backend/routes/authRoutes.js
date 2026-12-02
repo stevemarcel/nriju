@@ -33,7 +33,9 @@ import {
   getEmailChangeDetails,
 } from "../controllers/emailChangeController.js";
 
+// Account authentication and security routes.
 const router = Router();
+// ! Limit repeated security-link and verification requests independently of login attempts.
 const securityLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
   max: 20,
