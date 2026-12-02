@@ -29,11 +29,6 @@ export const unavailable = () =>
   );
 export const safeText = (value, max = 1000) =>
   typeof value === "string" ? value.trim().slice(0, max) : "";
-export const escapeHtml = (value) =>
-  String(value).replace(
-    /[&<>"']/g,
-    (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
-  );
 export const recoveryEmail = (to, subject, text, url, label = "Open Nriju") => ({
   to,
   ...renderEmail({

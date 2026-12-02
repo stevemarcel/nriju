@@ -83,7 +83,7 @@ const run = async () => {
   app.use("/api/v1/inventory", inventoryRoutes);
   app.use("/api/v1/admin", adminRoutes);
 
-  app.use((error, req, res, next) => {
+  app.use((error, _req, res, next) => {
     if (res.headersSent) return next(error);
 
     res

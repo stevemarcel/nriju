@@ -22,7 +22,7 @@ const runSeed = async () => {
     await connectDB();
 
     // ------------------------------------------------------------
-    // Wipe existing data - safe: only collections this script owns
+    // ! Destructive reset: run only against a disposable development database.
     // ------------------------------------------------------------
     await Promise.all([
       Category.deleteMany({}),
@@ -67,7 +67,8 @@ const runSeed = async () => {
       ...rest,
       price: toKobo(rest.price),
       compareAtPrice: rest.compareAtPrice != null ? toKobo(rest.compareAtPrice) : null,
-      stock: 0, // provisional - recomputed from Inventory below
+      // * Provisional stock, recomputed from Inventory below.
+      stock: 0,
       category: categoryMap[categoryName],
       images: rest.images || [],
       createdBy: adminUser._id,
@@ -108,7 +109,8 @@ const runSeed = async () => {
       const available = await computeAvailableStock(product._id);
       product.stock = available;
       totalAvailable += available;
-      await product.save(); // runs hooks; stock already kobo-independent
+      // ! Run model hooks after recomputing available stock.
+      await product.save();
     }
     console.log(`Product.stock recomputed from batches (${totalAvailable} total units).`.green);
 

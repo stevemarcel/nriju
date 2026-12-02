@@ -9,13 +9,6 @@ export const generateToken = (userId, sessionVersion = 0) => {
   });
 };
 
-// JWT refresh token - longer-lived (future use)
-export const generateRefreshToken = (userId) => {
-  return jwt.sign({ userId }, process.env.JWT_REFRESH_SECRET, {
-    expiresIn: "7d",
-  });
-};
-
 // ? Set the HttpOnly session cookie, using Secure in production.
 export const setAuthCookie = (res, token) => {
   res.cookie("jwt", token, {

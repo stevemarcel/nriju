@@ -11,6 +11,8 @@ const ROOT_FILES = [
   "package.json",
   "client/index.html",
   "client/package.json",
+  "client/eslint.config.js",
+  "client/vite.config.js",
 ];
 
 const root = fileURLToPath(new URL("../", import.meta.url));
@@ -93,8 +95,24 @@ if (args.length === 1 && args[0] === "--unit") {
   if (!existsSync(eslint)) {
     console.error("Client ESLint is not installed. Run npm install --prefix client, then retry.");
     valid = false;
-  } else if (!run(process.execPath, [eslint, "src"], { cwd: path.join(root, "client") })) {
-    valid = false;
+  } else {
+    if (!run(process.execPath, [eslint, "src"], { cwd: path.join(root, "client") })) {
+      valid = false;
+    }
+    // ! Run structural rules from the repository root, including backend and maintenance scripts.
+    const structuralArgs = [
+      eslint,
+      "--config",
+      "scripts/cleanup-eslint.config.mjs",
+      "Backend",
+      "scripts",
+      "client/src",
+      "client/eslint.config.js",
+      "client/vite.config.js",
+    ];
+    const structuralPassed = run(process.execPath, structuralArgs);
+    console.log(`Repository structural lint: ${structuralPassed ? "passed" : "failed"}.`);
+    if (!structuralPassed) valid = false;
   }
   console.log("Read-only checks complete. Review warnings; no files were rewritten.");
   process.exitCode = valid ? 0 : 1;

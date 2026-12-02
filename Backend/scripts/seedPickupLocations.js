@@ -8,7 +8,7 @@ import PickupLocation from "../models/PickupLocation.js";
 import pickupLocations from "../seed/pickupLocations.js";
 
 // One-shot pickup-location seed. Idempotent: upserts by `code`, never touches
-// other collections, so existing admin edits to these locations survive.
+// other collections, but existing matching locations have editable fields overwritten.
 const runSeed = async () => {
   try {
     await connectDB();
@@ -19,7 +19,7 @@ const runSeed = async () => {
     for (const location of pickupLocations) {
       const existing = await PickupLocation.findOne({ code: location.code });
       if (existing) {
-        // update all editable fields in place
+        // * Editable fields replaced from the seed for matching location codes.
         const editable = [
           "name",
           "addressLine",

@@ -77,8 +77,8 @@ npm run test:integration
 npm run build --prefix client
 ```
 
-Client lint uses the already declared ESLint and React Hooks plugin. Unused-variable and effect-dependency reports are warnings for manual review; hook-order, debugger, unreachable-code and syntax errors fail the check. It cannot enforce prose quality, reliably identify all dead files or safely reorder components automatically. Do not use `--fix` as a substitute for this workflow.
+Client lint uses the already declared ESLint and React Hooks plugin. Repository structural lint also uses that installed ESLint with `scripts/cleanup-eslint.config.mjs` to reject direct array-literal maps and debugger statements in first-party JS/JSX, and to require a final grouped controller export and consecutive nonempty controller documentation tags. It checks structure only, not the semantic accuracy of route/access labels. Unused-variable and effect-dependency reports are warnings for manual review; hook-order, debugger, unreachable-code and syntax errors fail the check. It cannot enforce prose quality, reliably identify all dead files or safely reorder components automatically. Do not use `--fix` as a substitute for this workflow.
 
-The test command excludes `*Integration.test.js` and removes the existing integration URI and browser opt-in variables from its child environment. Use the workflow audit's dedicated integration instructions for database testing. Keep unit and integration suites, even if they overlap in subject matter: they test different levels of the system.
+The test command excludes `*Integration.test.js` and removes the existing integration URI and browser opt-in variables from its child environment. Use [the disposable integration instructions](phase-2-validation.md) for database testing. Keep unit and integration suites, even if they overlap in subject matter: they test different levels of the system.
 
 Use ASCII hyphens in authored text and comments. The read-only cleanup check rejects U+2014 in first-party source; do not rewrite customer data or generated/vendor files.

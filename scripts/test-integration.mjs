@@ -8,6 +8,7 @@ import mongoose from "mongoose";
 const root = fileURLToPath(new URL("../", import.meta.url));
 const version = "8.2.6";
 const replicaName = "nriju-test";
+// * Each suite receives only its own disposable replica-set URI.
 const suites = [
   ["RECOVERY_TEST_MONGO_URI", "accountRecoveryIntegration.test.js"],
   ["ADMIN_SECURITY_TEST_MONGO_URI", "adminSecurityIntegration.test.js"],
@@ -17,7 +18,7 @@ const suites = [
   ["FULFILMENT_TEST_MONGO_URI", "orderFulfilmentIntegration.test.js"],
 ];
 
-// Never inherit application credentials or dotenv configuration in test children.
+// ! Never inherit application credentials or dotenv configuration in test children.
 const env = Object.fromEntries(
   Object.entries(process.env).filter(([key]) =>
     [
@@ -47,6 +48,7 @@ let child;
 let interrupted = false;
 let interruptCode = 130;
 
+// ? Terminate the runner and its child processes on interruption or timeout.
 function stopChild(proc) {
   if (!proc?.pid || proc.exitCode !== null || proc.signalCode !== null) return;
   if (process.platform === "win32") {
@@ -66,6 +68,7 @@ function stopChild(proc) {
   }
 }
 
+// ? Record interruption and stop the active suite.
 function interrupt(signal) {
   if (interrupted) return;
   interrupted = true;
@@ -78,6 +81,7 @@ const onTerm = () => interrupt("SIGTERM");
 process.on("SIGINT", onInt);
 process.on("SIGTERM", onTerm);
 
+// ? Run one integration suite with a bounded lifetime.
 function runSuite(key, filename, uri) {
   return new Promise((resolve) => {
     const proc = spawn(

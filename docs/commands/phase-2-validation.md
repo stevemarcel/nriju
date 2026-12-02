@@ -4,30 +4,15 @@ Account > Orders > Refunds offers a PDF download only for a provider-verified pr
 
 ## Disposable integration database
 
-Do not use your application database URI, run a seed, or use live Paystack keys. With Docker Desktop running Linux containers, start a dedicated temporary MongoDB replica set from PowerShell. The container binds its published port to loopback only and has no persistent volume. Do not reuse an existing container or database.
+Do not use your application database URI, run a seed, or use live Paystack keys. The current runner uses `mongodb-memory-server` to start its own isolated MongoDB 8.2.6 replica set. Docker is not required. Install root dependencies first; the runner requires an already cached MongoDB binary and disables runtime downloads. On Windows it recognizes `node_modules/.cache/mongodb-memory-server/mongod-x64-win32-8.2.6.exe`; other platforms use the corresponding cached binary. If the binary is missing, provision the exact compatible version deliberately before retrying. Do not point the runner at an application or existing replica set.
 
-```powershell
-docker run --rm -d --name nriju-integration-mongo -p 127.0.0.1:27018:27018 mongo:8.0 --replSet nriju-test --bind_ip_all --port 27018
-```
-
-After MongoDB starts, initialize the replica set once:
-
-```powershell
-docker exec nriju-integration-mongo mongosh --port 27018 --eval "rs.initiate({_id:'nriju-test',members:[{_id:0,host:'127.0.0.1:27018'}]})"
-docker exec nriju-integration-mongo mongosh --port 27018 --eval 'db.hello().isWritablePrimary'
-```
-
-Once the last command returns `true`, run from the project root:
+Run from the project root:
 
 ```powershell
 npm run test:integration
 ```
 
-The runner checks the dedicated replica set, invokes six integration suites sequentially with separate random database names, runs from an empty temporary directory and passes only a small allowlist of system environment variables plus the fixed test URI. Tests use synthetic users and gateway fixtures. The local environment must have the root dependencies installed. This is not an operating-system network sandbox; disconnect external network access if required by your QA policy. The application server is not launched. Inspect the individual test results, not just the aggregate exit code. Stop the container when finished:
-
-```powershell
-docker stop nriju-integration-mongo
-```
+The runner starts on an available loopback port, verifies the replica set, invokes six integration suites sequentially with separate random database names, runs from an empty temporary directory and passes only a small allowlist of system environment variables plus the test URI. It shuts down the replica set and removes its temporary directory on completion or handled interruption. Tests use synthetic users and gateway fixtures. This is not an operating-system network sandbox; disconnect external network access if required by your QA policy. Inspect the individual results as well as the exit code. The application server is not launched.
 
 ## PDF smoke tests
 
