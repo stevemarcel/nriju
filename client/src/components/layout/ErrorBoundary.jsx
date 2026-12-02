@@ -2,15 +2,18 @@ import { Component } from "react";
 import { AlertTriangle, RefreshCw } from "lucide-react";
 
 class ErrorBoundary extends Component {
+  // * Initialize the fallback state.
   constructor(props) {
     super(props);
     this.state = { hasError: false, error: null };
   }
 
+  // ? Capture a render failure for the fallback.
   static getDerivedStateFromError(error) {
     return { hasError: true, error };
   }
 
+  // ? Show the fallback until the boundary is reset.
   render() {
     if (this.state.hasError) {
       return (

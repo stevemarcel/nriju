@@ -5,15 +5,22 @@ import api from "../../services/api";
 import { Truck, LogOut, Store, Menu, X } from "lucide-react";
 import { useState } from "react";
 
+// * Navigation destinations for the staff workspace.
 const nav = [{ to: "/courier", label: "Courier Portal", icon: Truck, end: true }];
 
 const CourierLayout = () => {
+  // * Session actions and routing context.
   const dispatch = useAppDispatch();
   const navigate = useNavigate();
   const location = useLocation();
+  // * Signed-in staff account.
   const { user } = useAppSelector((state) => state.auth);
+  // * Mobile sidebar visibility.
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  // ---
+
+  // ? End the local session and return to the login page.
   const handleLogout = async () => {
     try {
       await api.post("/auth/logout");
@@ -59,6 +66,7 @@ const CourierLayout = () => {
           </Link>
         </div>
 
+        {/* Workspace navigation */}
         <nav className="flex-1 space-y-1 px-3">
           {nav.map((item) => {
             const Icon = item.icon;
@@ -83,6 +91,7 @@ const CourierLayout = () => {
           })}
         </nav>
 
+        {/* Storefront and session actions */}
         <div className="mt-6 border-t border-white/10 p-3">
           <Link
             to="/"

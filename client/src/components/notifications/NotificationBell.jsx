@@ -11,7 +11,9 @@ import {
 } from "../../hooks/useNotifications";
 import NotificationPanel from "./NotificationPanel";
 
+// * Pointer-leave grace period in milliseconds.
 const HOVER_CLOSE_DELAY = 180;
+// ? Render the capped unread count.
 const CountBadge = ({ count }) =>
   count > 0 ? (
     <span className="nr-count" aria-hidden="true">
@@ -20,14 +22,18 @@ const CountBadge = ({ count }) =>
   ) : null;
 
 const NotificationBell = () => {
+  // * Route context for notification links.
   const navigate = useNavigate();
   const location = useLocation();
+  // * Accessible panel identity and competing cart overlay state.
   const panelId = useId();
   const cartOpen = useAppSelector((state) => state.ui.cartDrawerOpen);
-  // Hover is transient; clicking (or keyboard activation) pins the dropdown.
+  // * Desktop hover/pin mode and mobile dialog state.
+  // ! Hover is transient; clicking or keyboard activation pins the dropdown.
   const [desktopMode, setDesktopMode] = useState(null);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [position, setPosition] = useState(null);
+  // * Derived visibility and panel positioning references.
   const desktopOpen = desktopMode !== null;
   const desktopRef = useRef(null);
   const triggerRef = useRef(null);
@@ -36,12 +42,16 @@ const NotificationBell = () => {
   const mobileDialogRef = useRef(null);
   const closeButtonRef = useRef(null);
   const timer = useRef(null);
+  // * Unread count, recent notifications and read actions.
   const { data: unread = 0 } = useUnreadNotificationCount(true);
   const { data, isPending, isError, refetch } = useNotifications({ limit: 7 });
   const { markRead, markAllRead } = useNotificationActions();
   const notifications = data?.data || [];
 
+  // * Prevent background scrolling while the mobile dialog is open.
   usePageScrollLock(mobileOpen);
+
+  // ---
 
   // ? Cancel pending pointer-leave closure when the panel is reused.
   const cancelHoverClose = useCallback(() => {
@@ -65,13 +75,19 @@ const NotificationBell = () => {
     setMobileOpen(false);
   }, [closeDesktop]);
 
+  // ---
+
+  // * Clear pending hover closure on unmount.
   useEffect(() => () => clearTimeout(timer.current), []);
+  // * Close panels after navigation.
   useEffect(() => {
     closeAll();
   }, [location.pathname, location.search, closeAll]);
+  // * Close notifications when the cart opens.
   useEffect(() => {
     if (cartOpen) closeAll();
   }, [cartOpen, closeAll]);
+  // * Reset panels when crossing the desktop breakpoint.
   useEffect(() => {
     const breakpoint = window.matchMedia("(min-width: 768px)");
     const handleBreakpoint = () => closeAll();
@@ -79,9 +95,8 @@ const NotificationBell = () => {
     return () => breakpoint.removeEventListener("change", handleBreakpoint);
   }, [closeAll]);
 
-  // Keep the popup within the viewport even when header actions are crowded.
-  // It is a DOM child of the trigger wrapper so focus and pointer transitions
-  // stay local; no changes to the shared Dropdown component are needed.
+  // * Position the desktop panel and update it on scroll or resize.
+  // ! Keep it within the trigger wrapper so pointer and focus transitions stay local.
   useLayoutEffect(() => {
     if (!desktopOpen) return;
     const update = () => {
@@ -107,6 +122,7 @@ const NotificationBell = () => {
     };
   }, [desktopOpen, closeDesktop]);
 
+  // * Dismiss the desktop panel on outside clicks or Escape.
   useEffect(() => {
     if (!desktopOpen) return;
     const outside = (event) => {
@@ -124,6 +140,7 @@ const NotificationBell = () => {
     };
   }, [desktopOpen, closeDesktop]);
 
+  // * Trap mobile dialog focus and restore it on close.
   useEffect(() => {
     if (!mobileOpen) return;
     // ! Restore focus to the trigger associated with this opening, not a later ref.
@@ -162,15 +179,20 @@ const NotificationBell = () => {
     };
   }, [mobileOpen]);
 
+  // ---
+
+  // ? Mark the selected update as read and follow its link.
   const handleSelect = (notification) => {
     if (!notification.read) markRead.mutate(notification._id);
     closeAll();
     navigate(notification.link || "/account/notifications");
   };
+  // ? Open the full notification history.
   const handleViewAll = () => {
     closeAll();
     navigate("/account/notifications");
   };
+  // * Shared panel data and handlers for both presentation modes.
   const panelProps = {
     notifications,
     unread,
@@ -182,10 +204,12 @@ const NotificationBell = () => {
     onViewAll: handleViewAll,
     markingAll: markAllRead.isPending,
   };
+  // * Accessible trigger label with unread count.
   const label = unread ? `Notifications, ${unread} unread` : "Notifications";
 
   return (
     <>
+      {/* Desktop notification trigger and dropdown */}
       <div
         ref={desktopRef}
         className="relative hidden md:block"
@@ -229,6 +253,7 @@ const NotificationBell = () => {
           <Bell className="h-4 w-4" aria-hidden="true" />
           <CountBadge count={unread} />
         </button>
+        {/* Desktop notification panel */}
         {desktopOpen && (
           <div
             ref={panelRef}
@@ -256,6 +281,7 @@ const NotificationBell = () => {
         )}
       </div>
 
+      {/* Mobile notification trigger */}
       <button
         ref={mobileTriggerRef}
         type="button"
@@ -268,6 +294,7 @@ const NotificationBell = () => {
         <Bell className="h-4 w-4" aria-hidden="true" />
         <CountBadge count={unread} />
       </button>
+      {/* Mobile notification dialog */}
       {mobileOpen &&
         createPortal(
           <div className="fixed inset-0 z-100 md:hidden">

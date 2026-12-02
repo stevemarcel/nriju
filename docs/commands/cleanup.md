@@ -13,7 +13,7 @@ If using an agent that does not automatically read repository instructions, incl
 1. Read full file(s), imports, consumers, entrypoints, scripts and relevant tests. Identify actual stale code, dead branches, commented blocks and debug output. Classify uncertain candidates as review-required.
 2. Explain any proposed UI or behavior changes and keep them out of cleanup until approved. Confirm that no side-effect import, migration or security/operational log is being removed accidentally.
 3. Clean unused symbols and genuinely orphaned comments. Arrange declarations first, then named functions used by rendering, then return, **only where execution order and dependency relationships permit**. Preserve hook order and move any required guard only when safe. Do not inline or extract for hypothetical future use.
-4. Apply Better Comments: `// *` declarations, `// ?` functions, `// !` rationale, `// TODO:` genuine debt; plain section labels and `// ---` separators. All above their code. Keep comments short, retain why, fold trivial transforms. Add JSX labels for distinct UI blocks. Preserve controller route docs; plain one-line comments in AdminPrimitives. Plain JS/CSS/HTML relaxed.
+4. Apply Better Comments: `// *` declarations, `// ?` functions, `// !` rationale, `// TODO:` genuine debt; plain section labels and `// ---` separators. All above their code. Keep comments short, retain why, fold trivial transforms. Add JSX labels for distinct UI blocks. Apply the controller documentation and grouped export rules below; plain one-line comments in AdminPrimitives. Plain JS/CSS/HTML relaxed.
 5. Check navigation icons and shared button/hover classes against `AGENTS.md`; do not change layouts or interaction behaviour under a cleanup-only request. Re-read each edited file, inspect diff and check references. Run read-only checks, unit tests and the client build. Browser-check changed routes if available; use desktop/mobile and existing fixtures. Do not claim unavailable checks succeeded.
 6. Deliver changed-file list, deletion evidence, behavior/UI invariants, test results and unresolved risks. No unrelated edits.
 
@@ -44,11 +44,19 @@ const Example = () => {
 };
 ```
 
+## Backend controller rules
+
+Use `// @DESCRIPTION`, `// @ROUTE`, then `// @ACCESS` directly above every HTTP handler, including handlers used by more than one route. Verify the method, full mounted API path and access requirements against the actual registrations and middleware. Preserve existing access details and document all aliases. Private helpers use the ordinary Better Comments function and rationale labels; do not give them fabricated routes.
+
+Declare all controller functions locally. Export the existing public handlers together in a single `export { ... };` statement at the end of the controller file. Do not use individual `export const` or `export function` declarations. Preserve named exports and handler identity. Apply these rules during the backend application-layer cleanup; do not change routes or authorization to fit a comment.
+
 ## Shell checks (PowerShell or other shells)
 
 ```powershell
+npm run format
 npm run cleanup:check
 npm run test:unit
+npm run test:integration
 npm run build --prefix client
 ```
 

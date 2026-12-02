@@ -58,6 +58,8 @@ const AdminLayout = () => {
   // * Mobile sidebar open state
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  // ---
+
   // ? Handles logout by clearing auth state and redirecting to login
   const handleLogout = async () => {
     try {
@@ -71,6 +73,7 @@ const AdminLayout = () => {
 
   return (
     <div className="min-h-screen bg-background-soft lg:flex">
+      {/* Mobile top bar */}
       <div className="sticky top-0 z-30 flex h-14 items-center justify-between bg-text px-4 text-white lg:hidden">
         <Link to="/admin" className="font-heading font-bold">
           Nriju Admin
@@ -107,6 +110,7 @@ const AdminLayout = () => {
           </Link>
         </div>
 
+        {/* Admin navigation */}
         <nav className="flex-1 space-y-1 px-3">
           {nav.map((item) => {
             const Icon = item.icon;
@@ -131,6 +135,7 @@ const AdminLayout = () => {
           })}
         </nav>
 
+        {/* Storefront and session actions */}
         <div className="mt-6 border-t border-white/10 p-3">
           <Link
             to="/"
@@ -155,6 +160,7 @@ const AdminLayout = () => {
         </div>
       </aside>
 
+      {/* Mobile backdrop */}
       {sidebarOpen && (
         <button
           type="button"
@@ -164,6 +170,7 @@ const AdminLayout = () => {
         />
       )}
 
+      {/* Active admin route */}
       <main className="min-w-0 flex-1">
         <div className="p-4 sm:p-6 lg:p-10">
           <Outlet />

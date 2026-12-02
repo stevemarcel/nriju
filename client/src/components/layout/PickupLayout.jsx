@@ -6,19 +6,26 @@ import { PackageCheck, UserCircle, LogOut, Store, Menu, X } from "lucide-react";
 import { useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 
+// * Navigation destinations for the staff workspace.
 const nav = [
   { to: "/pickup", label: "Pickup Operations", icon: PackageCheck, end: true },
   { to: "/account/profile", label: "My profile", icon: UserCircle },
 ];
 
 const PickupLayout = () => {
+  // * Session actions and routing context.
   const dispatch = useAppDispatch();
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
+  // * Signed-in staff account.
   const { user } = useAppSelector((state) => state.auth);
+  // * Mobile sidebar visibility.
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  // ---
+
+  // ? End the local session and return to the login page.
   const handleLogout = async () => {
     try {
       await api.post("/auth/logout");
@@ -65,6 +72,7 @@ const PickupLayout = () => {
           </Link>
         </div>
 
+        {/* Workspace navigation */}
         <nav className="flex-1 space-y-1 px-3">
           {nav.map((item) => {
             const Icon = item.icon;
@@ -89,6 +97,7 @@ const PickupLayout = () => {
           })}
         </nav>
 
+        {/* Storefront and session actions */}
         <div className="mt-6 border-t border-white/10 p-3">
           <Link
             to="/"

@@ -2,12 +2,16 @@
 
 @theme {
   /* Nriju brand tokens - NR-05 design system */
-  --color-primary: #9a2b21; /* Pepper Red - primary, CTAs, active */
-  --color-secondary: #fcbb31; /* Plantain Yellow - highlights only */
+  /* Pepper Red - primary, CTAs, active */
+  --color-primary: #9a2b21;
+  /* Plantain Yellow - highlights only */
+  --color-secondary: #fcbb31;
   --color-background: #ffffff;
-  --color-background-soft: #fffaf3; /* warm surface, account/admin pages */
+  /* warm surface, account/admin pages */
+  --color-background-soft: #fffaf3;
   --color-surface: #fffaf3;
-  --color-text: #270a0a; /* text-primary */
+  /* text-primary */
+  --color-text: #270a0a;
   --color-text-secondary: #7a7070;
   --color-text-muted: #b7aeb1;
   --color-border: #e5e7eb;

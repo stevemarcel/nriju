@@ -145,6 +145,7 @@ const Footer = () => {
                 <span className="text-white/80">{hours}</span>
               </li>
             </ul>
+            {/* Social links */}
             <div className="flex gap-3 mt-4">
               <a
                 href={instagramUrl}
@@ -168,6 +169,7 @@ const Footer = () => {
           </div>
         </div>
 
+        {/* Copyright */}
         <div className="border-t border-white/10 mt-8 pt-6 text-center text-xs text-white/75">
           <p>© 2026 Nriju. All rights reserved.</p>
         </div>

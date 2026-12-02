@@ -2,6 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react
 import { createPortal } from "react-dom";
 import { ChevronDown } from "lucide-react";
 
+// ? Check whether a trigger intersects the viewport and its clipping ancestors.
 const isElementVisible = (element) => {
   if (!element) return false;
 
@@ -15,7 +16,7 @@ const isElementVisible = (element) => {
     bottom: window.innerHeight,
   };
 
-  // Check every ancestor that clips overflowing content.
+  // ! Each clipping ancestor reduces the visible bounds.
   let parent = element.parentElement;
 
   while (parent && parent !== document.body) {
@@ -69,16 +70,21 @@ const Dropdown = ({
   disabled = false,
   menuRole,
 }) => {
+  // * Uncontrolled visibility and portal coordinates.
   const [internalOpen, setInternalOpen] = useState(false);
   const [menuPosition, setMenuPosition] = useState(null);
 
+  // * Trigger, wrapper and menu references.
   const wrapperRef = useRef(null);
   const triggerRef = useRef(null);
   const menuRef = useRef(null);
   const portalRef = useRef(null);
 
+  // * Resolve visibility for controlled and uncontrolled use.
   const isControlled = controlledOpen !== undefined;
   const open = isControlled ? controlledOpen : internalOpen;
+
+  // ---
 
   // ? Keep controlled and uncontrolled updates consistent for event listeners.
   const setOpen = useCallback(
@@ -94,7 +100,7 @@ const Dropdown = ({
     [isControlled, onOpenChange, open],
   );
 
-  // Close when clicking outside both the trigger and portaled menu.
+  // * Close when clicking outside both the trigger and portaled menu.
   useEffect(() => {
     if (!open) return;
 
@@ -114,7 +120,7 @@ const Dropdown = ({
     };
   }, [open, portal, setOpen]);
 
-  // Position the portaled menu relative to its trigger.
+  // * Position the portaled menu relative to its trigger.
   useLayoutEffect(() => {
     if (!portal || !open) {
       setMenuPosition(null);
@@ -127,7 +133,7 @@ const Dropdown = ({
 
       if (!triggerEl || !menuEl) return;
 
-      // Close the dropdown when its trigger is no longer visible.
+      // ! Close rather than leave a floating menu without a visible trigger.
       if (!isElementVisible(triggerEl)) {
         setMenuPosition(null);
         setOpen(false);
@@ -160,7 +166,7 @@ const Dropdown = ({
 
     updatePosition();
 
-    // Reposition when the page or a scrollable ancestor scrolls.
+    // ! Capture scroll events from nested containers as well as the page.
     window.addEventListener("scroll", updatePosition, true);
     window.addEventListener("resize", updatePosition);
 
@@ -180,6 +186,7 @@ const Dropdown = ({
     };
   }, [portal, open, direction, align, fullWidth, setOpen]);
 
+  // * Trigger presentation using the established semantic hover roles.
   const triggerClass =
     color === "header"
       ? "header-action"
@@ -191,6 +198,7 @@ const Dropdown = ({
             ? `bg-primary/5 nr-hover-tint ${noBorder ? "" : "border border-border"}`
             : "bg-primary text-white nr-hover-primary";
 
+  // * Shared menu content for inline and portaled rendering.
   const menu = (
     <div
       ref={portal ? menuRef : null}
@@ -235,6 +243,7 @@ const Dropdown = ({
         fullWidth ? "w-full block" : "inline-flex"
       } ${align === "right" ? "flex-row-reverse" : ""}`}
     >
+      {/* Dropdown trigger */}
       <button
         ref={triggerRef}
         id={triggerId}
@@ -268,6 +277,7 @@ const Dropdown = ({
         />
       )}
 
+      {/* Inline menu */}
       {!portal && menu}
 
       {/* Render the menu outside the scrollable table */}

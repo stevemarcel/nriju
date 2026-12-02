@@ -1,5 +1,6 @@
 import { Bell, ChevronRight, CreditCard, Package, ShieldCheck, Star, Tag } from "lucide-react";
 
+// * Icons by notification type.
 const TYPE_ICONS = {
   order: Package,
   payment: CreditCard,
@@ -8,6 +9,7 @@ const TYPE_ICONS = {
   promo: Tag,
 };
 
+// ? Format elapsed time using the largest applicable unit.
 const formatRelativeTime = (value) => {
   const timestamp = new Date(value).getTime();
   const seconds = Math.round((timestamp - Date.now()) / 1000);
@@ -48,6 +50,7 @@ const NotificationItem = ({ notification, onSelect, compact = false }) => {
       >
         <Icon className="h-4 w-4" aria-hidden="true" />
       </span>
+      {/* Notification title, message and timestamp */}
       <span className="min-w-0 flex-1">
         <span className="flex items-start gap-2">
           <span className="min-w-0 flex-1 font-heading text-sm font-semibold text-text">
@@ -66,6 +69,7 @@ const NotificationItem = ({ notification, onSelect, compact = false }) => {
           {formatRelativeTime(occurredAt)}
         </span>
       </span>
+      {/* Compact navigation indicator */}
       {compact && (
         <ChevronRight
           className="mt-1 h-4 w-4 shrink-0 text-text-secondary transition-colors group-hover:text-primary"

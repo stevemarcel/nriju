@@ -14,14 +14,18 @@ const MainLayout = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-background-soft">
+      {/* Storefront navigation */}
       <Header />
+      {/* Active route with mobile navigation clearance */}
       <main
         className={`flex-1 ${hideTabs ? "pb-0" : "pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0"}`}
       >
         <Outlet />
       </main>
+      {/* Footer and mobile navigation */}
       <Footer />
       <MobileTabBar />
+      {/* Global cart drawer */}
       <CartDrawer />
     </div>
   );

@@ -10,10 +10,12 @@ import { store } from "./store/store";
 import { queryClient } from "./services/queryClient";
 import App from "./App";
 
+// Shared fonts and design-system styles.
 import "@fontsource-variable/manrope";
 import "@fontsource-variable/bricolage-grotesque";
 import "./styles/index.css";
 
+// ! Keep the provider order so routes can access store, query and document context.
 createRoot(document.getElementById("root")).render(
   <StrictMode>
     <Provider store={store}>

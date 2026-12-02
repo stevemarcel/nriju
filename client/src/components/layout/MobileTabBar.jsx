@@ -24,10 +24,8 @@ const MobileTabBar = () => {
   // * Whether to hide tab bar on admin routes
   const hideTabs = location.pathname.startsWith("/admin");
 
-  // When the user is signed out, the protected tabs don't navigate to
-  // /login directly - they carry the page they actually wanted, so the
-  // login/register page can resume that flow instead of always dropping
-  // them on the account dashboard.
+  // * Mobile destinations, badges and post-login return paths.
+  // ! Signed-out protected tabs preserve the intended destination through login.
   const tabs = [
     { to: "/", label: "Home", icon: Home },
     { to: "/shop", label: "Shop", icon: Search },
@@ -51,6 +49,7 @@ const MobileTabBar = () => {
 
   return (
     <nav className="md:hidden fixed bottom-0 left-0 right-0 z-40 border-t border-primary/15 bg-background shadow-[0_-4px_20px_rgba(39,10,10,0.07)] pb-[env(safe-area-inset-bottom)]">
+      {/* Mobile destinations */}
       <div className="grid grid-cols-5 gap-1 px-2 py-2">
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -62,8 +61,7 @@ const MobileTabBar = () => {
               : tab.label === "Shop"
                 ? location.pathname === "/shop" || location.pathname.startsWith("/product/")
                 : location.pathname === tab.to);
-          // Signed-out tabs point at /login but carry the page they wanted,
-          // so the auth page can resume the original intent.
+          // ! Preserve the protected destination when routing through login.
           const linkState = tab.loginTo ? { from: { pathname: tab.loginTo } } : null;
           return (
             <Link

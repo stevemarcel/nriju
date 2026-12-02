@@ -19,9 +19,11 @@ import {
   X,
 } from "lucide-react";
 
+// * Avatar file validation limits.
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
+// ? Read image bytes into a canvas-safe data URL.
 function blobToDataUrl(blob) {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -31,10 +33,7 @@ function blobToDataUrl(blob) {
   });
 }
 
-function fileToDataUrl(file) {
-  return blobToDataUrl(file);
-}
-
+// ? Derive a fallback avatar from the account name.
 function getInitials(name = "") {
   const parts = name.trim().split(/\s+/).filter(Boolean);
   return (
@@ -58,31 +57,41 @@ const CropAvatar = ({
   error = "",
   onClearError,
 }) => {
+  // * Editor and removal confirmation visibility.
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  // * Source image and crop selection.
   const [src, setSrc] = useState(null);
   const [crop, setCrop] = useState();
   const [completedCrop, setCompletedCrop] = useState(null);
+  // * Source readiness and processing state.
   const [imageLoaded, setImageLoaded] = useState(false);
   const [loadingSource, setLoadingSource] = useState(false);
   const [processing, setProcessing] = useState(false);
+  // * Editor and display error state.
   const [localError, setLocalError] = useState("");
   const [displayImageFailed, setDisplayImageFailed] = useState(false);
+  // * Image, dialog, focus and file-input references.
   const imgRef = useRef(null);
   const dialogRef = useRef(null);
   const previousFocusRef = useRef(null);
   const fileInputRef = useRef(null);
+  // * Source request identity for ignoring stale responses.
   const sourceRequestRef = useRef(0);
 
+  // * Combined request state and visible error.
   const busy = processing || isSaving || isDeleting;
   const visibleError = error || localError;
 
+  // * Lock background scrolling during cropping.
   usePageScrollLock(editOpen);
 
+  // * Retry the displayed image when the saved source changes.
   useEffect(() => {
     setDisplayImageFailed(false);
   }, [initialSrc]);
 
+  // * Handle Escape and retain keyboard focus within the editor.
   useEffect(() => {
     if (!editOpen) return undefined;
 
@@ -119,6 +128,7 @@ const CropAvatar = ({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editOpen, busy]);
 
+  // * Capture and restore focus around the editor.
   useEffect(() => {
     if (!editOpen) return undefined;
     previousFocusRef.current = document.activeElement;
@@ -126,14 +136,18 @@ const CropAvatar = ({
     return () => previousFocusRef.current?.focus?.();
   }, [editOpen]);
 
+  // ---
+
+  // ? Clear local and parent feedback.
   function clearMessages() {
     setLocalError("");
     onClearError?.();
   }
 
+  // ? Close and reset the editor when no save is in progress.
   function closeEditor() {
     if (busy) return;
-    // Ignore any source-image request that is still in flight.
+    // ! Ignore any source-image request that is still in flight.
     sourceRequestRef.current += 1;
     setEditOpen(false);
     setSrc(null);
@@ -145,6 +159,7 @@ const CropAvatar = ({
     clearMessages();
   }
 
+  // ? Load the saved photo or open an empty crop editor.
   async function handleOpenEditor() {
     const requestId = ++sourceRequestRef.current;
     clearMessages();
@@ -154,8 +169,7 @@ const CropAvatar = ({
     setCompletedCrop(null);
     setImageLoaded(false);
 
-    // Fetch the original saved image through the authenticated backend. This makes
-    // it same-origin data before it is drawn to canvas, avoiding canvas CORS taint.
+    // ! Fetch the saved image through the backend to avoid cross-origin canvas taint.
     if (!initialSrc) return;
 
     setLoadingSource(true);
@@ -179,9 +193,10 @@ const CropAvatar = ({
     }
   }
 
+  // ? Validate and load the selected image.
   async function handleFileSelect(event) {
     const file = event.currentTarget.files?.[0];
-    // Reset the field so selecting the same file twice still triggers onChange.
+    // ! Reset the input so selecting the same file twice still triggers onChange.
     event.currentTarget.value = "";
     if (!file) return;
 
@@ -199,12 +214,13 @@ const CropAvatar = ({
       setImageLoaded(false);
       setCrop(undefined);
       setCompletedCrop(null);
-      setSrc(await fileToDataUrl(file));
+      setSrc(await blobToDataUrl(file));
     } catch (err) {
       setLocalError(err?.message || "Could not open that image.");
     }
   }
 
+  // ? Generate and submit the cropped avatar.
   async function handleSaveCrop() {
     const image = imgRef.current;
     if (!image || !imageLoaded || !completedCrop?.width || !completedCrop?.height) {
@@ -219,8 +235,7 @@ const CropAvatar = ({
       const file = await createCroppedImageFile(image, completedCrop, `avatar-${Date.now()}.webp`);
       const success = await onCropped(file);
 
-      // The parent returns false if the API request failed, leaving the user's
-      // crop in place so they can retry or cancel without losing their work.
+      // ! Preserve the crop for retry when the parent reports an API failure.
       if (success !== false) {
         setEditOpen(false);
         setSrc(null);
@@ -237,6 +252,7 @@ const CropAvatar = ({
     }
   }
 
+  // ? Remove the saved avatar after confirmation.
   async function handleConfirmDelete() {
     clearMessages();
     setDeleteOpen(false);
@@ -249,6 +265,7 @@ const CropAvatar = ({
     }
   }
 
+  // ? Initialize the crop to the largest square selection.
   function handleImageLoad(event) {
     const image = event.currentTarget;
     const initialCrop = makeMaxAspectCrop(image.width, image.height, 1);
@@ -259,6 +276,7 @@ const CropAvatar = ({
 
   return (
     <>
+      {/* Current avatar and profile photo actions */}
       <div className="flex flex-col items-center gap-4 rounded-card border border-border-soft bg-background-soft p-5 sm:p-7">
         <div className="h-40 w-40 md:h-60 md:w-60 overflow-hidden rounded-full border-4 border-background bg-accent-soft shadow-soft ring-2 ring-primary/20">
           {initialSrc && !displayImageFailed ? (
@@ -306,6 +324,7 @@ const CropAvatar = ({
         )}
       </div>
 
+      {/* Profile photo editor */}
       {editOpen && (
         <div
           className="fixed inset-0 z-100 flex items-center justify-center overflow-y-auto overscroll-contain bg-text/50 backdrop-blur-sm p-4"
@@ -319,6 +338,7 @@ const CropAvatar = ({
             aria-labelledby="edit-avatar-title"
             className="my-auto w-full max-w-xl rounded-card border border-border-soft bg-background p-5 shadow-2xl sm:p-7"
           >
+            {/* Editor heading and dismiss action */}
             <div className="mb-5 flex items-start justify-between gap-4 border-b border-border-soft pb-4">
               <div>
                 <h2 id="edit-avatar-title" className="font-heading text-xl font-bold text-text">
@@ -339,6 +359,7 @@ const CropAvatar = ({
               </button>
             </div>
 
+            {/* Image loading, crop preview and empty state */}
             <div className="flex min-h-62.5 flex-col items-center justify-center rounded-xl border border-border-soft bg-background-soft p-4">
               {loadingSource ? (
                 <div className="flex flex-col items-center gap-3 py-12 text-sm text-text-secondary">
@@ -387,6 +408,7 @@ const CropAvatar = ({
               </div>
             )}
 
+            {/* File selection, cancel and upload actions */}
             <div className="mt-5 flex flex-wrap items-center justify-center gap-2 sm:justify-end">
               <input
                 ref={fileInputRef}
@@ -430,6 +452,7 @@ const CropAvatar = ({
         </div>
       )}
 
+      {/* Remove photo confirmation */}
       <ConfirmModal
         open={deleteOpen}
         title="Remove profile photo?"

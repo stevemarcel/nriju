@@ -17,7 +17,22 @@ Follow these rules whenever editing this repository. For an explicit cleanup tas
 | `// !`     | Non-obvious transformation, edge case or dependency rationale | Above     |
 | `// TODO:` | Real follow-up or technical debt                              | Above     |
 
-Use plain section labels, and `// ---` between meaningful groups. Do not add trailing comments. Comment above every meaningful declaration and function in a functional component; fold trivial transforms into their parent declaration group. A short purpose label for a declaration satisfies the coverage rule; avoid paraphrasing its syntax. Keep rationale rather than redundant descriptive prose. Add `{/* Label */}` immediately above each distinct JSX block, not trivial wrappers. JSX comments in a conditional expression must be syntactically valid. `AdminPrimitives.jsx` uses plain `//` one-liners, no JSDoc. Backend controllers are exempt from component comment conventions: preserve every `@DESCRIPTION / @ROUTE / @ACCESS` block exactly. Plain JS (non-controller), CSS and HTML only need useful above-code comments. Do not edit vendor/generated sources or license notices.
+Use plain section labels, and `// ---` between meaningful groups. Do not add trailing comments. Comment above every meaningful declaration and function in a functional component; fold trivial transforms into their parent declaration group. A short purpose label for a declaration satisfies the coverage rule; avoid paraphrasing its syntax. Keep rationale rather than redundant descriptive prose. Add `{/* Label */}` immediately above each distinct JSX block, not trivial wrappers. JSX comments in a conditional expression must be syntactically valid. `AdminPrimitives.jsx` uses plain `//` one-liners, no JSDoc. Backend controller handlers follow the controller-specific documentation and export rules below; preserve the meaning of existing route documentation. Plain JS (non-controller), CSS and HTML only need useful above-code comments. Do not edit vendor/generated sources or license notices.
+
+## Backend controller documentation and exports
+
+- Document every HTTP controller handler immediately above its declaration, in this exact order and uppercase spelling:
+
+  ```js
+  // @DESCRIPTION Describe the operation.
+  // @ROUTE GET /api/resource
+  // @ACCESS Public or the actual required role/permission
+  ```
+
+  The example is illustrative. Derive actual methods, mounted paths and access requirements from `Backend/server.js`, the route files and middleware. Include all registered aliases or methods where relevant. Do not invent a route or access policy. Private helpers without a direct HTTP endpoint use `// ?` and `// !` as appropriate; they are not route handlers.
+
+- Declare handlers locally (for example `const getResource = ...`) and export the existing public controller functions together in one named `export { ... };` block at the bottom of the file. Do not use individual `export const` or `export function` declarations in controller files.
+- Preserve handler names, existing exports, middleware, route registrations, asynchronous wrappers and access checks. Do not expose private helpers or change the controller API during cleanup.
 
 ## Separate visual standards
 
@@ -39,4 +54,4 @@ Use plain section labels, and `// ---` between meaningful groups. Do not add tra
 
 ## Process and verification
 
-Read whole files and consumers; list findings and scope; perform only safe changes; re-read the result and review the diff. Run `npm run cleanup:check`, `npm run test:unit`, and `npm run build --prefix client` for changes affecting the client. Where possible, render affected routes in a browser at desktop and mobile sizes, test focus/hover/empty/error states, and check console. Run opt-in integration tests against disposable databases only. Report what actually passed, failed or was not run. If a behavior or visual correction is discovered, stop that change at the proposal stage until approved.
+Read whole files and consumers; list findings and scope; perform only safe changes; re-read the result and review the diff. Use the grouped formatting and validation sequence in `docs/commands/cleanup.md` for each cleanup patch. Where possible, render affected routes in a browser at desktop and mobile sizes, test focus/hover/empty/error states, and check console. Run opt-in integration tests against disposable databases only. Report what actually passed, failed or was not run. If a behavior or visual correction is discovered, stop that change at the proposal stage until approved.

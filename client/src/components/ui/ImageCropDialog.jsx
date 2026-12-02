@@ -10,15 +10,20 @@ import {
 } from "../../utils/imageCrop";
 
 const ImageCropDialog = ({ file, aspect, title, positionLabel, onCancel, onConfirm }) => {
+  // * Source image and crop selection.
   const [src, setSrc] = useState(null);
   const [crop, setCrop] = useState();
   const [completedCrop, setCompletedCrop] = useState(null);
+  // * Crop processing and error feedback.
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState("");
+  // * Image reference used to calculate and export the crop.
   const imageRef = useRef(null);
 
+  // * Lock background scrolling when a file is being cropped.
   usePageScrollLock(Boolean(file));
 
+  // * Load each selected file and abort stale reads on cleanup.
   useEffect(() => {
     if (!file) return undefined;
 
@@ -52,6 +57,9 @@ const ImageCropDialog = ({ file, aspect, title, positionLabel, onCancel, onConfi
 
   if (!file) return null;
 
+  // ---
+
+  // ? Initialize the crop to the largest selection matching the requested aspect.
   const handleImageLoad = (event) => {
     const image = event.currentTarget;
     const initialCrop = makeMaxAspectCrop(image.width, image.height, aspect);
@@ -59,6 +67,7 @@ const ImageCropDialog = ({ file, aspect, title, positionLabel, onCancel, onConfi
     setCompletedCrop(percentCropToPixels(initialCrop, image.width, image.height));
   };
 
+  // ? Export the crop and pass it back to the upload queue.
   const handleApply = async () => {
     if (!imageRef.current || !completedCrop?.width) {
       setError("Adjust the crop area before continuing.");
@@ -87,6 +96,7 @@ const ImageCropDialog = ({ file, aspect, title, positionLabel, onCancel, onConfi
         aria-labelledby="image-crop-title"
         className="my-auto w-full max-w-2xl rounded-card border border-border bg-surface p-5 shadow-2xl sm:p-6"
       >
+        {/* Crop dialog heading and close action */}
         <div className="flex items-start justify-between gap-4">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">
@@ -110,6 +120,7 @@ const ImageCropDialog = ({ file, aspect, title, positionLabel, onCancel, onConfi
           </button>
         </div>
 
+        {/* Crop preview and loading state */}
         <div className="mt-5 flex min-h-72 items-center justify-center overflow-hidden rounded-card border border-border bg-background-soft p-4">
           {src ? (
             <ReactCrop
@@ -133,6 +144,7 @@ const ImageCropDialog = ({ file, aspect, title, positionLabel, onCancel, onConfi
           )}
         </div>
 
+        {/* Crop error feedback */}
         {error ? (
           <p
             role="alert"
@@ -142,6 +154,7 @@ const ImageCropDialog = ({ file, aspect, title, positionLabel, onCancel, onConfi
           </p>
         ) : null}
 
+        {/* Cancel and apply actions */}
         <div className="mt-5 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
           <button
             type="button"

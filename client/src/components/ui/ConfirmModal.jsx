@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { X, AlertCircle, AlertTriangle, CheckCircle } from "lucide-react";
 import usePageScrollLock from "../../hooks/usePageScrollLock";
 
+// * Confirmation icons by variant.
 const ICON_MAP = {
   destructive: AlertTriangle,
   archive: AlertCircle,
@@ -9,6 +10,7 @@ const ICON_MAP = {
   success: CheckCircle,
 };
 
+// * Semantic presentation; action colors use shared button classes.
 const VARIANT_STYLES = {
   destructive: {
     header: "border-rose-600 bg-rose-600",
@@ -65,15 +67,21 @@ export const ConfirmModal = ({
   onConfirm,
   onCancel,
 }) => {
+  // * Lock background scrolling while confirmation is open.
   usePageScrollLock(open);
 
+  // * Transition visibility and animation container.
   const [visible, setVisible] = useState(false);
   const ref = useRef(null);
 
+  // * Open the transition when confirmation is requested.
   useEffect(() => {
     if (open) setVisible(true);
   }, [open]);
 
+  // ---
+
+  // ? Reset the animation class after closing.
   const handleTransitionEnd = () => {
     if (!visible && ref.current) ref.current.classList.remove("animate-in");
   };
@@ -84,11 +92,13 @@ export const ConfirmModal = ({
     setTimeout(onCancel, 150);
   }, [onCancel]);
 
+  // ? Close before invoking the confirmed action.
   const handleConfirm = () => {
     setVisible(false);
     setTimeout(onConfirm, 150);
   };
 
+  // * Handle Escape while the confirmation is visible.
   useEffect(() => {
     const handleKey = (e) => {
       if (!visible) return;
@@ -100,6 +110,7 @@ export const ConfirmModal = ({
 
   if (!open) return null;
 
+  // * Selected semantic presentation.
   const styles = VARIANT_STYLES[variant] || VARIANT_STYLES.destructive;
 
   return (
@@ -108,6 +119,7 @@ export const ConfirmModal = ({
       ref={ref}
       onTransitionEnd={handleTransitionEnd}
     >
+      {/* Dismissible backdrop */}
       <div className="absolute inset-0" onClick={handleCancel} />
       <div
         role="alertdialog"
@@ -118,6 +130,7 @@ export const ConfirmModal = ({
           adminStyle ? "rounded-[20px]" : "rounded-3xl"
         } ${visible ? "scale-100 opacity-100" : "scale-95 opacity-0"}`}
       >
+        {/* Admin header or standard close action */}
         {adminStyle ? (
           <div className={`flex items-center justify-between border-b p-5 ${styles.header}`}>
             <div className="min-w-0">
@@ -186,6 +199,7 @@ export const ConfirmModal = ({
             {description}
           </p>
 
+          {/* Cancel and confirm actions */}
           <div className={`flex w-full gap-3 ${adminStyle ? "mt-6" : "mt-10"}`}>
             <button type="button" onClick={handleCancel} className="btn-neutral flex-1">
               Cancel

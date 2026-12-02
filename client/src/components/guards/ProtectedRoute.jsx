@@ -2,14 +2,15 @@ import { Navigate, useLocation } from "react-router-dom";
 import { useAppSelector } from "../../store/store";
 
 const ProtectedRoute = ({ children }) => {
-  // * Current URL location for redirect after login
+  // * Return location after login.
   const location = useLocation();
 
-  // * Auth state from Redux store
+  // * Current account session.
   const { user, loading } = useAppSelector((s) => s.auth);
 
-  // While the session is being resolved, render nothing to avoid a
-  // flash of protected content before the cookie is checked.
+  // ---
+
+  // ! Show the loading state instead of protected content until the session resolves.
   if (loading)
     return (
       <div
@@ -23,8 +24,8 @@ const ProtectedRoute = ({ children }) => {
         Loading your account…
       </div>
     );
-  // replace, not push: a pushed /login leaves the protected route behind in
-  // history, so Back re-enters it and gets bounced forward again - a trap.
+
+  // ! Replace the history entry to avoid a back-button redirect loop.
   if (!user) return <Navigate to="/login" state={{ from: location }} replace />;
 
   if (user?.isVerified === false) return <Navigate to="/verify-email" replace />;

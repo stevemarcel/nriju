@@ -15,11 +15,13 @@ import {
 } from "lucide-react";
 import { formatNaira } from "../../utils/formatMoney";
 
+// * Gallery gesture and display limits.
 const SWIPE_THRESHOLD = 32;
 const MAX_VISIBLE_DOTS = 5;
 const MAX_RATING = 5;
 
 const ProductRating = ({ rating = 0, reviewCount = 0, className = "" }) => {
+  // * Accessible rating display and filled star count.
   const normalizedRating = Math.min(Math.max(Number(rating) || 0, 0), MAX_RATING);
   const filledStars = Math.round(normalizedRating);
   const reviewLabel = reviewCount === 1 ? "review" : "reviews";
@@ -48,9 +50,12 @@ const ProductRating = ({ rating = 0, reviewCount = 0, className = "" }) => {
 };
 
 const ProductCard = ({ product }) => {
+  // * Store actions.
   const dispatch = useAppDispatch();
+  // * Current gallery image and swipe starting position.
   const [activeImageIndex, setActiveImageIndex] = useState(0);
   const touchStartX = useRef(null);
+  // * Cart and wishlist state.
   const { items } = useAppSelector((s) => s.cart);
   const inWishlist = useAppSelector((s) =>
     s.wishlist.items.some((i) =>
@@ -58,20 +63,50 @@ const ProductCard = ({ product }) => {
     ),
   );
 
+  // * Current cart quantity, displayed price and gallery images.
   const cartItem = items.find((item) => getCartItemProductId(item) === product._id);
   const qty = cartItem?.quantity ?? 0;
   const price = formatNaira(product.price);
   const productImages = product.images ?? [];
   const imageCount = productImages.length;
 
-  // Resolve the category id whether it came populated (object) or as a
-  // bare ObjectId string - the coupon validator needs it to check
-  // category-specific applicability.
+  // * Product category identity.
+  // ! Normalize populated and bare IDs for category-specific coupon validation.
   const categoryId =
     typeof product.category === "object" && product.category
       ? product.category._id
       : product.category;
 
+  // * Discount badge and stock status.
+  const discount =
+    product.compareAtPrice && product.compareAtPrice > product.price
+      ? Math.round(((product.compareAtPrice - product.price) / product.compareAtPrice) * 100)
+      : null;
+
+  const soldOut = product.stock === 0;
+  const lowStock = !soldOut && product.stock <= 10;
+  const tag = product.tags?.[0];
+  // * Visible gallery dot window.
+  const visibleDotCount = Math.min(imageCount, MAX_VISIBLE_DOTS);
+  const firstVisibleDot = Math.min(
+    Math.max(activeImageIndex - Math.floor(visibleDotCount / 2), 0),
+    Math.max(imageCount - visibleDotCount, 0),
+  );
+  const visibleImageIndexes = Array.from(
+    { length: visibleDotCount },
+    (_, index) => firstVisibleDot + index,
+  );
+  // * Stock indicator presentation.
+  const stockPillClass = soldOut
+    ? "bg-text-muted/20 text-text-muted"
+    : lowStock
+      ? "bg-primary/15 text-primary"
+      : "bg-success-soft text-success";
+  const stockPillText = soldOut ? "Sold Out" : `${product.stock} left`;
+
+  // ---
+
+  // ? Add one unit without navigating away from the product card.
   const handleAddToCart = (e) => {
     e.preventDefault();
     dispatch(
@@ -84,6 +119,7 @@ const ProductCard = ({ product }) => {
     );
   };
 
+  // ? Decrease quantity or remove the last unit.
   const handleDecrement = (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -94,6 +130,7 @@ const ProductCard = ({ product }) => {
     }
   };
 
+  // ? Add another unit through the existing cart action.
   const handleIncrement = (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -107,25 +144,30 @@ const ProductCard = ({ product }) => {
     );
   };
 
+  // ? Toggle wishlist membership without opening the product page.
   const handleToggleWishlist = (e) => {
     e.preventDefault();
     dispatch(toggleWishlist(product));
   };
 
+  // ? Wrap the gallery index at either end.
   const showImage = (index) => {
     setActiveImageIndex((index + imageCount) % imageCount);
   };
 
+  // ? Switch images without following the card link.
   const handleImageControl = (event, index) => {
     event.preventDefault();
     event.stopPropagation();
     showImage(index);
   };
 
+  // ? Capture the horizontal gesture start.
   const handleTouchStart = (event) => {
     touchStartX.current = event.touches[0].clientX;
   };
 
+  // ? Navigate the gallery only after a qualifying swipe.
   const handleTouchEnd = (event) => {
     if (touchStartX.current === null || imageCount < 2) return;
 
@@ -138,30 +180,6 @@ const ProductCard = ({ product }) => {
     event.stopPropagation();
     showImage(activeImageIndex + (swipeDistance > 0 ? 1 : -1));
   };
-
-  const discount =
-    product.compareAtPrice && product.compareAtPrice > product.price
-      ? Math.round(((product.compareAtPrice - product.price) / product.compareAtPrice) * 100)
-      : null;
-
-  const soldOut = product.stock === 0;
-  const lowStock = !soldOut && product.stock <= 10;
-  const tag = product.tags?.[0];
-  const visibleDotCount = Math.min(imageCount, MAX_VISIBLE_DOTS);
-  const firstVisibleDot = Math.min(
-    Math.max(activeImageIndex - Math.floor(visibleDotCount / 2), 0),
-    Math.max(imageCount - visibleDotCount, 0),
-  );
-  const visibleImageIndexes = Array.from(
-    { length: visibleDotCount },
-    (_, index) => firstVisibleDot + index,
-  );
-  const stockPillClass = soldOut
-    ? "bg-text-muted/20 text-text-muted"
-    : lowStock
-      ? "bg-primary/15 text-primary"
-      : "bg-success-soft text-success";
-  const stockPillText = soldOut ? "Sold Out" : `${product.stock} left`;
 
   return (
     <Link
@@ -208,6 +226,7 @@ const ProductCard = ({ product }) => {
           />
         </button>
 
+        {/* Previous and next gallery controls */}
         {imageCount > 1 && (
           <>
             <button
@@ -229,6 +248,7 @@ const ProductCard = ({ product }) => {
           </>
         )}
 
+        {/* Gallery pagination */}
         {imageCount > 1 && (
           <div className="absolute bottom-1 left-1/2 z-20 flex -translate-x-1/2 items-center rounded-chip bg-text/35 px-1 backdrop-blur-sm">
             {visibleImageIndexes.map((imageIndex) => (
@@ -262,6 +282,7 @@ const ProductCard = ({ product }) => {
 
       {/* Body */}
       <div className="px-1 pt-3 pb-1">
+        {/* Product name, compact rating and selling price */}
         <div className="flex flex-col items-start gap-1.5">
           <h3 className="font-heading text-sm font-bold leading-snug transition-colors line-clamp-1 group-hover:text-primary sm:text-base">
             {product.name}
@@ -283,6 +304,7 @@ const ProductCard = ({ product }) => {
           </div>
         </div>
 
+        {/* Desktop product description and rating */}
         <p className="mt-1.5 hidden min-h-9 text-xs leading-relaxed text-text-secondary sm:line-clamp-2">
           {product.description || ""}
         </p>
@@ -293,6 +315,7 @@ const ProductCard = ({ product }) => {
           className="mt-2 hidden sm:flex"
         />
 
+        {/* Product tag and availability */}
         <div className="mt-2.5 hidden min-h-6 flex-wrap items-center gap-1.5 sm:flex">
           {tag ? (
             <span className="chip bg-accent-soft text-primary capitalize">{tag}</span>

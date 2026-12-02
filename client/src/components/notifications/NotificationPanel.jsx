@@ -1,6 +1,7 @@
 import { Bell, CheckCheck, ChevronRight, CircleAlert, RefreshCw, X } from "lucide-react";
 import NotificationItem from "./NotificationItem";
 
+// * Stable keys for the loading placeholders.
 const SKELETON_ITEMS = [0, 1, 2];
 
 const NotificationPanel = ({
@@ -21,6 +22,7 @@ const NotificationPanel = ({
   <div
     className={`flex min-h-0 flex-col overflow-hidden bg-background-soft ${mobile ? "h-full" : "max-h-[inherit]"}`}
   >
+    {/* Panel heading and unread summary */}
     <header
       className={`relative shrink-0 overflow-hidden bg-primary px-4 pb-4 text-on-accent ${mobile ? "pt-[max(1.25rem,env(safe-area-inset-top))] sm:px-6" : "pt-4"}`}
     >
@@ -58,6 +60,7 @@ const NotificationPanel = ({
       </div>
     </header>
 
+    {/* Recent updates and mark-all action */}
     <div className="flex shrink-0 items-center justify-between gap-2 px-4 pb-2 pt-3">
       <h3 className="text-xs font-bold uppercase tracking-widest text-text-secondary">
         Recent updates
@@ -82,6 +85,7 @@ const NotificationPanel = ({
       )}
     </div>
 
+    {/* Scrollable list with loading, error and empty states */}
     <div
       className={`min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 pb-4 ${mobile ? "" : "max-h-[min(24rem,48dvh)]"}`}
     >
@@ -135,6 +139,7 @@ const NotificationPanel = ({
       )}
     </div>
 
+    {/* Full notification history */}
     <footer
       className={`shrink-0 border-t border-border-soft bg-background px-4 pt-3 ${mobile ? "pb-[max(1rem,env(safe-area-inset-bottom))]" : "pb-3"}`}
     >

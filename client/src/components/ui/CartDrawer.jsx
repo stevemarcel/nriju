@@ -9,21 +9,25 @@ import usePageScrollLock from "../../hooks/usePageScrollLock";
 import { formatNaira } from "../../utils/formatMoney";
 
 const CartDrawerItem = ({ item, onDecrease, onIncrease, onRemove, onClose }) => {
+  // * Product metadata from populated or legacy cart entries.
   const product = item.product && typeof item.product === "object" ? item.product : null;
   const category = product?.category;
   const categoryName = category && typeof category === "object" ? category.name : "";
   const meta = [categoryName, item.unit].filter(Boolean).join(" / ");
-  // Match CartPage's stock handling; older guest carts may not have stock data.
+  // * Available quantity and stock flags.
+  // ! Older guest carts may not have stock data; keep the same fallback as CartPage.
   const available = item.maxAvailable > 0 ? item.maxAvailable : product?.stock;
   const hasKnownStock = available != null && available !== "" && Number.isFinite(Number(available));
   const soldOut = hasKnownStock && Number(available) <= 0;
   const canIncrease = !hasKnownStock || item.quantity < Number(available);
   const lowStock = hasKnownStock && Number(available) > 0 && Number(available) <= 10;
+  // * Product link when a slug is available.
   const productPath = product?.slug ? `/product/${product.slug}` : null;
 
   return (
     <article className="group/card rounded-card border border-border-soft bg-background p-3 shadow-sm transition-[border-color,box-shadow] duration-200 nr-hover-border nr-hover-elevation motion-reduce:transition-none sm:p-4">
       <div className="grid grid-cols-[4.5rem_minmax(0,1fr)] items-start gap-3 sm:grid-cols-[5rem_minmax(0,1fr)]">
+        {/* Product thumbnail */}
         <div className="aspect-square overflow-hidden rounded-xl border border-border-soft bg-background-soft">
           {item.image ? (
             <img
@@ -40,6 +44,7 @@ const CartDrawerItem = ({ item, onDecrease, onIncrease, onRemove, onClose }) => 
           )}
         </div>
 
+        {/* Product details and removal */}
         <div className="min-w-0">
           <div className="flex items-start justify-between gap-1">
             <div className="min-w-0 pt-0.5">
@@ -84,6 +89,7 @@ const CartDrawerItem = ({ item, onDecrease, onIncrease, onRemove, onClose }) => 
         </div>
       </div>
 
+      {/* Quantity controls and line total */}
       <div className="mt-3 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border-soft pt-3">
         <div
           role="group"
@@ -129,20 +135,21 @@ const CartDrawerItem = ({ item, onDecrease, onIncrease, onRemove, onClose }) => 
 };
 
 const CartDrawer = () => {
+  // * Cart state, drawer visibility and store actions.
   const dispatch = useAppDispatch();
   const { cartDrawerOpen } = useAppSelector((s) => s.ui);
   const { items } = useAppSelector((s) => s.cart);
+  // * Dialog reference for keyboard focus.
   const dialogRef = useRef(null);
 
+  // * Total units and merchandise subtotal.
   const itemCount = items.reduce((sum, item) => sum + item.quantity, 0);
   const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
-  const closeDrawer = () => dispatch(setCartDrawer(false));
-
+  // * Lock background scrolling while the drawer is open.
   usePageScrollLock(cartDrawerOpen);
 
-  // Keep keyboard focus in the drawer and restore it when the drawer closes.
-  // A portal avoids covering the application's existing Sonner notifications
-  // with the browser's native dialog top layer.
+  // * Trap keyboard focus and restore it on close.
+  // ! A portal avoids hiding Sonner notifications beneath a native dialog top layer.
   useEffect(() => {
     if (!cartDrawerOpen) return undefined;
     const dialog = dialogRef.current;
@@ -193,6 +200,11 @@ const CartDrawer = () => {
     };
   }, [cartDrawerOpen, dispatch]);
 
+  // ---
+
+  // ? Dismiss the drawer.
+  const closeDrawer = () => dispatch(setCartDrawer(false));
+
   if (!cartDrawerOpen) return null;
 
   return createPortal(
@@ -211,6 +223,7 @@ const CartDrawer = () => {
         className="absolute inset-y-0 right-0 h-full w-full max-w-md overflow-clip bg-background-soft text-text shadow-2xl outline-none transition-[translate,opacity] duration-300 ease-out starting:translate-x-full starting:opacity-0 motion-reduce:transition-none motion-reduce:starting:translate-x-0 motion-reduce:starting:opacity-100 sm:rounded-l-[20px]"
       >
         <div className="flex h-full min-h-0 flex-col overflow-clip">
+          {/* Drawer heading and close action */}
           <header className="relative shrink-0 overflow-hidden bg-primary px-4 pb-5 pt-[max(1.25rem,env(safe-area-inset-top))] text-on-accent sm:px-6">
             <div
               aria-hidden="true"
@@ -245,6 +258,7 @@ const CartDrawer = () => {
             </div>
           </header>
 
+          {/* Cart selections and empty state */}
           <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 py-5 sm:px-6">
             {items.length === 0 ? (
               <div className="flex h-full min-h-72 flex-col items-center justify-center px-2 py-6 text-center">
@@ -305,6 +319,7 @@ const CartDrawer = () => {
             )}
           </div>
 
+          {/* Subtotal and checkout actions */}
           {items.length > 0 && (
             <footer className="relative shrink-0 space-y-3 border-t border-border-soft bg-background px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))] shadow-[0_-8px_28px_rgba(39,10,10,0.06)] sm:px-6 sm:pt-5">
               <div className="account-card p-3 sm:p-4">

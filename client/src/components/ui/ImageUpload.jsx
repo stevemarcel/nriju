@@ -1,13 +1,16 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { ImagePlus, Trash2, X } from "lucide-react";
 import ImageCropDialog from "./ImageCropDialog";
 
+// * Product image file validation limits.
 const MAX_FILE_SIZE = 10 * 1024 * 1024;
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 const ImagePreview = ({ image, alt, aspect }) => {
+  // * Current preview source.
   const [src, setSrc] = useState(() => (typeof image === "string" && image.trim() ? image : null));
 
+  // * Resolve the preview source and release temporary object URLs.
   useEffect(() => {
     if (typeof image === "string") {
       setSrc(image.trim() ? image : null);
@@ -38,19 +41,25 @@ const ImageUpload = ({
   imageLabel = "Product image",
   cropAspect = 1,
 }) => {
+  // * Pending crop queue and validation feedback.
   const [cropQueue, setCropQueue] = useState([]);
   const [error, setError] = useState("");
-  const fileInputRef = useRef(null);
+  // * Next image to crop.
   const currentFile = cropQueue[0] || null;
 
+  // ---
+
+  // ? Report the revised image list to the parent form.
   const emit = (next) => onChange?.(next);
 
+  // ? Advance the queue and clear upload state when it is empty.
   const finishCurrentCrop = () => {
     const hasAnotherCrop = cropQueue.length > 1;
     setCropQueue((current) => current.slice(1));
     if (!hasAnotherCrop) onUpload?.(false);
   };
 
+  // ? Validate image types, sizes and remaining upload capacity.
   const handleFiles = (files) => {
     if (!files.length || disabled) return;
     setError("");
@@ -84,17 +93,20 @@ const ImageUpload = ({
     onUpload?.(true);
   };
 
+  // ? Append the cropped image and advance to the next file.
   const handleCropConfirm = (croppedFile) => {
     emit([...initialImages, croppedFile]);
     finishCurrentCrop();
   };
 
+  // ? Remove the selected image from the draft.
   const handleRemove = (index) => {
     emit(initialImages.filter((_, imageIndex) => imageIndex !== index));
   };
 
   return (
     <div className="space-y-3">
+      {/* Current images and add-image control */}
       <div className="flex flex-wrap gap-3">
         {initialImages.map((image, index) => (
           <div
@@ -123,7 +135,6 @@ const ImageUpload = ({
             <ImagePlus className="h-6 w-6" aria-hidden="true" />
             <span className="mt-1 text-xs">Add image</span>
             <input
-              ref={fileInputRef}
               type="file"
               accept="image/jpeg,image/png,image/webp"
               multiple={maxImages > 1}
@@ -142,12 +153,14 @@ const ImageUpload = ({
         New images stay on this device and upload only when the form is saved.
       </p>
 
+      {/* File validation feedback */}
       {error ? (
         <p role="alert" className="flex items-center gap-1 text-xs text-error">
           <X className="h-3 w-3" aria-hidden="true" /> {error}
         </p>
       ) : null}
 
+      {/* Sequential image cropping dialog */}
       <ImageCropDialog
         file={currentFile}
         aspect={cropAspect}

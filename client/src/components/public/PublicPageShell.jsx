@@ -12,8 +12,10 @@ export function PublicPageShell({
     <div className="bg-background-soft">
       <section className="px-4 pb-10 pt-6 sm:px-6 sm:pb-14 sm:pt-8 lg:px-8">
         <div className="mx-auto max-w-7xl">
+          {/* Page introduction */}
           <div className="public-hero overflow-hidden">
             <div className="grid gap-0 lg:grid-cols-[minmax(0,1.15fr)_24rem] xl:grid-cols-[minmax(0,1.15fr)_28rem]">
+              {/* Hero heading and actions */}
               <div className="relative p-6 sm:p-8 lg:p-10 xl:p-12">
                 <div
                   aria-hidden="true"
@@ -40,6 +42,7 @@ export function PublicPageShell({
                   {actions ? <div className="mt-6 flex flex-wrap gap-3">{actions}</div> : null}
                 </div>
               </div>
+              {/* Hero image and brand message */}
               <div className="public-hero-visual relative min-h-64 bg-text/95 lg:min-h-full">
                 {image ? (
                   <img
@@ -63,6 +66,7 @@ export function PublicPageShell({
               </div>
             </div>
           </div>
+          {/* Page content */}
           <div className={compact ? "mt-6" : "mt-8 sm:mt-10"}>{children}</div>
         </div>
       </section>
@@ -77,6 +81,7 @@ export function PublicCard({ className = "", children }) {
 export function PublicSectionTitle({ eyebrow, title, description, action }) {
   return (
     <div className="mb-5 flex flex-col gap-3 sm:mb-6 lg:flex-row lg:items-end lg:justify-between">
+      {/* Section heading */}
       <div>
         {eyebrow ? (
           <p className="text-xs font-bold uppercase tracking-[0.22em] text-primary">{eyebrow}</p>
@@ -86,6 +91,7 @@ export function PublicSectionTitle({ eyebrow, title, description, action }) {
           <p className="mt-2 max-w-2xl text-sm leading-6 text-text-secondary">{description}</p>
         ) : null}
       </div>
+      {/* Optional section action */}
       {action}
     </div>
   );

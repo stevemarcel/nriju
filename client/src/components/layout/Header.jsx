@@ -47,14 +47,16 @@ const Header = () => {
   // * Reference for click-outside handler
   const headerRef = useRef(null);
 
-  // ? Closes both dropdowns when clicking outside the header
+  // * Close both dropdowns on outside clicks or Escape.
   useEffect(() => {
+    // ? Dismiss both menus when the pointer clicks outside the header.
     const handleClickOutside = (event) => {
       if (headerRef.current && !headerRef.current.contains(event.target)) {
         setAccountOpen(false);
         setHelpOpen(false);
       }
     };
+    // ? Dismiss open menus with Escape.
     const handleEscape = (event) => {
       if (event.key === "Escape") {
         setAccountOpen(false);
@@ -81,9 +83,11 @@ const Header = () => {
   // * Number of items in wishlist
   const wishlistCount = wishlistItems.length;
 
-  // * True when user has admin or superAdmin role
+  // * Role-specific portal access.
   const isAdmin = user?.role === "admin" || user?.role === "superAdmin";
   const isCourier = user?.role === "courier";
+
+  // ---
 
   // ? Handles search form submission by navigating to shop with search params
   const handleSearchSubmit = (e) => {
@@ -109,7 +113,9 @@ const Header = () => {
   const handleLogout = async () => {
     try {
       await api.post("/auth/logout");
-    } catch {}
+    } catch {
+      // ! Clear local authentication even if the logout request fails.
+    }
     dispatch(clearAuth());
     navigate("/login", { state: { from: location }, replace: true });
   };

@@ -13,7 +13,7 @@ import AdminLayout from "./components/layout/AdminLayout";
 import CourierLayout from "./components/layout/CourierLayout";
 import ErrorBoundary from "./components/layout/ErrorBoundary";
 
-// Lazy-load route chunks so the initial bundle stays small.
+// ! Lazy-load route chunks to keep the initial bundle small.
 const NewsletterUnsubscribePage = lazy(() => import("./pages/public/NewsletterUnsubscribePage"));
 const HomePage = lazy(() => import("./pages/public/HomePage"));
 const ShopPage = lazy(() => import("./pages/public/ShopPage"));
@@ -46,7 +46,7 @@ const TermsPage = lazy(() => import("./pages/public/TermsPage"));
 const CheckoutPage = lazy(() => import("./pages/public/CheckoutPage"));
 const CheckoutSuccessPage = lazy(() => import("./pages/public/CheckoutSuccessPage"));
 
-// ACCOUNT PAGES
+// Account pages
 const AccountDashboardPage = lazy(() => import("./pages/account/AccountDashboardPage"));
 const AccountOrdersPage = lazy(() => import("./pages/account/AccountOrdersPage"));
 const AccountProfilePage = lazy(() => import("./pages/account/AccountProfilePage"));
@@ -55,7 +55,7 @@ const ChangePasswordPage = lazy(() => import("./pages/account/ChangePasswordPage
 const WishlistPage = lazy(() => import("./pages/account/WishlistPage"));
 const NotificationsPage = lazy(() => import("./pages/account/NotificationsPage"));
 
-// ADMIN PAGES
+// Admin pages
 const AdminDashboardPage = lazy(() => import("./pages/admin/AdminDashboardPage"));
 const AdminProductsPage = lazy(() => import("./pages/admin/AdminProductsPage"));
 const AdminPaymentsPage = lazy(() => import("./pages/admin/AdminPaymentsPage"));
@@ -73,25 +73,35 @@ const AdminPickupLocationsPage = lazy(() => import("./pages/admin/AdminPickupLoc
 const CourierOrdersPage = lazy(() => import("./pages/courier/CourierOrdersPage"));
 
 const App = () => {
+  // * Session and cart actions.
   const dispatch = useAppDispatch();
+
+  // * Current route for redirect and scroll handling.
   const location = useLocation();
+
+  // * Programmatic navigation.
   const navigate = useNavigate();
+
+  // * Current account session.
   const { user, loading } = useAppSelector((s) => s.auth);
 
-  // Bootstrap the session on first load - rehydrate user from the JWT cookie.
+  // ---
+
+  // * Restore the session from the cookie on mount.
   useEffect(() => {
     dispatch(fetchMe());
   }, [dispatch]);
 
-  // After auth is resolved, fetch the server cart if logged in.
+  // * Merge the guest cart when a verified account is available.
   useEffect(() => {
     if (!loading && user?.isVerified) {
       dispatch(mergeGuestCart());
     }
   }, [dispatch, user, loading]);
 
-  // On 401 from any API call, bounce the user to login with a return URL.
+  // * Handle expired or unauthorized sessions.
   useEffect(() => {
+    // ? Clear local authentication and preserve the return location.
     const onUnauthorized = () => {
       dispatch(clearAuth());
       navigate("/login", { state: { from: location }, replace: true });
@@ -100,7 +110,7 @@ const App = () => {
     return () => window.removeEventListener("auth:unauthorized", onUnauthorized);
   }, [dispatch, navigate, location]);
 
-  // Scroll to top on every route change.
+  // * Reset scroll position on pathname changes.
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [location.pathname]);
@@ -122,7 +132,7 @@ const App = () => {
         }
       >
         <Routes>
-          {/* ── Public storefront ──────────────────────────────── */}
+          {/* Public storefront */}
           <Route element={<MainLayout />}>
             <Route path="/" element={<HomePage />} />
             <Route path="/shop" element={<ShopPage />} />
@@ -138,7 +148,7 @@ const App = () => {
             <Route path="/terms" element={<TermsPage />} />
           </Route>
 
-          {/* ── Auth pages (own layout, no sticky nav) ──────────── */}
+          {/* Standalone authentication and account recovery pages */}
           <Route path="/newsletter/unsubscribe" element={<NewsletterUnsubscribePage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
@@ -158,7 +168,7 @@ const App = () => {
             }
           />
 
-          {/* ── Account area (authenticated) ────────────────────── */}
+          {/* Protected account and checkout pages */}
           <Route
             path="/account"
             element={
@@ -239,6 +249,7 @@ const App = () => {
               </ProtectedRoute>
             }
           />
+          {/* Courier workspace */}
           <Route
             path="/courier"
             element={
@@ -250,6 +261,7 @@ const App = () => {
             <Route index element={<CourierOrdersPage />} />
           </Route>
 
+          {/* Pickup workspace */}
           <Route
             path="/pickup"
             element={
@@ -263,6 +275,7 @@ const App = () => {
             <Route path="history" element={<PickupOperationsPage />} />
           </Route>
 
+          {/* Staff authenticator enrollment */}
           <Route
             path="/admin/staff-authenticator"
             element={
@@ -272,7 +285,7 @@ const App = () => {
             }
           />
 
-          {/* ── Admin area ──────────────────────────────────────── */}
+          {/* Admin workspace */}
           <Route
             path="/admin"
             element={
