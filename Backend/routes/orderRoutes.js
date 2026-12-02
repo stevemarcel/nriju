@@ -1,4 +1,7 @@
-import { getPaymentReceipt } from "../controllers/paymentReceiptController.js";
+import {
+  getPaymentReceipt,
+  getRefundConfirmation,
+} from "../controllers/paymentReceiptController.js";
 import { Router } from "express";
 import {
   createOrder,
@@ -30,6 +33,7 @@ router.post("/checkout-attempt/close", auth, closeCheckout);
 
 // Owners can view their orders; administrators can view any order.
 router.get("/:id/receipt", auth, getPaymentReceipt);
+router.get("/:id/refunds/:reference/confirmation", auth, getRefundConfirmation);
 router.get("/:id", auth, getOrderById);
 router.get("/:id/handoff-code", auth, getHandoffCode);
 router.patch("/:id/status", auth, admin, updateOrderStatus);

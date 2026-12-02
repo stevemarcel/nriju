@@ -1,11 +1,12 @@
 import { renderReceiptDocument } from "./receiptDocument.js";
+import { renderRefundConfirmation } from "./refundConfirmationDocument.js";
 
 // Use a bounded renderer, with no network access or page JavaScript. The input
-// is the same escaped, owner-authorized snapshot as the HTML receipt.
+// is an escaped, owner-authorized financial document.
 const MAX_CONCURRENT_PDFS = 2;
 let active = 0;
 
-export const renderReceiptPdf = async (receipt, { refunded = false } = {}) => {
+const renderFinancialPdf = async (html) => {
   if (active >= MAX_CONCURRENT_PDFS) {
     const error = new Error("Receipt downloads are busy. Please try again shortly.");
     error.code = "RECEIPT_PDF_BUSY";
@@ -29,7 +30,7 @@ export const renderReceiptPdf = async (receipt, { refunded = false } = {}) => {
     });
     await context.route("**/*", (route) => route.abort());
     const page = await context.newPage();
-    await page.setContent(renderReceiptDocument(receipt, { refunded, pdf: true }), {
+    await page.setContent(html, {
       waitUntil: "load",
       timeout: 10_000,
     });
@@ -49,3 +50,9 @@ export const renderReceiptPdf = async (receipt, { refunded = false } = {}) => {
     }
   }
 };
+
+export const renderReceiptPdf = async (receipt, { refunded = false } = {}) =>
+  renderFinancialPdf(renderReceiptDocument(receipt, { refunded, pdf: true }));
+
+export const renderRefundPdf = async (record) =>
+  renderFinancialPdf(renderRefundConfirmation(record));

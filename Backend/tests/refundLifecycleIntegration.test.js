@@ -21,6 +21,7 @@ test("verified full-refund lifecycle and payment review isolation", { skip: !uri
   const { authorizeRefund, refreshRefund, applyRefundEvidence, flagExternalRefund } =
     await import("../services/refundService.js");
   const { applyGatewayResult } = await import("../services/paystackService.js");
+  const { findRefundConfirmation } = await import("../services/refundConfirmationService.js");
   const { escalateExpiredPayment } = await import("../services/orderExpiryService.js");
   const dbName = `nriju_refund_test_${randomBytes(8).toString("hex")}`;
   await mongoose.connect(uri, { dbName });
@@ -177,6 +178,8 @@ test("verified full-refund lifecycle and payment review isolation", { skip: !uri
         assert.equal(order.paymentStatus, "paid");
         assert.equal(order.paymentReviewRequired, true);
         assert.equal(order.refunds[0].state, "pending");
+        const reference = `NRJ-RF-${f.payment._id}`;
+        assert.equal(await findRefundConfirmation(order._id, customer._id, reference), null);
         await assert.rejects(
           applyRefundEvidence(f.payment._id, {
             ...f.state.evidence,
@@ -198,6 +201,12 @@ test("verified full-refund lifecycle and payment review isolation", { skip: !uri
         assert.equal(order.stockRestoredAt, null);
         assert.equal(order.refunds.length, 1);
         assert.equal(order.refunds[0].state, "processed");
+        const confirmation = await findRefundConfirmation(order._id, customer._id, reference);
+        assert.equal(confirmation.amount, 10150);
+        assert.equal(confirmation.domain, "test");
+        assert.equal(confirmation.reference, reference);
+        assert.equal(await findRefundConfirmation(order._id, admin._id, reference), null);
+        assert.equal(await findRefundConfirmation(order._id, owner._id, reference), null);
         assert.equal((await Payment.findById(f.payment._id)).status, "refunded");
         assert.deepEqual((await Receipt.findById(receipt._id)).snapshot, { fixture: true });
         assert.equal(

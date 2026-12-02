@@ -18,7 +18,8 @@
     "migrate:remove-product-region": "node Backend/scripts/removeProductRegion.js",
     "migrate:rebuild-product-sales": "node Backend/scripts/rebuildProductSales.js",
     "cleanup:check": "node scripts/cleanup-check.mjs",
-    "test:unit": "node scripts/cleanup-check.mjs --unit"
+    "test:unit": "node scripts/cleanup-check.mjs --unit",
+    "test:integration": "node scripts/test-integration.mjs"
   },
   "keywords": [],
   "author": "",
@@ -44,6 +45,7 @@
   },
   "devDependencies": {
     "concurrently": "^10.0.7",
+    "mongodb-memory-server": "^11.4.0",
     "nodemon": "^3.0.1",
     "prettier": "3.10.1"
   },

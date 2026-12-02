@@ -3,8 +3,9 @@ import mongoose from "mongoose";
 import { randomBytes } from "node:crypto";
 import Order from "../models/Order.js";
 import { findReceipt } from "../services/paymentReceiptService.js";
-import { renderReceiptPdf } from "../services/receiptPdf.js";
+import { renderReceiptPdf, renderRefundPdf } from "../services/receiptPdf.js";
 import { renderReceiptDocument } from "../services/receiptDocument.js";
+import { findRefundConfirmation } from "../services/refundConfirmationService.js";
 
 export const getPaymentReceipt = asyncHandler(async (req, res) => {
   // No admin override: receipts contain private financial information.
@@ -48,4 +49,34 @@ export const getPaymentReceipt = asyncHandler(async (req, res) => {
     "Content-Disposition": `inline; filename="${baseName}.html"`,
   });
   return res.type("html").send(renderReceiptDocument(receipt, { nonce, refunded }));
+});
+
+// @DESCRIPTION Download a provider-verified refund confirmation
+// @ROUTE GET /api/v1/orders/:id/refunds/:reference/confirmation
+// @ACCESS Private (order owner only)
+export const getRefundConfirmation = asyncHandler(async (req, res) => {
+  res.set({
+    "Cache-Control": "private, no-store",
+    "X-Content-Type-Options": "nosniff",
+    "Referrer-Policy": "no-referrer",
+  });
+  const record = await findRefundConfirmation(req.params.id, req.user._id, req.params.reference);
+  if (!record)
+    return res.status(404).json({
+      success: false,
+      message: "A verified refund confirmation is not available.",
+    });
+  try {
+    const pdf = await renderRefundPdf(record);
+    return res
+      .set("Content-Disposition", `attachment; filename="${record.reference}.pdf"`)
+      .type("application/pdf")
+      .send(pdf);
+  } catch (error) {
+    console.error("Refund PDF generation failed:", error.code || error.name);
+    return res.status(503).set("Retry-After", "10").json({
+      success: false,
+      message: "The refund confirmation is temporarily unavailable. Please try again.",
+    });
+  }
 });

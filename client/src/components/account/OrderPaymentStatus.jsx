@@ -1,6 +1,6 @@
 import { useMutation } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
-import { CreditCard, RefreshCw, ShieldCheck } from "lucide-react";
+import { CreditCard, Download, RefreshCw, ShieldCheck } from "lucide-react";
 import api from "../../services/api";
 import { formatNaira } from "../../utils/formatMoney";
 import { toast } from "sonner";
@@ -138,10 +138,21 @@ export default function OrderPaymentStatus({ order, onRefresh }) {
                 {refund.domain === "test" ? " (test mode)" : ""}
               </p>
               {refund.state === "processed" && (
-                <p className="mt-1 text-xs text-text-secondary">
-                  Paystack has processed the refund. Your bank may take additional time to credit
-                  your account.
-                </p>
+                <>
+                  <p className="mt-1 text-xs text-text-secondary">
+                    Paystack has processed the refund. Your bank may take additional time to credit
+                    your account.
+                  </p>
+                  {/* Owner-only PDF confirmation */}
+                  <a
+                    href={`/api/v1/orders/${order._id}/refunds/${encodeURIComponent(refund.reference)}/confirmation`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="btn-outline btn-compact mt-3"
+                  >
+                    <Download className="h-4 w-4" aria-hidden="true" /> Download refund confirmation
+                  </a>
+                </>
               )}
             </div>
           ))}
