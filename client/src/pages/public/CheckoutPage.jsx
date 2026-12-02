@@ -41,8 +41,8 @@ import {
   withCheckoutLock,
 } from "../../utils/checkoutAttempt";
 
-// * Checkout steps.
-const CHECKOUT_STEPS = [1, 2, 3];
+// * Pickup location loading placeholders.
+const PICKUP_LOCATION_SKELETONS = [1, 2, 3];
 
 const DELIVERY_OPTIONS = [
   {
@@ -1045,7 +1045,7 @@ const CheckoutPage = () => {
                             role="status"
                             aria-label="Loading pickup locations"
                           >
-                            {CHECKOUT_STEPS.map((n) => (
+                            {PICKUP_LOCATION_SKELETONS.map((n) => (
                               <div key={n} className="nr-skeleton h-20 w-full" />
                             ))}
                           </div>
