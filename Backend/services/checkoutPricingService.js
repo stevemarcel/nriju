@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { normalizeCheckoutItems } from "../utils/checkoutIdentity.js";
 import Coupon from "../models/Coupon.js";
+import { couponEntitlement, lockCoupon } from "./couponService.js";
 import PickupLocation from "../models/PickupLocation.js";
 import Product from "../models/Product.js";
 import Setting from "../models/Setting.js";
@@ -48,39 +49,16 @@ const getSettings = async (session) => {
   return Object.fromEntries(settings.map((setting) => [setting.key, setting.value]));
 };
 
-const getCoupon = async ({ couponCode, subtotalKobo, products, session }) => {
+const getCoupon = async ({ couponCode, subtotalKobo, lines, session }) => {
   if (!couponCode) return { coupon: null, discountKobo: 0, freeShipping: false };
-
   const query = Coupon.findOne({
     code: String(couponCode).trim().toUpperCase(),
     isActive: true,
   });
-  const coupon = await withSession(query, session);
-
+  let coupon = await withSession(query, session);
   if (!coupon) fail("Invalid coupon code.");
-  if (coupon.expiryDate && coupon.expiryDate < new Date()) fail("Coupon has expired.");
-  if (coupon.usageLimit && coupon.usedCount >= coupon.usageLimit) {
-    fail("Coupon usage limit has been reached.");
-  }
-  if (subtotalKobo < coupon.minOrder) {
-    fail(`Minimum order for this coupon is ₦${(coupon.minOrder / 100).toLocaleString("en-NG")}.`);
-  }
-
-  if (coupon.applicableCategories?.length) {
-    const productCategoryIds = new Set(products.map((product) => String(product.category)));
-    const applies = coupon.applicableCategories.some((categoryId) =>
-      productCategoryIds.has(String(categoryId)),
-    );
-    if (!applies) fail("Coupon does not apply to the products in this cart.");
-  }
-
-  const rawDiscount = coupon.discountKoboFor(subtotalKobo);
-  const discountKobo = Math.max(0, Math.min(subtotalKobo, Number(rawDiscount) || 0));
-  return {
-    coupon,
-    discountKobo,
-    freeShipping: coupon.type === "freeship",
-  };
+  if (session) coupon = await lockCoupon(coupon._id, session);
+  return { coupon, ...(await couponEntitlement(coupon, subtotalKobo, lines, session)) };
 };
 
 const getPickupLocation = async (pickupLocationId, session) => {
@@ -157,7 +135,10 @@ export const calculateCheckoutPricing = async ({
   const { coupon, discountKobo, freeShipping } = await getCoupon({
     couponCode,
     subtotalKobo,
-    products,
+    lines: orderItems.map((item) => ({
+      ...item,
+      category: productMap.get(String(item.product)).category,
+    })),
     session,
   });
 
@@ -193,6 +174,9 @@ export const calculateCheckoutPricing = async ({
     vatKobo: vatAmountKobo,
     deliveryFeeKobo,
   });
+
+  // The existing payment lifecycle has no zero-value settlement path.
+  if (totalKobo === 0) fail("Zero-total orders are not supported. Adjust your coupon or cart.");
 
   const podMaxOrder = Number(settings.pay_on_delivery_max_order_kobo);
   const payOnDelivery = {

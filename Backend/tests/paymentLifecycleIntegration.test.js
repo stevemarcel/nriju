@@ -150,6 +150,26 @@ test("payment lifecycle MongoDB transaction and idempotency", { skip: !uri }, as
       assert.equal((await Order.findById(order._id)).paymentStatus, "failed");
       assert.equal(await Receipt.countDocuments({ order: order._id }), 0);
     });
+    await t.test(
+      "verified payment converts a pending coupon reservation into one redemption",
+      async () => {
+        const { countCouponReservations } = await import("../services/couponService.js");
+        const coupon = await Coupon.create({
+          code: "PAYMENT",
+          type: "flat",
+          value: 100,
+          usageLimit: 1,
+          expiryDate: new Date(Date.now() + 86400000),
+        });
+        const { order, p, data } = await create("coupon", { coupon: coupon._id });
+        assert.equal(await countCouponReservations(coupon._id), 1);
+        await applyGatewayResult(p._id, data);
+        await applyGatewayResult(p._id, data);
+        assert.equal(await countCouponReservations(coupon._id), 0);
+        assert.equal((await Coupon.findById(coupon._id)).usedCount, 1);
+        assert.ok((await Order.findById(order._id)).couponRedeemedAt);
+      },
+    );
   } finally {
     await mongoose.connection.dropDatabase();
     await mongoose.disconnect();

@@ -161,6 +161,8 @@ const checkoutIndexOptions = {
   name: "unique_user_checkout_key",
 };
 orderSchema.index(checkoutIndex, checkoutIndexOptions);
+const couponReservationIndex = { coupon: 1, status: 1, couponRedeemedAt: 1 };
+orderSchema.index(couponReservationIndex);
 orderSchema.index({ "pickupLocation.location": 1, deliveryMethod: 1, status: 1, completedAt: -1 });
 // Hide internal checkout identity and OTP data even when explicitly selected.
 orderSchema.set("toJSON", {
@@ -183,6 +185,7 @@ const Order = mongoose.model("Order", orderSchema);
 export const ensureCheckoutIndexes = async () => {
   await Order.collection.createIndex({ orderNumber: 1 }, { unique: true });
   await Order.collection.createIndex(checkoutIndex, checkoutIndexOptions);
+  await Order.collection.createIndex(couponReservationIndex);
 };
 
 export default Order;

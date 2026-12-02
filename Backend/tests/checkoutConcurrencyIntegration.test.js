@@ -234,6 +234,78 @@ test(
           assert.ok(allocated.every((number) => orderSequence(number, month) > before));
         },
       );
+      await t.test(
+        "coupon limit is reserved by pending orders and released on verified cancellation",
+        async () => {
+          const { expirePendingPaymentOrders } = await import("../services/orderExpiryService.js");
+          const limited = await Coupon.create({
+            code: "LIMITED",
+            type: "flat",
+            value: 100,
+            expiryDate: new Date(Date.now() + 86400000),
+            usageLimit: 1,
+          });
+          const online = { ...payload, paymentMethod: "paystack", couponCode: limited.code };
+          const results = await Promise.all([
+            request(randomUUID(), online, user),
+            request(randomUUID(), online, other),
+          ]);
+          assert.deepEqual(results.map((result) => result.status).sort(), [201, 409]);
+          const winner = results.find((result) => result.status === 201).data.data;
+          assert.equal((await Coupon.findById(limited._id)).usedCount, 0);
+          await Order.updateOne({ _id: winner._id }, { $set: { paymentExpiresAt: new Date(0) } });
+          await expirePendingPaymentOrders();
+          assert.equal((await Order.findById(winner._id)).status, "cancelled");
+          assert.equal(
+            (await request(randomUUID(), { ...payload, couponCode: limited.code })).status,
+            201,
+          );
+          assert.equal((await Coupon.findById(limited._id)).usedCount, 1);
+          assert.equal((await request(randomUUID(), online)).status, 409);
+        },
+      );
+      await t.test(
+        "category coupons discount only eligible merchandise and reject invalid percentages",
+        async () => {
+          const { calculateCheckoutPricing } =
+            await import("../services/checkoutPricingService.js");
+          const otherCategory = await Category.create({ name: "Other category" });
+          const otherProduct = await Product.create({
+            name: "Other fixture food",
+            description: "Fixture",
+            price: 100000,
+            category: otherCategory._id,
+            productType: "packaged",
+          });
+          const scoped = await Coupon.create({
+            code: "SCOPED",
+            type: "percent",
+            value: 10,
+            expiryDate: new Date(Date.now() + 86400000),
+            applicableCategories: [category._id],
+          });
+          const quote = await calculateCheckoutPricing({
+            items: [
+              { productId: String(product._id), quantity: 2 },
+              { productId: String(otherProduct._id), quantity: 1 },
+            ],
+            deliveryMethod: "own",
+            couponCode: scoped.code,
+            checkStock: false,
+          });
+          assert.equal(quote.subtotalKobo, 500000);
+          assert.equal(quote.discountKobo, 40000);
+          await assert.rejects(
+            Coupon.create({
+              code: "INVALID",
+              type: "percent",
+              value: 101,
+              expiryDate: new Date(Date.now() + 86400000),
+            }),
+            { name: "ValidationError" },
+          );
+        },
+      );
     } finally {
       if (server) await new Promise((resolve) => server.close(resolve));
       await mongoose.connection.dropDatabase();

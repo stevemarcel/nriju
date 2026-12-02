@@ -1,50 +1,69 @@
 import asyncHandler from "express-async-handler";
 import Coupon from "../models/Coupon.js";
+import Product from "../models/Product.js";
+import mongoose from "mongoose";
+import { normalizeCheckoutItems } from "../utils/checkoutIdentity.js";
+import {
+  countCouponReservations,
+  couponEntitlement,
+  lockCoupon,
+} from "../services/couponService.js";
+
+const withCouponTransaction = async (id, callback) => {
+  const session = await mongoose.startSession();
+  try {
+    return await session.withTransaction(async () => {
+      const coupon = await lockCoupon(id, session);
+      return callback(coupon, session);
+    });
+  } finally {
+    await session.endSession();
+  }
+};
+
+const conflict = (message) => {
+  const error = new Error(message);
+  error.statusCode = 409;
+  throw error;
+};
 
 // @DESCRIPTION Validate a coupon code against a cart
 // @ROUTE       POST /api/v1/coupons/validate
 // @ACCESS      Public (used at checkout)
 const validateCoupon = asyncHandler(async (req, res) => {
   const { code, subtotal, items } = req.body;
-
-  const coupon = await Coupon.findOne({
-    code: code.toUpperCase(),
-    isActive: true,
-  }).populate("applicableCategories");
-
+  if (typeof code !== "string" || !code.trim()) {
+    res.status(400);
+    throw new Error("Coupon code is required");
+  }
+  const coupon = await Coupon.findOne({ code: code.trim().toUpperCase(), isActive: true });
   if (!coupon) {
     res.status(404);
     throw new Error("Invalid coupon code");
   }
 
-  if (coupon.expiryDate < new Date()) {
-    res.status(400);
-    throw new Error("Coupon has expired");
+  // The legacy preview accepts an unrestricted subtotal, but category-scoped
+  // discounts require actual product IDs and quantities, not client categories.
+  let lines = [];
+  let subtotalKobo = subtotal;
+  if (items !== undefined || coupon.applicableCategories.length) {
+    const normalized = normalizeCheckoutItems(items);
+    const products = await Product.find({
+      _id: { $in: normalized.map((item) => item.productId) },
+      isActive: true,
+    });
+    const byId = new Map(products.map((product) => [String(product._id), product]));
+    lines = normalized.map((item) => {
+      const product = byId.get(item.productId);
+      if (!product) {
+        res.status(400);
+        throw new Error("One or more products are unavailable.");
+      }
+      return { category: product.category, price: product.price, quantity: item.quantity };
+    });
+    subtotalKobo = lines.reduce((sum, line) => sum + line.price * line.quantity, 0);
   }
-
-  if (coupon.usageLimit && coupon.usedCount >= coupon.usageLimit) {
-    res.status(400);
-    throw new Error("Coupon usage limit reached");
-  }
-
-  if (subtotal < coupon.minOrder) {
-    res.status(400);
-    throw new Error(`Minimum order is ₦${(coupon.minOrder / 100).toLocaleString()}`);
-  }
-
-  // Check if coupon applies to specific categories
-  if (coupon.applicableCategories.length > 0 && items) {
-    const itemCategoryIds = items.map((i) => i.categoryId);
-    const applies = coupon.applicableCategories.some((cat) =>
-      itemCategoryIds.includes(cat._id.toString()),
-    );
-    if (!applies) {
-      res.status(400);
-      throw new Error("Coupon does not apply to items in your cart");
-    }
-  }
-
-  const discountKobo = coupon.discountKoboFor(subtotal);
+  const { discountKobo } = await couponEntitlement(coupon, subtotalKobo, lines);
 
   res.json({
     success: true,
@@ -110,13 +129,6 @@ const createCoupon = asyncHandler(async (req, res) => {
 // @ROUTE       PUT /api/v1/coupons/:id
 // @ACCESS      Admin
 const updateCoupon = asyncHandler(async (req, res) => {
-  const coupon = await Coupon.findById(req.params.id);
-
-  if (!coupon) {
-    res.status(404);
-    throw new Error("Coupon not found");
-  }
-
   const allowed = [
     "code",
     "type",
@@ -129,18 +141,29 @@ const updateCoupon = asyncHandler(async (req, res) => {
     "isActive",
   ];
 
-  const changes = [];
-  for (const key of allowed) {
-    if (req.body[key] !== undefined) {
-      const oldValue = coupon[key];
-      coupon[key] = req.body[key];
-      if (JSON.stringify(oldValue) !== JSON.stringify(coupon[key])) {
-        changes.push({ field: key, from: oldValue, to: coupon[key] });
+  const { coupon, changes } = await withCouponTransaction(
+    req.params.id,
+    async (coupon, session) => {
+      const changes = [];
+      for (const key of allowed) {
+        if (req.body[key] !== undefined) {
+          const oldValue = coupon[key];
+          coupon[key] = req.body[key];
+          if (JSON.stringify(oldValue) !== JSON.stringify(coupon[key])) {
+            changes.push({ field: key, from: oldValue, to: coupon[key] });
+          }
+        }
       }
-    }
-  }
-
-  await coupon.save();
+      if (coupon.isModified("usageLimit") && coupon.usageLimit != null) {
+        const reserved = await countCouponReservations(coupon._id, session);
+        if (coupon.usageLimit < coupon.usedCount + reserved) {
+          conflict("Usage limit cannot be lower than existing redemptions and reservations.");
+        }
+      }
+      await coupon.save({ session });
+      return { coupon, changes };
+    },
+  );
 
   if (changes.length > 0) {
     const fieldLabels = {
@@ -182,14 +205,13 @@ const updateCoupon = asyncHandler(async (req, res) => {
 // @ROUTE       DELETE /api/v1/coupons/:id
 // @ACCESS      Admin
 const deleteCoupon = asyncHandler(async (req, res) => {
-  const coupon = await Coupon.findById(req.params.id);
-
-  if (!coupon) {
-    res.status(404);
-    throw new Error("Coupon not found");
-  }
-
-  await coupon.deleteOne();
+  const coupon = await withCouponTransaction(req.params.id, async (coupon, session) => {
+    if (await countCouponReservations(coupon._id, session)) {
+      conflict("Coupon has pending orders. Deactivate it instead of deleting it.");
+    }
+    await coupon.deleteOne({ session });
+    return coupon;
+  });
 
   req.activity = {
     action: "coupon.deleted",

@@ -24,15 +24,23 @@ const couponSchema = new mongoose.Schema(
       required: true,
       min: 0,
       validate: {
-        validator: Number.isInteger,
-        message: "Coupon value must be an integer (percent, or kobo for flat).",
+        validator(value) {
+          return Number.isSafeInteger(value) && (this.type !== "percent" || value <= 100);
+        },
+        message: "Coupon value must be a safe integer; percentages cannot exceed 100.",
       },
     },
     minOrder: { ...integerKobo(false), default: 0 },
     maxDiscount: { ...integerKobo(false), default: null }, // cap for percent type
     expiryDate: { type: Date, required: true, index: true },
-    usageLimit: { type: Number, default: null, min: 1 }, // null = unlimited
+    usageLimit: {
+      type: Number,
+      default: null,
+      min: 1,
+      validate: (value) => value == null || Number.isSafeInteger(value),
+    }, // null = unlimited
     usedCount: { type: Number, default: 0, min: 0 },
+    reservationVersion: { type: Number, default: 0, select: false },
     applicableCategories: [{ type: mongoose.Schema.Types.ObjectId, ref: "Category" }], // empty = all
     isActive: { type: Boolean, default: true, index: true },
   },
@@ -44,7 +52,7 @@ couponSchema.methods.discountKoboFor = function (subtotalKobo) {
   if (this.type === "flat") return this.value;
   if (this.type === "percent") {
     const cap = Math.round((subtotalKobo * this.value) / 100);
-    return this.maxDiscount ? Math.min(cap, this.maxDiscount) : cap;
+    return this.maxDiscount != null ? Math.min(cap, this.maxDiscount) : cap;
   }
   if (this.type === "freeship") return 0; // handled via deliveryFee, not discount
   return 0;
