@@ -217,6 +217,7 @@ npm run seed
 | `npm run cleanup:check`    | Read-only syntax, punctuation and lint checks |
 | `npm run test:unit`        | Unit tests (PDF browser tests opt-in)         |
 | `npm run test:integration` | Isolated local MongoDB integration suites     |
+| `npm run test:browser`     | Isolated Playwright browser smoke tests       |
 
 | Client            | Action             |
 | ----------------- | ------------------ |

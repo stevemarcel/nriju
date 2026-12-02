@@ -19,7 +19,8 @@
     "migrate:rebuild-product-sales": "node Backend/scripts/rebuildProductSales.js",
     "cleanup:check": "node scripts/cleanup-check.mjs",
     "test:unit": "node scripts/cleanup-check.mjs --unit",
-    "test:integration": "node scripts/test-integration.mjs"
+    "test:integration": "node scripts/test-integration.mjs",
+    "test:browser": "node scripts/browser-acceptance/run.mjs"
   },
   "keywords": [],
   "author": "",

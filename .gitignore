@@ -9,6 +9,9 @@ node_modules
 client/dist
 client/node_modules
 
+# Browser acceptance artifacts
+artifacts/browser-acceptance/
+
 # Uploads
 Backend/uploads
 
