@@ -3,7 +3,9 @@ import { Shield, Eye, Lock, UserX, Mail } from "lucide-react";
 import { usePublicSettings } from "../../hooks/usePublicSettings";
 
 const PrivacyPage = () => {
+  // * Public business settings.
   const { data: s, isPending } = usePublicSettings();
+  // * Policy.
   const policy = s?.privacy_policy;
 
   return (
@@ -15,6 +17,7 @@ const PrivacyPage = () => {
       compact
     >
       <section className="mx-auto max-w-4xl">
+        {/* Privacy principles */}
         <div className="grid sm:grid-cols-3 gap-6 mb-12">
           {[
             {
@@ -46,6 +49,7 @@ const PrivacyPage = () => {
           })}
         </div>
 
+        {/* Privacy policy content */}
         <div className="account-card sm:p-8">
           <h2 className="font-heading text-2xl font-bold mb-4 flex items-center gap-2">
             <Eye className="w-5 h-5 text-primary" /> What We Collect
@@ -112,6 +116,7 @@ const PrivacyPage = () => {
           </div>
         </div>
 
+        {/* Privacy contact */}
         <div className="mt-6 flex items-center gap-2 text-sm text-text-secondary">
           <Mail className="w-4 h-4 text-primary" />
           Privacy questions? Email{" "}

@@ -43,6 +43,7 @@ export default function RegisterPage() {
   const navigate = useNavigate();
   const location = useLocation();
 
+  // * Registration draft, password visibility and submission feedback.
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
@@ -52,6 +53,7 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
+  // * Passwords match.
   const passwordsMatch = !confirmPassword || password === confirmPassword;
 
   // ! Password length is validated before request to prevent needless roundtrips.
@@ -87,6 +89,7 @@ export default function RegisterPage() {
     }
   };
 
+  // ? Begin server-managed Google authentication.
   const handleGoogleLogin = () => {
     window.location.href = "/api/v1/auth/google";
   };
@@ -127,6 +130,7 @@ export default function RegisterPage() {
         </div>
       ) : null}
 
+      {/* Alternative registration actions */}
       <div className="space-y-3">
         <button type="button" onClick={handleGoogleLogin} className="btn-neutral w-full">
           <GoogleIcon /> Continue with Google
@@ -147,7 +151,9 @@ export default function RegisterPage() {
         </div>
       </div>
 
+      {/* Registration form */}
       <form onSubmit={handleSubmit} className="space-y-5">
+        {/* Name field */}
         <div>
           <label htmlFor="name" className="mb-2 block text-sm font-semibold text-text">
             Full name
@@ -167,6 +173,7 @@ export default function RegisterPage() {
           </div>
         </div>
 
+        {/* Email field */}
         <div>
           <label htmlFor="email" className="mb-2 block text-sm font-semibold text-text">
             Email address
@@ -186,6 +193,7 @@ export default function RegisterPage() {
           </div>
         </div>
 
+        {/* Phone field */}
         <div>
           <label htmlFor="phone" className="mb-2 block text-sm font-semibold text-text">
             Phone number
@@ -204,6 +212,7 @@ export default function RegisterPage() {
           </div>
         </div>
 
+        {/* Password field */}
         <div>
           <label htmlFor="password" className="mb-2 block text-sm font-semibold text-text">
             Password
@@ -235,6 +244,7 @@ export default function RegisterPage() {
           </p>
         </div>
 
+        {/* Confirm password field */}
         <div>
           <label htmlFor="confirmPassword" className="mb-2 block text-sm font-semibold text-text">
             Confirm password

@@ -2,6 +2,7 @@ import { Check, LayoutGrid } from "lucide-react";
 import { getCategoryIcon } from "../../utils/categoryIcons";
 
 const ShopCategoryButton = ({ category, selected, onSelect, compact = false }) => {
+  // * Category selection and display metadata.
   const isAll = !category;
   const Icon = isAll ? LayoutGrid : getCategoryIcon(category.name).Icon;
   const label = isAll ? "All products" : category.name;

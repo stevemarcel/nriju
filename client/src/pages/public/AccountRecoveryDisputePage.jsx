@@ -6,10 +6,15 @@ import { RecoveryError, errorMessage } from "../../components/account/RecoveryPr
 import useEmailLinkToken from "../../hooks/useEmailLinkToken";
 import api from "../../services/api";
 export default function AccountRecoveryDisputePage() {
+  // * Private email-link token.
   const token = useEmailLinkToken();
+  // * Request progress, confirmation and feedback.
   const [busy, setBusy] = useState(false),
     [done, setDone] = useState(false),
     [error, setError] = useState("");
+  // ---
+
+  // ? Submit recovery dispute.
   const dispute = async () => {
     setBusy(true);
     setError("");
@@ -28,6 +33,7 @@ export default function AccountRecoveryDisputePage() {
       description="Stop a pending account recovery if you did not request it."
       icon={ShieldAlert}
     >
+      {/* Dispute confirmation and feedback */}
       <div className="space-y-4">
         <RecoveryError
           message={error || (!token ? "Open the report link from your original email." : "")}

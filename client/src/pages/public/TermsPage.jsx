@@ -3,7 +3,9 @@ import { Gavel, FileText, ShoppingBag, Truck, Shield } from "lucide-react";
 import { usePublicSettings } from "../../hooks/usePublicSettings";
 
 const TermsPage = () => {
+  // * Public business settings.
   const { data: s, isPending } = usePublicSettings();
+  // * Terms.
   const terms = s?.terms_and_conditions;
 
   return (
@@ -15,6 +17,7 @@ const TermsPage = () => {
       compact
     >
       <section className="mx-auto max-w-4xl">
+        {/* Terms overview */}
         <div className="grid sm:grid-cols-3 gap-6 mb-12">
           {[
             {
@@ -46,6 +49,7 @@ const TermsPage = () => {
           })}
         </div>
 
+        {/* Terms and conditions content */}
         <div className="account-card sm:p-8">
           <h2 className="font-heading text-2xl font-bold mb-4 flex items-center gap-2">
             <FileText className="w-5 h-5 text-primary" /> Terms of Service
@@ -120,6 +124,7 @@ const TermsPage = () => {
           )}
         </div>
 
+        {/* Legal contact */}
         <div className="mt-6 flex items-center gap-2 text-sm text-text-secondary">
           <Gavel className="w-4 h-4 text-primary" />
           Questions about these terms? Email{" "}

@@ -75,6 +75,7 @@ const STEPS = [
   { label: "Account recovered", icon: CheckCircle2 },
 ];
 export const RecoveryTimeline = ({ record }) => {
+  // * Recovery milestones and the next unfinished step.
   const approvalStates = ["awaiting_notice", "security_hold", "completed"];
   const holdStates = ["security_hold", "completed"];
   const done = [
@@ -97,6 +98,7 @@ export const RecoveryTimeline = ({ record }) => {
           >
             {done[index] ? <CheckCircle2 className="h-5 w-5" /> : <Icon className="h-4 w-4" />}
           </span>
+          {/* Recovery step details */}
           <div className="flex-1">
             <p className="text-sm font-semibold text-text">{label}</p>
             <p className="text-xs text-text-secondary">

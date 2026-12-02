@@ -103,6 +103,7 @@ const ADDRESS_FIELDS = [
 ];
 
 const methodsForCart = (items) => {
+  // * Distinct product types determine eligible fulfilment methods.
   const types = new Set(items.map((item) => item.product?.productType).filter(Boolean));
   if (types.has("cooked") || types.has("fresh") || !types.size) return ["own", "pickup"];
   return ["own", "thirdparty", "pickup"];
@@ -258,11 +259,13 @@ const OrderSummary = ({
   onBack,
 }) => (
   <aside className="min-w-0 space-y-4 lg:sticky lg:top-6" aria-label="Order summary">
+    {/* Order summary */}
     <AccountSection
       icon={ReceiptText}
       title="Order summary"
       description={`${itemCount} ${itemCount === 1 ? "item" : "items"} in your order`}
     >
+      {/* Order items */}
       <ul
         className="max-h-64 space-y-3 overflow-y-auto overscroll-contain pr-1"
         aria-label="Items in your order"
@@ -293,6 +296,7 @@ const OrderSummary = ({
           </li>
         ))}
       </ul>
+      {/* Quote breakdown */}
       <dl
         className="mt-5 space-y-3 border-t border-border-soft pt-5 text-sm"
         aria-busy={quotePending}
@@ -322,6 +326,7 @@ const OrderSummary = ({
           </dd>
         </div>
       </dl>
+      {/* Coupon form */}
       <form className="mt-5 border-t border-border-soft pt-5" onSubmit={onApplyCoupon}>
         <label
           htmlFor="checkout-coupon"
@@ -378,6 +383,7 @@ const OrderSummary = ({
           </p>
         )}
       </form>
+      {/* Final payable amount */}
       <div
         className="mt-5 rounded-xl border border-primary/15 bg-accent-soft p-4"
         aria-live="polite"
@@ -433,6 +439,7 @@ const OrderSummary = ({
         </button>
       )}
     </AccountSection>
+    {/* Checkout security guidance */}
     <div className="rounded-card border border-border-soft bg-background p-4 shadow-sm">
       <div className="flex items-start gap-3">
         <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-primary">
@@ -456,10 +463,12 @@ const OrderSummary = ({
 );
 
 const CheckoutPage = () => {
+  // * Navigation, account cart and eligible delivery methods.
   const navigate = useNavigate();
   const { items } = useAppSelector((state) => state.cart);
   const { user } = useAppSelector((state) => state.auth);
   const availableMethods = useMemo(() => methodsForCart(items), [items]);
+  // * Checkout steps, fulfilment, payment and coupon form state.
   const [step, setStep] = useState(1);
   const [deliveryMethod, setDeliveryMethod] = useState(() =>
     availableMethods.includes("thirdparty") ? "thirdparty" : "own",
@@ -472,12 +481,14 @@ const CheckoutPage = () => {
   const [formError, setFormError] = useState("");
   // * A saved attempt is shared by checkout tabs for this authenticated account.
   const userId = user?._id;
+  // * Saved checkout recovery and new-attempt confirmation.
   const [savedAttempt, setSavedAttempt] = useState(null);
   const [attemptBusy, setAttemptBusy] = useState(false);
   const [confirmNewCheckout, setConfirmNewCheckout] = useState(null);
+  // * Prevent overlapping order submissions.
   const placingOrder = useRef(false);
 
-  // ? Refresh the recovery controls when another tab submits or closes an attempt.
+  // ! Refresh the recovery controls when another tab submits or closes an attempt.
   useEffect(() => {
     const sync = () => {
       try {
@@ -495,7 +506,9 @@ const CheckoutPage = () => {
     return () => window.removeEventListener("storage", onStorage);
   }, [userId]);
 
+  // * Default address used to initialize checkout.
   const savedAddress = user?.addresses?.find((entry) => entry.isDefault) || user?.addresses?.[0];
+  // * Delivery address draft.
   const [address, setAddress] = useState({
     name: savedAddress?.name || user?.name || "",
     phone: savedAddress?.phone || user?.phone || "",
@@ -505,6 +518,7 @@ const CheckoutPage = () => {
     state: savedAddress?.state || "",
   });
 
+  // * Canonical order items for the server quote.
   const orderItems = useMemo(
     () =>
       items.map((item) => ({
@@ -513,7 +527,9 @@ const CheckoutPage = () => {
       })),
     [items],
   );
+  // * Item count.
   const itemCount = items.reduce((total, item) => total + item.quantity, 0);
+  // * Quote payload.
   const quotePayload = useMemo(
     () => ({
       items: orderItems,
@@ -527,6 +543,7 @@ const CheckoutPage = () => {
     [address.state, appliedCoupon, deliveryMethod, orderItems, pickupLocationId],
   );
 
+  // * Available pickup locations and server-calculated checkout quote.
   const pickupQuery = useQuery({
     queryKey: ["pickup-locations", "active"],
     queryFn: async () => (await api.get("/pickup-locations")).data.data || [],
@@ -542,8 +559,10 @@ const CheckoutPage = () => {
     enabled: items.length > 0 && (deliveryMethod !== "pickup" || Boolean(pickupLocationId)),
     retry: false,
   });
+  // * Quote.
   const quote = quoteQuery.data;
 
+  // * Coupon validation, order creation and payment initialization mutations.
   const couponMutation = useMutation({
     mutationFn: async (code) =>
       (
@@ -578,6 +597,9 @@ const CheckoutPage = () => {
       }),
   });
 
+  // ---
+
+  // ? Choose delivery.
   const chooseDelivery = (method) => {
     if (!availableMethods.includes(method)) return;
     setDeliveryMethod(method);
@@ -586,6 +608,7 @@ const CheckoutPage = () => {
     if (method === "thirdparty" && paymentMethod !== "paystack") setPaymentMethod("paystack");
   };
 
+  // ? Continue to payment.
   const continueToPayment = () => {
     if (deliveryMethod === "pickup" && !pickupLocationId) {
       setFormError("Choose a pickup point to continue.");
@@ -610,6 +633,7 @@ const CheckoutPage = () => {
     setStep(2);
   };
 
+  // ? Validate the coupon against the server quote.
   const handleApplyCoupon = (event) => {
     event.preventDefault();
     const code = couponDraft.trim().toUpperCase();
@@ -794,6 +818,7 @@ const CheckoutPage = () => {
     }
   };
 
+  // * Collection options, offline eligibility and submission progress.
   const pickupLocations = pickupQuery.data || [];
   const offlineAllowed =
     quote?.payOnDelivery?.enabled && ["own", "pickup"].includes(deliveryMethod);
@@ -820,6 +845,7 @@ const CheckoutPage = () => {
     pickupLocationId,
   ]);
 
+  // * Selected fulfilment details and checkout submission eligibility.
   const selectedPickup = pickupLocations.find((location) => location._id === pickupLocationId);
   const selectedDelivery = DELIVERY_OPTIONS.find((option) => option.value === deliveryMethod);
   const quotePending =
@@ -833,15 +859,20 @@ const CheckoutPage = () => {
     (deliveryMethod === "pickup" && !selectedPickup) ||
     !availableMethods.includes(deliveryMethod) ||
     (step === 2 && paymentMethod === "offline" && !offlineAllowed);
+  // ---
+
+  // ? Back to delivery.
   const backToDelivery = () => {
     setFormError("");
     setStep(1);
   };
 
+  // ! Reset scroll on checkout step changes.
   useEffect(() => {
     window.scrollTo(0, 0);
   }, [step]);
 
+  // ! Scroll checkout errors into view.
   useEffect(() => {
     if (formError)
       document.getElementById("checkout-form-error")?.scrollIntoView({ block: "nearest" });
@@ -849,6 +880,7 @@ const CheckoutPage = () => {
 
   return (
     <main className="min-h-screen bg-background-soft">
+      {/* Checkout header */}
       <div className="border-b border-border-soft bg-background">
         <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-3 px-3 sm:px-6 lg:px-8">
           <img
@@ -862,6 +894,7 @@ const CheckoutPage = () => {
         </div>
       </div>
       <div className="mx-auto w-full max-w-7xl px-3 pb-10 pt-5 sm:px-6 sm:pt-7 lg:px-8">
+        {/* Navigation and support */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           {busy ? (
             <button type="button" disabled className="btn-outline min-h-10 px-3">
@@ -876,6 +909,7 @@ const CheckoutPage = () => {
             <CircleHelp className="h-4 w-4" aria-hidden="true" /> Need help?
           </Link>
         </div>
+        {/* Checkout introduction */}
         <AccountPageHeader
           icon={ShoppingBag}
           eyebrow="Secure checkout"
@@ -940,11 +974,14 @@ const CheckoutPage = () => {
           </div>
         ) : (
           <>
+            {/* Checkout progress */}
             <Stepper current={step} />
             <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,24rem)] xl:gap-7">
+              {/* Delivery and payment forms */}
               <div className="min-w-0 space-y-5">
                 {step === 1 ? (
                   <>
+                    {/* Fulfilment method selection */}
                     <AccountSection
                       icon={Truck}
                       title="Delivery method"
@@ -1259,6 +1296,7 @@ const CheckoutPage = () => {
                   </div>
                 )}
               </div>
+              {/* Order summary and submission */}
               <OrderSummary
                 quote={quoteQuery.isError ? null : quote}
                 items={items}
@@ -1300,6 +1338,7 @@ const CheckoutPage = () => {
           }}
           onCancel={() => setConfirmNewCheckout(null)}
         />
+        {/* Checkout footer */}
         <footer className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border-soft pt-5 text-xs text-text-secondary">
           <span>Nriju · Secure checkout</span>
           <div className="flex flex-wrap gap-4">

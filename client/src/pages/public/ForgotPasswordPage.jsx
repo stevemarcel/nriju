@@ -63,6 +63,7 @@ export default function ForgotPasswordPage() {
       {sent ? (
         <div className="space-y-5 rounded-card border border-success/20 bg-success-soft p-6 text-center text-success">
           <CheckCircle className="mx-auto h-14 w-14" />
+          {/* Reset request confirmation */}
           <div>
             <h3 className="font-heading text-xl font-bold text-text">Check your email</h3>
             <p className="mt-2 text-sm leading-6 text-text-secondary">
@@ -83,6 +84,7 @@ export default function ForgotPasswordPage() {
             </div>
           ) : null}
 
+          {/* Password reset form */}
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>
               <label htmlFor="email" className="mb-2 block text-sm font-semibold text-text">
@@ -109,6 +111,7 @@ export default function ForgotPasswordPage() {
             </button>
           </form>
 
+          {/* Recovery guidance */}
           <div className="mt-5 rounded-xl border border-primary/10 bg-accent-soft p-4 text-sm leading-6 text-text-secondary">
             For your safety, the response stays the same whether the email exists or not.
           </div>

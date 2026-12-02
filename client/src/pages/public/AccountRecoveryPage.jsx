@@ -34,10 +34,14 @@ const FIELDS = [
   },
 ];
 export default function AccountRecoveryPage() {
+  // * Recovery request draft and submission status.
   const [form, setForm] = useState(INITIAL_FORM);
   const [busy, setBusy] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
+  // ---
+
+  // ? Submit form.
   const submit = async (event) => {
     event.preventDefault();
     setError("");
@@ -58,6 +62,7 @@ export default function AccountRecoveryPage() {
     >
       {sent ? (
         <div className="space-y-4">
+          {/* Request confirmation */}
           <div
             role="status"
             className="rounded-xl border border-success/20 bg-success-soft p-5 text-success"
@@ -75,6 +80,7 @@ export default function AccountRecoveryPage() {
         </div>
       ) : (
         <form onSubmit={submit} className="space-y-5">
+          {/* Recovery security guidance */}
           <div className="rounded-xl border border-primary/15 bg-accent-soft p-4 text-sm leading-6 text-text-secondary">
             <ShieldCheck className="mb-2 h-5 w-5 text-primary" />
             You must verify the new email and prove control of an existing Nriju password or linked
@@ -97,6 +103,7 @@ export default function AccountRecoveryPage() {
               />
             </RecoveryField>
           ))}
+          {/* Recovery explanation */}
           <RecoveryField label="Tell us what happened" required>
             <textarea
               value={form.reason}

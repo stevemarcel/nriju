@@ -8,10 +8,12 @@ import SecurityLinkCard from "../../components/ui/SecurityLinkCard";
 import api from "../../services/api";
 
 export default function VerifyEmailPage() {
+  // * Account session, route and private verification token.
   const { user, loading } = useAppSelector((s) => s.auth);
   const dispatch = useAppDispatch();
   const location = useLocation();
   const token = useEmailLinkToken();
+  // * Verification request progress and feedback.
   const [busy, setBusy] = useState(false);
   const [done, setDone] = useState(false);
   const [message, setMessage] = useState(
@@ -20,6 +22,9 @@ export default function VerifyEmailPage() {
       : "",
   );
   const [error, setError] = useState("");
+  // ---
+
+  // ? Submit form.
   const submit = async (confirm) => {
     setBusy(true);
     setError("");
@@ -40,6 +45,7 @@ export default function VerifyEmailPage() {
       setBusy(false);
     }
   };
+  // ? Sign out.
   const signOut = async () => {
     setBusy(true);
     setError("");
@@ -105,6 +111,7 @@ export default function VerifyEmailPage() {
         </div>
       ) : (
         <div className="space-y-4">
+          {/* Verification instructions and email details */}
           <div className="rounded-xl border border-border-soft bg-background-soft p-4">
             <p className="text-xs font-semibold text-text-secondary">Signed in as</p>
             <p className="mt-1 break-all font-semibold text-text">{user.email}</p>

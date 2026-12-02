@@ -57,6 +57,7 @@ export function AccountPageHeader({
         aria-hidden="true"
         className="pointer-events-none absolute -right-8 -top-16 h-56 w-56 rounded-full border border-primary/15"
       />
+      {/* Account page introduction and actions */}
       <div className="relative flex flex-col gap-5 xl:flex-row xl:items-center xl:justify-between">
         <div className="flex min-w-0 items-start gap-3 sm:items-center sm:gap-4">
           <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-accent-soft text-primary sm:h-16 sm:w-16">
@@ -87,6 +88,7 @@ export function AccountSection({
 }) {
   return (
     <section className={`account-card ${className}`}>
+      {/* Section heading and action */}
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-primary">
@@ -107,18 +109,22 @@ export function AccountSection({
 }
 
 const AccountShell = ({ children }) => {
+  // * Current route, navigation, and account summary.
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
   const user = useAppSelector((s) => s.auth.user);
   const savedCount = useAppSelector((s) => s.wishlist.items.length);
+  // * Unread notification count and query status.
   const {
     data: unread = 0,
     isPending: unreadPending,
     isError: unreadError,
   } = useUnreadNotificationCount(Boolean(user));
+  // * Mobile navigation and sign-out progress.
   const [expanded, setExpanded] = useState(false);
   const [signingOut, setSigningOut] = useState(false);
+  // * Active account section and staff portal shortcut.
   const current = ACCOUNT_SECTIONS.find((item) => item.to === pathname) || ACCOUNT_SECTIONS[0];
   const rolePortal = ADMIN_ROLES.includes(user?.role)
     ? { to: "/admin", label: "Admin dashboard", icon: ShieldCheck }
@@ -127,6 +133,9 @@ const AccountShell = ({ children }) => {
       : user?.role === "pickupStaff"
         ? { to: "/pickup", label: "Pickup portal", icon: Store }
         : null;
+  // ---
+
+  // ? Revoke the session and return to sign-in.
   const handleLogout = async () => {
     if (signingOut) return;
     setSigningOut(true);
@@ -139,6 +148,7 @@ const AccountShell = ({ children }) => {
       setSigningOut(false);
     }
   };
+  // ? Render an account navigation link and its count.
   const renderLink = ({ to, label, icon: Icon }) => {
     const count =
       to === "/account/wishlist" ? savedCount : to === "/account/notifications" ? unread : 0;
@@ -174,8 +184,10 @@ const AccountShell = ({ children }) => {
   };
   return (
     <div className="min-h-screen bg-background-soft">
+      {/* Site header */}
       <Header />
       <div className="mx-auto w-full max-w-7xl px-3 pb-[calc(6rem+env(safe-area-inset-bottom))] pt-5 sm:px-6 sm:pt-7 md:pb-12 lg:px-8">
+        {/* Account shortcuts */}
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <Link
             to={pathname === "/account" ? "/shop" : "/account"}
@@ -189,7 +201,9 @@ const AccountShell = ({ children }) => {
           </Link>
         </div>
         <div className="grid items-start gap-5 lg:grid-cols-[15.5rem_minmax(0,1fr)] xl:grid-cols-[17rem_minmax(0,1fr)] xl:gap-7">
+          {/* Account sidebar */}
           <aside className="min-w-0 rounded-card border border-border-soft bg-background shadow-sm lg:sticky lg:top-28 lg:max-h-[calc(100dvh-8rem)] lg:overflow-y-auto">
+            {/* Signed-in customer */}
             <div className="flex items-center gap-3 rounded-t-card border-b border-border-soft bg-background p-4">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center overflow-hidden rounded-full bg-accent-soft font-heading text-lg font-bold text-primary ring-2 ring-primary/10">
                 {user?.avatar ? (
@@ -221,6 +235,7 @@ const AccountShell = ({ children }) => {
                 aria-hidden="true"
               />
             </button>
+            {/* Account navigation */}
             <nav
               id="account-navigation"
               aria-label="Account navigation"
@@ -254,10 +269,12 @@ const AccountShell = ({ children }) => {
               </div>
             </nav>
           </aside>
+          {/* Page content */}
           <main id="account-content" className="min-w-0">
             {children}
           </main>
         </div>
+        {/* Account footer */}
         <footer className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-border-soft pt-5 text-xs text-text-secondary">
           <span>Nriju · Your account</span>
           <div className="flex flex-wrap gap-4">
@@ -273,7 +290,9 @@ const AccountShell = ({ children }) => {
           </div>
         </footer>
       </div>
+      {/* Mobile navigation */}
       <MobileTabBar />
+      {/* Cart overlay */}
       <CartDrawer />
     </div>
   );

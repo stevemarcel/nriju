@@ -45,11 +45,13 @@ const FEATURES = [
 ];
 
 const ReturnsPage = () => {
+  // * Public business settings.
   const { data: s, isPending } = usePublicSettings();
 
   // * Declarations
   const [heroImageAvailable, setHeroImageAvailable] = useState(true);
 
+  // * Returns policy and support contact destinations.
   const phone = s?.business_phone || "+234 800 000 0000";
   const email = s?.business_email || "orders@nriju.com";
   const whatsapp = s?.whatsapp_number || phone;

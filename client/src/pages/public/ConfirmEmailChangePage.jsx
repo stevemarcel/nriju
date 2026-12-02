@@ -8,12 +8,17 @@ import SecurityLinkCard from "../../components/ui/SecurityLinkCard";
 import api from "../../services/api";
 
 export default function ConfirmEmailChangePage() {
+  // * Private email-link token, Redux dispatch.
   const token = useEmailLinkToken();
   const dispatch = useAppDispatch();
+  // * Email confirmation progress, details and feedback.
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState(null);
   const [details, setDetails] = useState(null);
   const [error, setError] = useState("");
+  // ---
+
+  // ? Confirm email change.
   const confirm = async () => {
     setBusy(true);
     setError("");
@@ -68,6 +73,7 @@ export default function ConfirmEmailChangePage() {
       )}
       {result ? (
         <div className="space-y-4">
+          {/* Email confirmation feedback */}
           <div className="flex items-center gap-2 rounded-xl bg-accent-soft p-4 text-sm font-semibold text-text">
             {result === "completed" ? (
               <CheckCircle2 className="h-5 w-5 text-success" />
@@ -92,10 +98,12 @@ export default function ConfirmEmailChangePage() {
           </p>
           {details && (
             <div className="space-y-3 rounded-xl border border-border-soft bg-background-soft p-4 text-sm">
+              {/* Current email */}
               <div>
                 <p className="text-xs font-semibold text-text-secondary">Current email</p>
                 <p className="break-all font-semibold text-text">{details.oldEmail}</p>
               </div>
+              {/* New email */}
               <div>
                 <p className="text-xs font-semibold text-text-secondary">New email</p>
                 <p className="break-all font-semibold text-text">{details.newEmail}</p>

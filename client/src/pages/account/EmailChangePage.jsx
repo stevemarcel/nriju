@@ -18,12 +18,16 @@ const requestError = (error) =>
   error?.response?.data?.message || "Something went wrong. Please try again.";
 
 export default function EmailChangePage() {
+  // * Signed-in account, Query cache.
   const user = useAppSelector((s) => s.auth.user);
   const queryClient = useQueryClient();
+  // * Query key.
   const queryKey = ["account", "email-change", user?._id];
+  // * New email draft, cancellation dialog and feedback.
   const [email, setEmail] = useState("");
   const [cancelOpen, setCancelOpen] = useState(false);
   const [notice, setNotice] = useState("");
+  // * Current request query.
   const query = useQuery({
     queryKey,
     queryFn: async () =>
@@ -33,7 +37,11 @@ export default function EmailChangePage() {
     refetchInterval: 15000,
     retry: false,
   });
+  // ---
+
+  // ? Refresh email change status.
   const refresh = () => queryClient.invalidateQueries({ queryKey });
+  // * Email change request and cancellation mutations.
   const start = useMutation({
     mutationFn: (newEmail) =>
       api.post("/auth/email-change", { email: newEmail }, { skipGlobalErrorToast: true }),
@@ -51,8 +59,12 @@ export default function EmailChangePage() {
       await refresh();
     },
   });
+  // * Current request and pending mutation state.
   const pending = query.data;
   const busy = start.isPending || cancel.isPending;
+  // ---
+
+  // ? Submit form.
   const submit = (event) => {
     event.preventDefault();
     setNotice("");
@@ -60,12 +72,14 @@ export default function EmailChangePage() {
   };
   return (
     <AccountShell>
+      {/* Email change heading */}
       <AccountPageHeader
         icon={Mail}
         title="Change email address"
         description="Protect your account by confirming both your current and your new email address."
       />
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_16rem]">
+        {/* Email verification workflow */}
         <AccountSection
           icon={Mail}
           title="Email verification"
@@ -174,6 +188,7 @@ export default function EmailChangePage() {
             )}
           </div>
         </AccountSection>
+        {/* Account change guidance */}
         <AccountSection icon={ShieldCheck} title="What changes?">
           <p className="text-sm leading-6 text-text-secondary">
             Your orders, wishlist and addresses stay with your account. Your Nriju sign-in email and
@@ -191,6 +206,7 @@ export default function EmailChangePage() {
           </Link>
         </AccountSection>
       </div>
+      {/* Cancellation confirmation */}
       <ConfirmModal
         open={cancelOpen}
         title="Cancel email change?"

@@ -26,11 +26,13 @@ const QUICK_LINKS = [
 ];
 
 const ContactPage = () => {
+  // * Public business settings.
   const { data: s } = usePublicSettings();
 
   // * Declarations
   const [heroImageAvailable, setHeroImageAvailable] = useState(true);
 
+  // * Published contact details, social links and map destinations.
   const phone = s?.business_phone || "+234 800 000 0000";
   const email = s?.business_email || "orders@nriju.com";
   const address = s?.business_address || "Lagos, Nigeria";
@@ -73,6 +75,7 @@ const ContactPage = () => {
         </div>
       </section>
 
+      {/* Contact channels and map */}
       <section className="py-10 px-4 sm:px-6 sm:py-14">
         <div className="mx-auto w-full max-w-screen-2xl">
           <div className="grid lg:grid-cols-2 gap-12">

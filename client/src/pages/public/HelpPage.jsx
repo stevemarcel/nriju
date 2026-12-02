@@ -79,11 +79,13 @@ export default function HelpPage() {
         </>
       }
     >
+      {/* Help topics heading */}
       <PublicSectionTitle
         eyebrow="Support topics"
         title="Choose the help you need"
         description="Each route takes you directly to the most relevant information or next action."
       />
+      {/* Help topic cards */}
       <section aria-label="Help topics" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {HELP_TOPICS.map(({ icon: Icon, title, description, to }) => (
           <Link key={title} to={to} className="nr-focus">
@@ -103,6 +105,7 @@ export default function HelpPage() {
       </section>
 
       <section className="mt-8 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
+        {/* Personal assistance */}
         <PublicCard>
           <div className="flex items-center gap-3">
             <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-accent-soft text-primary">
@@ -127,6 +130,7 @@ export default function HelpPage() {
           </div>
         </PublicCard>
 
+        {/* Quick contact channels */}
         <PublicCard>
           <h2 className="font-heading text-xl font-bold text-text">Quick channels</h2>
           <div className="mt-4 space-y-3 text-sm text-text-secondary">

@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ChefHat, Heart, Truck, Clock } from "lucide-react";
 
-// * Declarations
+// * Story and call-to-action image assets.
 const HERO_IMAGE = "/assets/about/about-hero.webp";
 const STORY_IMAGE = "/assets/about/about-story.webp";
 const CTA_IMAGE = "/assets/about/about-cta.webp";
@@ -31,13 +31,13 @@ const ABOUT_VALUES = [
 ];
 
 const AboutPage = () => {
-  // * Derived values
+  // * Hero copy.
   const heroHeading = "Our Story";
   const heroSubheading = "Bringing Lagos to Your Table";
   const heroDescription =
     "Nriju started with one pot and a simple idea: Nigerian food should taste like it came from a home kitchen, not a factory.";
 
-  // * Declarations
+  // * Image fallback state.
   const [storyImageAvailable, setStoryImageAvailable] = useState(true);
   const [ctaImageAvailable, setCtaImageAvailable] = useState(true);
 

@@ -55,11 +55,13 @@ const PAYMENT_METHODS = [
 const SKELETON_ROWS = [1, 2, 3];
 
 const DeliveryPage = () => {
+  // * Public business settings.
   const { data: s, isPending } = usePublicSettings();
 
   // * Declarations
   const [heroImageAvailable, setHeroImageAvailable] = useState(true);
 
+  // * Configured delivery fees, support hours and offline payment eligibility.
   const ownFee = s?.delivery_fee_own;
   const thirdFee = s?.delivery_fee_thirdparty;
   const deliveryFeeStep = s?.delivery_fee_increment_per_5000;
@@ -69,10 +71,14 @@ const DeliveryPage = () => {
   const maxOrderKobo = s?.pay_on_delivery_max_order_kobo || 10000000;
   const canPayOnDelivery = s?.pay_on_delivery_enabled !== false;
 
-  const formatFee = (kobo) => (kobo == null || kobo === "" ? "-" : formatNaira(Number(kobo)));
-
+  // * Social profile destinations.
   const instagramUrl = socialProfileHref(s?.instagram_handle, "https://instagram.com");
   const facebookUrl = socialProfileHref(s?.facebook_page, "https://facebook.com");
+
+  // ---
+
+  // ? Format configured delivery fee.
+  const formatFee = (kobo) => (kobo == null || kobo === "" ? "-" : formatNaira(Number(kobo)));
 
   return (
     <main className="bg-background-soft">
@@ -107,6 +113,7 @@ const DeliveryPage = () => {
       {/* Delivery options */}
       <section className="py-10 px-4 sm:px-6 sm:py-14">
         <div className="mx-auto w-full max-w-screen-2xl">
+          {/* Delivery method cards */}
           <div className="grid md:grid-cols-3 gap-6 mb-12">
             {DELIVERY_OPTIONS.map((m) => {
               const Icon = m.icon;

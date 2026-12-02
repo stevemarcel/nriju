@@ -60,6 +60,7 @@ const STATUS_MAP = {
 };
 
 const ReceiptDownloadButton = ({ order }) => {
+  // * Receipt download mutation.
   const download = useMutation({
     mutationFn: async () => {
       const { data, headers } = await api.get(`/orders/${order._id}/receipt`, {
@@ -109,7 +110,9 @@ const ReceiptDownloadButton = ({ order }) => {
 };
 
 const HandoffCode = ({ orderId }) => {
+  // * Current time for the handoff countdown.
   const [now, setNow] = useState(Date.now());
+  // * Handoff code request.
   const codeMutation = useMutation({
     mutationFn: async () =>
       (
@@ -118,11 +121,13 @@ const HandoffCode = ({ orderId }) => {
         })
       ).data.data,
   });
+  // * Handoff code validity.
   const expiresAt = codeMutation.data?.expiresAt
     ? new Date(codeMutation.data.expiresAt).getTime()
     : null;
   const expired = Boolean(expiresAt) && expiresAt <= now;
 
+  // ! Refresh handoff code validity when its deadline arrives.
   useEffect(() => {
     if (!expiresAt || expired) return undefined;
     const timeout = window.setTimeout(
@@ -161,6 +166,7 @@ const HandoffCode = ({ orderId }) => {
     );
   }
 
+  // * Error message.
   const errorMessage = expired
     ? "This handoff code has expired. Ask the courier or pickup staff to issue a new one."
     : codeMutation.error?.response?.data?.message;
@@ -205,20 +211,15 @@ const HandoffCode = ({ orderId }) => {
 };
 
 const AccountOrdersPage = () => {
+  // * Order owner and URL filters.
   const userId = useAppSelector((state) => state.auth.user?._id);
   const [searchParams, setSearchParams] = useSearchParams();
+  // * Active order status filter.
   const filter = searchParams.get("status") || "all";
-  const setFilter = (value) => {
-    setVisibleCount(8);
-    const next = new URLSearchParams(searchParams);
-    next.delete("order");
-    next.delete("action");
-    if (value === "all") next.delete("status");
-    else next.set("status", value);
-    setSearchParams(next, { replace: true });
-  };
+  // * Order search and expanded cards.
   const [search, setSearch] = useState("");
   const [expanded, setExpanded] = useState({});
+  // * Live account order query.
   const {
     data: ordersData,
     isPending,
@@ -226,9 +227,14 @@ const AccountOrdersPage = () => {
     refetch,
     isFetching,
   } = useAccountOrders(userId, { live: true });
+  // * Number of orders shown.
   const [visibleCount, setVisibleCount] = useState(8);
 
+  // * Orders.
   const orders = ordersData?.data || [];
+  // ---
+
+  // ? Match order status.
   const matches = (o, value) =>
     value === "all" ||
     (value === "active"
@@ -238,6 +244,7 @@ const AccountOrdersPage = () => {
         : value === "closed"
           ? CLOSED_ORDER_STATUSES.includes(o.status)
           : o.status === value);
+  // * Search results, requested order visibility and review dialog target.
   const filtered = orders.filter(
     (o) =>
       matches(o, filter) &&
@@ -249,6 +256,20 @@ const AccountOrdersPage = () => {
   const displayed = filtered.slice(0, Math.max(visibleCount, targetIndex + 1));
   const reviewOrderId = searchParams.get("action") === "review" ? searchParams.get("order") : null;
 
+  // ---
+
+  // ? Update order status filter.
+  const setFilter = (value) => {
+    setVisibleCount(8);
+    const next = new URLSearchParams(searchParams);
+    next.delete("order");
+    next.delete("action");
+    if (value === "all") next.delete("status");
+    else next.set("status", value);
+    setSearchParams(next, { replace: true });
+  };
+
+  // ? Close review.
   const closeReview = useCallback(() => {
     const next = new URLSearchParams(searchParams);
     next.delete("action");
@@ -256,6 +277,7 @@ const AccountOrdersPage = () => {
     setSearchParams(next, { replace: true });
   }, [searchParams, setSearchParams]);
 
+  // ? Open review.
   const openReview = (orderId) => {
     const next = new URLSearchParams(searchParams);
     next.set("order", orderId);
@@ -263,6 +285,7 @@ const AccountOrdersPage = () => {
     setSearchParams(next);
   };
 
+  // ! Scroll to the requested order after loading.
   useEffect(() => {
     const orderId = searchParams.get("order");
     if (!orderId || searchParams.get("action") === "review" || isPending) return;
@@ -274,6 +297,7 @@ const AccountOrdersPage = () => {
 
   return (
     <AccountShell>
+      {/* Order history heading */}
       <AccountPageHeader
         icon={Package}
         title="My orders"
@@ -293,6 +317,7 @@ const AccountOrdersPage = () => {
           </button>
         }
       />
+      {/* Order search and filters */}
       <div className="account-card mb-5 p-4!">
         <label className="relative block">
           <span className="sr-only">Search orders</span>
@@ -400,6 +425,7 @@ const AccountOrdersPage = () => {
               id={`order-${o._id}`}
               className="group scroll-mt-24 rounded-card border border-border-soft bg-background p-4 shadow-sm transition-[border-color,box-shadow] nr-hover-border nr-hover-elevation sm:p-5"
             >
+              {/* Order metadata */}
               <div className="mb-4 flex flex-wrap items-start justify-between gap-3 rounded-xl bg-background-soft p-4">
                 <div>
                   <div className="font-heading font-bold text-text text-base">{o.orderNumber}</div>
@@ -421,6 +447,7 @@ const AccountOrdersPage = () => {
                 </span>
               </div>
 
+              {/* Purchased items */}
               <div className="space-y-2 mb-4">
                 {o.items.slice(0, expanded[o._id] ? o.items.length : 3).map((item, i) => (
                   <div key={i} className="flex items-center gap-3 text-sm">
@@ -449,6 +476,7 @@ const AccountOrdersPage = () => {
                 )}
               </div>
 
+              {/* Order totals and actions */}
               <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border-soft pt-4">
                 <div>
                   <div className="font-heading text-xl font-bold text-primary">
@@ -475,9 +503,11 @@ const AccountOrdersPage = () => {
                     )}
                 </div>
               </div>
+              {/* Payment status */}
               <OrderPaymentStatus order={o} onRefresh={refetch} />
               {o.hasReceipt === true && (
                 <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-border-soft pt-4">
+                  {/* Receipt actions */}
                   <a
                     className="btn-outline w-full sm:w-auto"
                     href={`/api/v1/orders/${o._id}/receipt`}
@@ -498,6 +528,7 @@ const AccountOrdersPage = () => {
                 o.deliveryMethod === "pickup" &&
                 !o.paymentReviewRequired) ? (
                 <div className="mt-4 border-t border-border-soft pt-4">
+                  {/* Handoff verification */}
                   <HandoffCode
                     key={`${o._id}-${o.handoffOtpGeneratedAt || "initial"}`}
                     orderId={o._id}
@@ -519,6 +550,7 @@ const AccountOrdersPage = () => {
           )}
         </div>
       )}
+      {/* Review dialog */}
       <AccountOrderReviewModal orderId={reviewOrderId} onClose={closeReview} />
     </AccountShell>
   );

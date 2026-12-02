@@ -61,6 +61,7 @@ const Field = ({ label, name, value, onChange, type = "text", required = true, a
 );
 
 const AddressesPage = () => {
+  // * Redux dispatch, Signed-in account, Current route, Page navigation.
   const dispatch = useAppDispatch();
   const { user } = useAppSelector((state) => state.auth);
   const location = useLocation();
@@ -70,6 +71,7 @@ const AddressesPage = () => {
   const sortedAddresses = [...addresses].sort(
     (a, b) => Number(Boolean(b.isDefault)) - Number(Boolean(a.isDefault)),
   );
+  // * Address editor, mutation progress and confirmation state.
   const [form, setForm] = useState(EMPTY_ADDRESS);
   const [editingId, setEditingId] = useState(null);
   const [formOpen, setFormOpen] = useState(false);
@@ -79,6 +81,9 @@ const AddressesPage = () => {
   const [addressToDelete, setAddressToDelete] = useState(null);
   const [error, setError] = useState("");
 
+  // ---
+
+  // ? Close form.
   const closeForm = () => {
     setFormOpen(false);
     setEditingId(null);
@@ -131,6 +136,9 @@ const AddressesPage = () => {
     navigate("/account/addresses", { replace: true, state: null });
   }, [addresses, location.state, navigate, openNewAddressForm, openEditAddressForm]);
 
+  // ---
+
+  // ? Update the form draft.
   const handleChange = (event) => {
     const { name, value, type, checked } = event.target;
     setForm((current) => ({
@@ -139,6 +147,7 @@ const AddressesPage = () => {
     }));
   };
 
+  // ? Save validated account details.
   const handleSave = async (event) => {
     event.preventDefault();
     setError("");
@@ -157,6 +166,7 @@ const AddressesPage = () => {
     }
   };
 
+  // ? Set the selected address as the default.
   const handleSetDefault = async (addressId) => {
     setSettingDefaultId(addressId);
     try {
@@ -170,6 +180,7 @@ const AddressesPage = () => {
     }
   };
 
+  // ? Remove the confirmed address.
   const handleDelete = async () => {
     if (!addressToDelete) return;
     const { _id: addressId } = addressToDelete;
@@ -188,6 +199,7 @@ const AddressesPage = () => {
 
   return (
     <AccountShell>
+      {/* Address book heading */}
       <AccountPageHeader
         icon={MapPin}
         title="Saved addresses"
@@ -211,6 +223,7 @@ const AddressesPage = () => {
           className="account-card mb-6 border-primary/25"
           aria-labelledby="address-form-title"
         >
+          {/* Address editor heading */}
           <div className="mb-5">
             <h2 id="address-form-title" className="font-heading text-lg font-bold text-text">
               {editingId ? "Edit address" : "New address"}
@@ -219,6 +232,7 @@ const AddressesPage = () => {
               All fields except address line 2 are required.
             </p>
           </div>
+          {/* Address form */}
           <form onSubmit={handleSave} className="space-y-4">
             {error && (
               <div
@@ -229,6 +243,7 @@ const AddressesPage = () => {
                 {error}
               </div>
             )}
+            {/* Address label */}
             <fieldset>
               <legend className="mb-2 text-sm font-medium text-text">Address label</legend>
               <div className="flex flex-wrap gap-2">
@@ -249,6 +264,7 @@ const AddressesPage = () => {
                 })}
               </div>
             </fieldset>
+            {/* Recipient details */}
             <div className="grid gap-4 sm:grid-cols-2">
               <Field
                 label="Recipient name"
@@ -281,6 +297,7 @@ const AddressesPage = () => {
               autoComplete="address-line2"
               required={false}
             />
+            {/* Locality */}
             <div className="grid gap-4 sm:grid-cols-2">
               <Field
                 label="City"
@@ -304,6 +321,7 @@ const AddressesPage = () => {
             >
               Use as my default delivery address
             </AdminCircleCheckbox>
+            {/* Form actions */}
             <div className="flex flex-col-reverse gap-3 pt-2 sm:flex-row sm:items-center">
               <button type="button" onClick={closeForm} disabled={saving} className="btn-outline">
                 Cancel
@@ -346,6 +364,7 @@ const AddressesPage = () => {
                 {address.isDefault && (
                   <span aria-hidden="true" className="absolute inset-x-0 top-0 h-1 bg-primary" />
                 )}
+                {/* Address card heading and actions */}
                 <div className="mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-border-soft pb-4">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="inline-flex items-center gap-1.5 rounded-chip bg-accent-soft px-3 py-1.5 text-xs font-semibold capitalize text-primary">
@@ -379,6 +398,7 @@ const AddressesPage = () => {
                     </button>
                   </div>
                 </div>
+                {/* Delivery address */}
                 <address className="flex-1 rounded-xl bg-background-soft p-4 not-italic">
                   <p className="font-medium text-text">{address.name}</p>
                   <p className="mt-1 text-sm text-text-secondary">{address.phone}</p>
@@ -417,6 +437,7 @@ const AddressesPage = () => {
           })}
         </section>
       )}
+      {/* Removal confirmation */}
       <ConfirmModal
         open={Boolean(addressToDelete)}
         title="Remove address?"

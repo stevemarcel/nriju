@@ -13,9 +13,12 @@ import AccountShell, {
 import { AlertCircle, CheckCircle, Lock, Mail, MapPin, Phone, Save, User } from "lucide-react";
 
 const AccountProfilePage = () => {
+  // * Redux dispatch, Signed-in account.
   const dispatch = useAppDispatch();
   const { user } = useAppSelector((state) => state.auth);
+  // * Addresses.
   const addresses = user?.addresses || [];
+  // * Profile draft, save feedback and avatar operations.
   const [form, setForm] = useState({
     name: user?.name || "",
     email: user?.email || "",
@@ -28,12 +31,18 @@ const AccountProfilePage = () => {
   const [avatarDeleting, setAvatarDeleting] = useState(false);
   const [avatarError, setAvatarError] = useState("");
 
+  // * Unsaved profile changes.
+  const dirty = form.name !== (user?.name || "") || form.phone !== (user?.phone || "");
+
+  // ---
+
+  // ? Update the form draft.
   const handleChange = (event) => {
     setSaved(false);
     setForm((current) => ({ ...current, [event.target.name]: event.target.value }));
   };
-  const dirty = form.name !== (user?.name || "") || form.phone !== (user?.phone || "");
 
+  // ? Save validated account details.
   const handleSave = async (event) => {
     event.preventDefault();
     setError("");
@@ -55,9 +64,11 @@ const AccountProfilePage = () => {
     }
   };
 
+  // ? Load the original avatar for cropping.
   const handleAvatarSourceLoad = async () =>
     (await api.get("/auth/me/avatar/source", { responseType: "blob" })).data;
 
+  // ? Upload the cropped avatar and refresh the account.
   const handleAvatarUpload = async (file) => {
     setAvatarUploading(true);
     setAvatarError("");
@@ -80,6 +91,7 @@ const AccountProfilePage = () => {
     }
   };
 
+  // ? Remove the current avatar.
   const handleAvatarDelete = async () => {
     setAvatarDeleting(true);
     setAvatarError("");
@@ -100,17 +112,20 @@ const AccountProfilePage = () => {
 
   return (
     <AccountShell>
+      {/* Profile heading */}
       <AccountPageHeader
         icon={User}
         title="Personal details"
         description="Update your profile photo, name and contact information."
       />
       <div className="grid items-stretch gap-5 lg:grid-cols-2">
+        {/* Contact information */}
         <section className="account-card">
           <h2 className="mb-1 font-heading text-lg font-bold text-text">Contact information</h2>
           <p className="mb-5 text-sm text-text-secondary">
             Keep your information current so we can reach you about your orders.
           </p>
+          {/* Profile form */}
           <form onSubmit={handleSave} className="space-y-5">
             {error && (
               <Notice icon={AlertCircle} className="bg-red-50 text-red-600" message={error} />
@@ -194,6 +209,7 @@ const AccountProfilePage = () => {
             </div>
           </form>
         </section>
+        {/* Profile photo */}
         <section className="account-card">
           <h2 className="mb-5 flex items-center gap-2 font-heading font-semibold text-text">
             <User className="h-5 w-5 text-primary" aria-hidden="true" />
@@ -213,6 +229,7 @@ const AccountProfilePage = () => {
         </section>
       </div>
       <div className="mt-5 grid gap-5 lg:grid-cols-2">
+        {/* Saved addresses */}
         <AccountSection
           className="flex h-full flex-col"
           icon={MapPin}
@@ -227,6 +244,7 @@ const AccountProfilePage = () => {
             Manage addresses
           </Link>
         </AccountSection>
+        {/* Account security */}
         <AccountSection
           className="flex h-full flex-col"
           icon={Lock}

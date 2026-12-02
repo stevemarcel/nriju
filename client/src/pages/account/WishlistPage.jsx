@@ -34,6 +34,7 @@ const SORT_OPTIONS = [
 const productIdOf = (product) => (typeof product === "string" ? product : product?._id);
 
 const categoryNameOf = (product) => {
+  // * Category.
   const category = product?.category;
   if (category && typeof category === "object") return category.name || "";
   // Older wishlist entries may contain a bare MongoDB ObjectId.
@@ -48,11 +49,13 @@ const hasPrice = (product) =>
 
 const stockOf = (product) => {
   if (product?.stock == null || product.stock === "") return null;
+  // * Stock.
   const stock = Number(product.stock);
   return Number.isFinite(stock) ? Math.max(0, stock) : null;
 };
 
 const WishlistImage = ({ src, name }) => {
+  // * Failed state.
   const [failed, setFailed] = useState(false);
   return src && !failed ? (
     <img
@@ -73,6 +76,7 @@ const WishlistImage = ({ src, name }) => {
 };
 
 const WishlistCard = ({ product, quantity, pending, busy, onAdd, onRemove }) => {
+  // * Saved product metadata, availability, rating and image presentation.
   const isLegacy = typeof product === "string";
   const name = product?.name || "Saved product";
   const category = categoryNameOf(product);
@@ -96,7 +100,9 @@ const WishlistCard = ({ product, quantity, pending, busy, onAdd, onRemove }) => 
 
   return (
     <article className="group/card flex h-full min-w-0 flex-col rounded-card border border-border-soft bg-background p-3.5 shadow-sm transition-[border-color,box-shadow] duration-200 nr-hover-border nr-hover-elevation motion-reduce:transition-none sm:p-4">
+      {/* Saved product details */}
       <div className="grid grid-cols-[6rem_minmax(0,1fr)] items-start gap-3 sm:flex sm:flex-1 sm:flex-col sm:gap-4">
+        {/* Product image */}
         <div className="relative min-w-0 sm:w-full">
           {path ? (
             <Link to={path} aria-label={`View ${name}`} className={imageClass}>
@@ -144,6 +150,7 @@ const WishlistCard = ({ product, quantity, pending, busy, onAdd, onRemove }) => 
               <span className="line-clamp-2">{name}</span>
             )}
           </h3>
+          {/* Selling price */}
           <div className="mt-2 flex flex-wrap items-baseline gap-x-1.5 gap-y-1">
             {hasPrice(product) ? (
               <span className="font-heading text-lg font-bold tabular-nums text-primary sm:text-2xl">
@@ -154,6 +161,7 @@ const WishlistCard = ({ product, quantity, pending, busy, onAdd, onRemove }) => 
             )}
             {product?.unit && <span className="text-xs text-text-secondary">/ {product.unit}</span>}
           </div>
+          {/* Stock and rating */}
           <div className="mt-2 flex flex-wrap items-center gap-1.5 sm:mt-3">
             {soldOut ? (
               <span className="rounded-chip bg-error-soft px-2.5 py-1 text-xs font-semibold text-destructive">
@@ -183,6 +191,7 @@ const WishlistCard = ({ product, quantity, pending, busy, onAdd, onRemove }) => 
           )}
         </div>
       </div>
+      {/* Saved product actions */}
       <div className="mt-4 flex items-center gap-2 border-t border-border-soft pt-3 sm:mt-5">
         {pending ? (
           <button type="button" disabled className="btn-primary flex-1">
@@ -231,15 +240,19 @@ const WishlistCard = ({ product, quantity, pending, busy, onAdd, onRemove }) => 
 };
 
 const WishlistPage = () => {
+  // * Wishlist and cart state.
   const dispatch = useAppDispatch();
   const { items: wishlist } = useAppSelector((state) => state.wishlist);
   const { items: cartItems } = useAppSelector((state) => state.cart);
+  // * Wishlist filters, clear confirmation and pending cart action.
   const [search, setSearch] = useState("");
   const [sort, setSort] = useState("recent");
   const [confirmClear, setConfirmClear] = useState(false);
   const [pendingId, setPendingId] = useState(null);
+  // * Prevent overlapping add-to-cart requests.
   const addLock = useRef(false);
 
+  // * Saved count and filtered wishlist results.
   const savedCount = wishlist.length;
   const searchTerm = search.trim().toLowerCase();
   const visibleProducts = wishlist.filter((product) => {
@@ -262,6 +275,7 @@ const WishlistPage = () => {
         : Number(b.price) - Number(a.price);
     });
   }
+  // * Cart quantities indexed by product, saved in cart.
   const cartQuantities = new Map(
     cartItems.map((item) => [getCartItemProductId(item), item.quantity]),
   );
@@ -269,11 +283,15 @@ const WishlistPage = () => {
     (product) => (cartQuantities.get(productIdOf(product)) || 0) > 0,
   ).length;
 
+  // ---
+
+  // ? Remove a saved product.
   const handleRemove = (product) => {
     dispatch(toggleWishlist(product));
     toast.success("Removed from your wishlist.");
   };
 
+  // ? Add an available saved product without overlapping requests.
   const handleAddToCart = async (product) => {
     const id = productIdOf(product);
     if (!id || addLock.current || (cartQuantities.get(id) || 0) > 0) return;
@@ -303,6 +321,7 @@ const WishlistPage = () => {
     }
   };
 
+  // ? Clear the confirmed wishlist and reset filters.
   const handleClear = () => {
     dispatch(clearWishlist());
     setConfirmClear(false);
@@ -313,6 +332,7 @@ const WishlistPage = () => {
 
   return (
     <AccountShell>
+      {/* Wishlist heading */}
       <AccountPageHeader
         icon={Heart}
         eyebrow="Your favourites"
@@ -373,6 +393,7 @@ const WishlistPage = () => {
         </section>
       ) : (
         <section aria-labelledby="saved-products-title">
+          {/* Search and sort controls */}
           <div className="mb-5 flex flex-col gap-4 rounded-card border border-border-soft bg-background p-4 shadow-sm sm:p-5 lg:flex-row lg:items-center lg:justify-between">
             <div>
               <h2 id="saved-products-title" className="font-heading text-xl font-bold text-text">
@@ -487,6 +508,7 @@ const WishlistPage = () => {
               </button>
             </div>
           )}
+          {/* Shopping shortcut */}
           <div className="mt-7 flex flex-col items-start justify-between gap-4 rounded-card border border-border-soft bg-background p-5 shadow-sm sm:flex-row sm:items-center sm:p-6">
             <div className="flex items-center gap-3">
               <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-primary">
@@ -508,6 +530,7 @@ const WishlistPage = () => {
         </section>
       )}
 
+      {/* Clear wishlist confirmation */}
       <ConfirmModal
         open={confirmClear}
         title="Clear your wishlist?"

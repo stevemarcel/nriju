@@ -4,8 +4,11 @@ import { ChevronLeft, ChevronRight, ImageIcon } from "lucide-react";
 const SWIPE_THRESHOLD = 36;
 
 const ProductGallery = ({ product }) => {
+  // * Active image index state.
   const [activeImageIndex, setActiveImageIndex] = useState(0);
+  // * Starting position of the gallery swipe.
   const touchStartX = useRef(null);
+  // * Gallery images and promotional discount.
   const images = product.images || [];
   const imageCount = images.length;
   const discount =
@@ -13,11 +16,15 @@ const ProductGallery = ({ product }) => {
       ? Math.round(((product.compareAtPrice - product.price) / product.compareAtPrice) * 100)
       : null;
 
+  // ---
+
+  // ? Show image.
   const showImage = (index) => {
     if (imageCount < 2) return;
     setActiveImageIndex((index + imageCount) % imageCount);
   };
 
+  // ? Change images when a swipe crosses the threshold.
   const handleTouchEnd = (event) => {
     if (touchStartX.current === null || imageCount < 2) return;
     const distance = touchStartX.current - event.changedTouches[0].clientX;
@@ -28,6 +35,7 @@ const ProductGallery = ({ product }) => {
 
   return (
     <section aria-label={`${product.name} images`} className="min-w-0">
+      {/* Main image and gallery controls */}
       <div
         className="relative aspect-square touch-pan-y overflow-hidden rounded-card border border-border-soft bg-background shadow-sm"
         role="group"

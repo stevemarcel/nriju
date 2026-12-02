@@ -47,6 +47,7 @@ const ShopPagination = ({ page, pageCount, onChange }) => {
         <span className="hidden sm:inline">Previous</span>
       </button>
 
+      {/* Page number controls */}
       <div className="flex min-w-0 items-center justify-center gap-1">
         {getPaginationItems(page, pageCount).map((item) =>
           item.type === "page" ? (

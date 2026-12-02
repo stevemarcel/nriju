@@ -38,8 +38,11 @@ export const paymentLabel = (order) => {
 };
 
 export default function OrderPaymentStatus({ order, onRefresh }) {
+  // * Page navigation.
   const navigate = useNavigate();
+  // * Display state.
   const info = paymentLabel(order);
+  // * Payment verification mutation, Payment initialization mutation.
   const check = useMutation({
     mutationFn: async () =>
       (await api.post(`/payments/orders/${order._id}/check`, {}, { skipGlobalErrorToast: true }))
@@ -93,6 +96,7 @@ export default function OrderPaymentStatus({ order, onRefresh }) {
       );
     },
   });
+  // * Payment state, retry eligibility and status presentation.
   const busy = check.isPending || resume.isPending;
   const online = order.paymentMethod === "paystack";
   const closed = ["cancelled", "refunded"].includes(order.status);
@@ -111,6 +115,7 @@ export default function OrderPaymentStatus({ order, onRefresh }) {
         : "text-text-secondary bg-background-soft";
   return (
     <div className="mt-4 rounded-xl border border-border bg-background p-3 sm:p-4">
+      {/* Payment status and amount */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <span className="text-xs font-semibold uppercase tracking-wide text-text-secondary">
           Payment status

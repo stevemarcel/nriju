@@ -33,6 +33,7 @@ function PasswordField({
   describedBy,
   disabled,
 }) {
+  // * Visible state.
   const [visible, setVisible] = useState(false);
   return (
     <div>
@@ -78,6 +79,7 @@ function PasswordField({
 }
 
 function Requirement({ met, children }) {
+  // * Contextual icon.
   const Icon = met ? CheckCircle2 : Circle;
   return (
     <li
@@ -91,20 +93,26 @@ function Requirement({ met, children }) {
 }
 
 export default function ResetPasswordPage() {
+  // * Redux dispatch, Private email-link token.
   const dispatch = useAppDispatch();
   const token = useEmailLinkToken();
+  // * Password reset draft, link status and request feedback.
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const [done, setDone] = useState(false);
   const [error, setError] = useState("");
   const [expired, setExpired] = useState(false);
+  // * Reset link validity, password requirements and submission eligibility.
   const hasLink = /^[a-f0-9]{64}$/.test(token) && !expired;
   const longEnough = newPassword.length >= MIN_LENGTH;
   const tooLong = new TextEncoder().encode(newPassword).length > MAX_PASSWORD_BYTES;
   const matches = Boolean(confirmPassword) && newPassword === confirmPassword;
   const ready = hasLink && longEnough && !tooLong && matches;
 
+  // ---
+
+  // ? Validate and submit the form.
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!ready || loading) return;
@@ -156,6 +164,7 @@ export default function ResetPasswordPage() {
     >
       {done ? (
         <div className="space-y-5" role="status">
+          {/* Reset completion guidance */}
           <div className="flex items-start gap-3 rounded-card border border-border-soft bg-background-soft p-4">
             <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-success" aria-hidden="true" />
             <div>
@@ -171,6 +180,7 @@ export default function ResetPasswordPage() {
         </div>
       ) : !hasLink ? (
         <div className="space-y-4">
+          {/* Invalid or expired link */}
           <div
             role="alert"
             className="flex items-start gap-3 rounded-card border border-error-border bg-error-soft p-4 text-error"
@@ -193,6 +203,7 @@ export default function ResetPasswordPage() {
         </div>
       ) : (
         <>
+          {/* New password form */}
           <form onSubmit={handleSubmit} className="space-y-5" aria-busy={loading}>
             {error && (
               <div
@@ -216,6 +227,7 @@ export default function ResetPasswordPage() {
               invalid={tooLong}
               disabled={loading}
             />
+            {/* Password requirements */}
             <div
               id="password-guidance"
               className="rounded-card border border-border-soft bg-background-soft p-4"
@@ -234,6 +246,7 @@ export default function ResetPasswordPage() {
                 on other websites.
               </p>
             </div>
+            {/* Password confirmation */}
             <div>
               <PasswordField
                 id="confirm-password"
@@ -278,10 +291,12 @@ export default function ResetPasswordPage() {
               )}
             </button>
           </form>
+          {/* Security guidance */}
           <div className="mt-6 flex items-start gap-2 border-t border-border-soft pt-5 text-xs leading-5 text-text-secondary">
             <ShieldCheck aria-hidden="true" className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
             <p>For your security, saving a new password signs you out of all previous sessions.</p>
           </div>
+          {/* Return actions */}
           <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:justify-between">
             <Link to="/login" className="btn-ghost">
               <ChevronLeft className="h-4 w-4" /> Back to sign in

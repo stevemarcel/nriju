@@ -19,6 +19,7 @@ import api from "../../services/api";
 
 const OAUTH_STORAGE_KEY = "nriju:recovery:oauth-return";
 const readToken = () => {
+  // * Fragment.
   const fragment = new URLSearchParams(window.location.hash.slice(1)).get("token");
   if (fragment) return fragment;
   if (new URLSearchParams(window.location.search).has("google")) {
@@ -31,6 +32,7 @@ const readToken = () => {
   return "";
 };
 export default function AccountRecoveryStatusPage() {
+  // * Recovery credentials, proof input, request feedback and cancellation state.
   const [token] = useState(readToken);
   const [googleResult] = useState(() => new URLSearchParams(window.location.search).get("google"));
   const [password, setPassword] = useState("");
@@ -38,6 +40,7 @@ export default function AccountRecoveryStatusPage() {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
   const [cancelOpen, setCancelOpen] = useState(false);
+  // ! Remove private tracking parameters from the visible URL.
   useEffect(() => {
     const url = new URL(window.location.href);
     url.hash = "";
@@ -49,6 +52,7 @@ export default function AccountRecoveryStatusPage() {
       /* tracking works without storage */
     }
   }, []);
+  // * Current request query.
   const query = useQuery({
     queryKey: ["recovery-status", token],
     enabled: Boolean(token),
@@ -58,7 +62,13 @@ export default function AccountRecoveryStatusPage() {
     gcTime: 0,
     staleTime: 10_000,
   });
+  // * Recovery status record.
   const record = query.data;
+  // * Review-stage eligibility.
+  const reviewing = record?.verified && REVIEW_STATES.includes(record.status);
+  // ---
+
+  // ? Submit recovery action.
   const action = async (path, data = {}) => {
     setBusy(path);
     setError("");
@@ -73,6 +83,7 @@ export default function AccountRecoveryStatusPage() {
       setBusy("");
     }
   };
+  // ? Start Google identity verification for the recovery request.
   const proveGoogle = async () => {
     setBusy("google");
     setError("");
@@ -90,7 +101,6 @@ export default function AccountRecoveryStatusPage() {
       setBusy("");
     }
   };
-  const reviewing = record?.verified && REVIEW_STATES.includes(record.status);
   return (
     <SecurityLinkCard
       title="Recovery status"
@@ -118,6 +128,7 @@ export default function AccountRecoveryStatusPage() {
       ) : (
         record && (
           <div className="space-y-5">
+            {/* Request summary and refresh */}
             <div className="rounded-xl border border-border-soft bg-background-soft p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
@@ -143,10 +154,12 @@ export default function AccountRecoveryStatusPage() {
                 {query.isFetching ? "Refreshing…" : "Refresh status"}
               </button>
             </div>
+            {/* Request feedback */}
             <RecoveryError message={error || (query.isError ? errorMessage(query.error) : "")} />
             {googleResult === "failed" && !record.proofMethod && (
               <RecoveryError message="Google identity could not be confirmed. Use the already-linked account or try your existing password." />
             )}
+            {/* Recovery progress */}
             <section className="rounded-xl border border-border-soft p-4">
               <h2 className="mb-4 font-heading text-lg font-bold">Recovery progress</h2>
               <RecoveryTimeline record={record} />
@@ -169,6 +182,7 @@ export default function AccountRecoveryStatusPage() {
                   Enter your existing Nriju password, or confirm the Google identity already
                   connected to your account. This does not sign you in or change your details.
                 </p>
+                {/* Password verification */}
                 <form
                   className="space-y-3"
                   onSubmit={async (event) => {
@@ -299,6 +313,7 @@ export default function AccountRecoveryStatusPage() {
                 <LoaderCircle className="h-4 w-4 animate-spin" /> Processing request…
               </p>
             )}
+            {/* Cancellation confirmation */}
             <ConfirmModal
               open={cancelOpen}
               title="Cancel recovery?"

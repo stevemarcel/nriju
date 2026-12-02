@@ -29,7 +29,9 @@ const ProductInformationTabs = ({
   activeTab,
   onTabChange,
 }) => {
+  // * Tab focus targets for keyboard navigation.
   const tabRefs = useRef([]);
+  // * Information rows.
   const informationRows = [
     ["Category", product.category?.name],
     ["Product type", formatProductValue(product.productType)],
@@ -42,6 +44,9 @@ const ProductInformationTabs = ({
     ["Tags", product.tags?.length ? product.tags.join(", ") : "Not specified"],
   ];
 
+  // ---
+
+  // ? Move tab focus and selection with the keyboard.
   const handleTabKeyDown = (event, currentIndex) => {
     let nextIndex = currentIndex;
     if (event.key === "ArrowRight") nextIndex = (currentIndex + 1) % TABS.length;
@@ -57,6 +62,7 @@ const ProductInformationTabs = ({
 
   return (
     <section className="mt-12 sm:mt-16" aria-label="Product information">
+      {/* Information tab navigation */}
       <div
         role="tablist"
         aria-label="Product details"
@@ -91,6 +97,7 @@ const ProductInformationTabs = ({
         })}
       </div>
 
+      {/* Active information panel */}
       <div
         role="tabpanel"
         id="product-details-panel"
@@ -109,6 +116,7 @@ const ProductInformationTabs = ({
 
         {activeTab === "information" ? (
           <div className="overflow-hidden rounded-button border border-border">
+            {/* Product attributes */}
             <dl>
               {informationRows.map(([label, value], index) => (
                 <div
@@ -127,6 +135,7 @@ const ProductInformationTabs = ({
 
         {activeTab === "reviews" ? (
           <div>
+            {/* Customer review summary */}
             <div className="flex flex-wrap items-center justify-between gap-4">
               <div>
                 <h2 className="font-heading text-xl font-bold text-text">Customer reviews</h2>

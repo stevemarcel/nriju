@@ -29,6 +29,7 @@ const categoryNameFrom = (product) =>
   product?.category && typeof product.category === "object" ? product.category.name : "";
 
 const CartLineItem = ({ item, onDecrease, onIncrease, onRemove }) => {
+  // * Cart product metadata, availability, quantity limits and thumbnail.
   const product = productFromItem(item);
   const categoryName = categoryNameFrom(product);
   const productMeta = [categoryName, item.unit].filter(Boolean).join(" / ");
@@ -65,6 +66,7 @@ const CartLineItem = ({ item, onDecrease, onIncrease, onRemove }) => {
         <div className={imageClass}>{image}</div>
       )}
 
+      {/* Product information and removal */}
       <div className="min-w-0">
         <div className="flex items-start justify-between gap-2">
           <div className="min-w-0 flex-1">
@@ -125,6 +127,7 @@ const CartLineItem = ({ item, onDecrease, onIncrease, onRemove }) => {
         )}
       </div>
 
+      {/* Quantity and line total */}
       <div className="col-span-2 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 border-t border-border-soft pt-3 sm:pl-33">
         <div
           role="group"
@@ -173,8 +176,10 @@ const CartLineItem = ({ item, onDecrease, onIncrease, onRemove }) => {
 };
 
 const CartPage = () => {
+  // * Redux dispatch, items.
   const dispatch = useAppDispatch();
   const { items } = useAppSelector((state) => state.cart);
+  // * Public settings, recommendation pool.
   const { data: publicSettings = {} } = usePublicSettings();
 
   const { data: recommendationPool = [] } = useQuery({
@@ -188,6 +193,7 @@ const CartPage = () => {
     enabled: items.length > 0,
   });
 
+  // * Recommendations excluding cart items and estimated totals.
   const cartProductIds = new Set(items.map(getCartItemProductId));
   const recommendations = recommendationPool
     .filter((product) => !cartProductIds.has(product._id) && product.stock > 0)
@@ -201,6 +207,7 @@ const CartPage = () => {
   if (items.length === 0) {
     return (
       <main className="bg-background-soft px-3 py-10 sm:px-4 sm:py-16">
+        {/* Empty cart */}
         <div className="mx-auto flex min-h-112 w-full max-w-2xl flex-col items-center justify-center rounded-card border border-border-soft bg-background px-5 py-12 text-center shadow-sm sm:px-10">
           <div className="relative flex h-24 w-24 items-center justify-center rounded-full border border-primary/15 bg-accent-soft text-primary">
             <div
@@ -230,6 +237,7 @@ const CartPage = () => {
   return (
     <main className="bg-background-soft px-3 py-7 sm:px-4 sm:py-10 lg:py-14">
       <div className="mx-auto w-full max-w-7xl">
+        {/* Cart heading */}
         <header className="public-hero mb-6 flex flex-wrap items-center justify-between gap-4 p-5 sm:p-7">
           <div className="flex items-center gap-3 sm:gap-5">
             <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-card border border-primary/15 bg-accent-soft text-primary sm:h-18 sm:w-18">
@@ -302,11 +310,13 @@ const CartPage = () => {
             </Link>
           </section>
 
+          {/* Order summary */}
           <aside
             id="order-summary"
             aria-labelledby="order-summary-title"
             className="scroll-mt-28 rounded-card border border-border-soft bg-background shadow-sm lg:sticky lg:top-24"
           >
+            {/* Summary heading */}
             <header className="relative overflow-hidden rounded-t-[15px] bg-primary p-5 text-on-accent sm:p-6">
               <div
                 aria-hidden="true"
@@ -330,6 +340,7 @@ const CartPage = () => {
               </div>
             </header>
 
+            {/* Pricing breakdown */}
             <div className="p-4 sm:p-6">
               <dl className="space-y-3.5 text-sm">
                 <div className="flex items-baseline justify-between gap-3">
@@ -426,6 +437,7 @@ const CartPage = () => {
             aria-labelledby="cart-recommendations-title"
             className="mt-12 rounded-card border border-border-soft bg-background p-4 shadow-sm sm:mt-16 sm:p-6 lg:p-8"
           >
+            {/* Recommendations heading */}
             <div className="mb-5 flex flex-wrap items-end justify-between gap-4 sm:mb-6">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-primary">
@@ -444,6 +456,7 @@ const CartPage = () => {
               </Link>
             </div>
 
+            {/* Recommended products */}
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-2 sm:gap-4 md:grid-cols-4">
               {recommendations.map((product) => (
                 <ProductCard key={product._id} product={product} />

@@ -35,14 +35,17 @@ const statusLabel = (status) =>
     picked_up: "Picked up",
   })[status] || String(status || "").replaceAll("_", " ");
 const AccountDashboardPage = () => {
+  // * Signed-in account, wishlist.
   const user = useAppSelector((s) => s.auth.user);
   const wishlist = useAppSelector((s) => s.wishlist.items);
+  // * Notification and order queries.
   const {
     data: unread,
     isError: unreadError,
     isPending: unreadPending,
   } = useUnreadNotificationCount(Boolean(user));
   const { data: ordersData, isPending, isError, refetch } = useAccountOrders(user?._id);
+  // * Dashboard summaries, default address and saved-product preview.
   const orders = ordersData?.data || [];
   const active = orders.filter((order) => ACTIVE_ORDER_STATUSES.includes(order.status));
   const addresses = user?.addresses || [];
@@ -78,6 +81,7 @@ const AccountDashboardPage = () => {
   ];
   return (
     <AccountShell>
+      {/* Account introduction */}
       <AccountPageHeader
         icon={LayoutDashboard}
         eyebrow="Your Nriju account"
@@ -90,6 +94,7 @@ const AccountDashboardPage = () => {
           </Link>
         }
       />
+      {/* Account summary metrics */}
       <div className="mb-6 grid gap-3 sm:grid-cols-3">
         {stats.map(({ label, value, loading, failed, icon: Icon, to }) => (
           <Link
@@ -124,6 +129,7 @@ const AccountDashboardPage = () => {
         ))}
       </div>
       <div className="space-y-6">
+        {/* Active orders */}
         <AccountSection
           icon={Package}
           title="Active orders"
@@ -188,6 +194,7 @@ const AccountDashboardPage = () => {
           )}
         </AccountSection>
         <div className="grid gap-5 xl:grid-cols-2">
+          {/* Personal details */}
           <AccountSection
             className="flex h-full flex-col"
             icon={User}
@@ -205,6 +212,7 @@ const AccountDashboardPage = () => {
               </Link>
             </div>
           </AccountSection>
+          {/* Delivery addresses */}
           <AccountSection
             className="flex h-full flex-col"
             icon={MapPin}
@@ -236,6 +244,7 @@ const AccountDashboardPage = () => {
             </div>
           </AccountSection>
         </div>
+        {/* Saved products */}
         <AccountSection
           icon={Heart}
           title="Your favourites"
@@ -283,6 +292,7 @@ const AccountDashboardPage = () => {
             </p>
           )}
         </AccountSection>
+        {/* Account security guidance */}
         <div className="flex flex-wrap items-center gap-3 text-sm text-text-secondary">
           <ShieldCheck className="h-5 w-5 text-primary" aria-hidden="true" /> Manage your account
           security at any time.{" "}

@@ -101,10 +101,12 @@ const getStored = () => {
 };
 const label = (value) => String(value || "Not available").replaceAll("_", " ");
 const CheckoutSuccessPage = () => {
+  // * Cart, query cache and payment-return parameters.
   const dispatch = useAppDispatch();
   const queryClient = useQueryClient();
   const items = useAppSelector((state) => state.cart.items);
   const [params] = useSearchParams();
+  // * Resolve the returned order or payment reference.
   const stored = getStored();
   const explicitOrder = params.get("order");
   const offline = params.get("mode") === "offline";
@@ -114,6 +116,7 @@ const CheckoutSuccessPage = () => {
       params.get("trxref") ||
       (!explicitOrder ? stored?.reference : null);
   const orderId = explicitOrder || (!reference && !offline ? stored?.orderId : null);
+  // * Order and payment verification query.
   const verification = useQuery({
     queryKey: ["payment-result", reference, orderId, offline],
     enabled: Boolean(reference || orderId),
@@ -137,6 +140,7 @@ const CheckoutSuccessPage = () => {
       ).data.data;
     },
   });
+  // * Verification result and confirmation presentation.
   const order = verification.data?.order;
   const waiting = Boolean(reference || orderId) && verification.isPending;
   const status = waiting
@@ -158,6 +162,7 @@ const CheckoutSuccessPage = () => {
           : verification.data?.status || "unavailable";
   const info = RESULTS[status] || RESULTS.unavailable;
   const Icon = waiting ? Loader2 : info.icon;
+  // ! Clear the cart only for the matching completed checkout.
   useEffect(() => {
     if (!["success", "offline"].includes(status) || !order?._id) return;
     const current = getStored();
@@ -174,6 +179,7 @@ const CheckoutSuccessPage = () => {
   return (
     <main className="min-h-screen bg-background-soft px-4 py-6 sm:py-10">
       <div className="mx-auto max-w-3xl space-y-5">
+        {/* Navigation */}
         <div className="flex items-center justify-between gap-3">
           <Link to="/shop" aria-label="Nriju shop">
             <img
@@ -186,12 +192,14 @@ const CheckoutSuccessPage = () => {
             Need help? <ChevronRight className="h-4 w-4" />
           </Link>
         </div>
+        {/* Order confirmation heading */}
         <AccountPageHeader
           icon={PackageCheck}
           eyebrow="SECURE CHECKOUT"
           title="Order confirmation"
           description="Review your order and verified payment status."
         />
+        {/* Payment confirmation result */}
         <div className="account-card space-y-5">
           <div className="flex items-start gap-4">
             <span
@@ -217,6 +225,7 @@ const CheckoutSuccessPage = () => {
               icon={ShoppingBag}
               description="Your saved order information."
             >
+              {/* Order details */}
               <dl className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <dt className="text-xs text-text-secondary">Order reference</dt>
@@ -243,6 +252,7 @@ const CheckoutSuccessPage = () => {
                   </dd>
                 </div>
               </dl>
+              {/* Payment status */}
               <OrderPaymentStatus order={order} onRefresh={() => verification.refetch()} />
             </AccountSection>
           )}
@@ -252,6 +262,7 @@ const CheckoutSuccessPage = () => {
               code appears in My orders when your courier starts the trip.
             </p>
           )}
+          {/* Next actions */}
           <div className="flex flex-wrap gap-3 border-t border-border-soft pt-5">
             {!waiting && (
               <Link

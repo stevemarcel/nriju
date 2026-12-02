@@ -28,14 +28,18 @@ import ProductCard from "../../components/ui/ProductCard";
 import StarRating from "../../components/ui/StarRating";
 
 const ProductDetailPage = () => {
+  // * Product route and navigation actions.
   const { slug } = useParams();
   const navigate = useNavigate();
   const dispatch = useAppDispatch();
+  // * Product quantity, selected tab and checkout progress.
   const [quantity, setQuantity] = useState(1);
   const [activeTab, setActiveTab] = useState("description");
   const [buyingNow, setBuyingNow] = useState(false);
+  // * Scroll target for product information.
   const detailsRef = useRef(null);
 
+  // * Product details and customer review queries.
   const {
     data: product,
     isPending,
@@ -57,7 +61,9 @@ const ProductDetailPage = () => {
     enabled: Boolean(product?._id),
   });
 
+  // * Category slug.
   const categorySlug = product?.category?.slug;
+  // * Related products.
   const { data: relatedProducts = [] } = useQuery({
     queryKey: ["related-products", categorySlug, product?._id],
     queryFn: async () => {
@@ -69,12 +75,14 @@ const ProductDetailPage = () => {
     enabled: Boolean(categorySlug && product?._id),
   });
 
+  // * In wishlist.
   const inWishlist = useAppSelector((state) =>
     state.wishlist.items.some((item) =>
       typeof item === "string" ? item === product?._id : item._id === product?._id,
     ),
   );
 
+  // ! Reset selection when navigating to another product.
   useEffect(() => {
     setQuantity(1);
     setActiveTab("description");
@@ -102,6 +110,7 @@ const ProductDetailPage = () => {
     );
   }
 
+  // * Purchasable product details, availability and discount.
   const categoryId = product.category?._id || product.category;
   const soldOut = product.stock <= 0;
   const lowStock = !soldOut && product.stock <= 10;
@@ -117,6 +126,9 @@ const ProductDetailPage = () => {
     quantity,
   };
 
+  // ---
+
+  // ? Add product to cart.
   const addProductToCart = async ({ checkout = false } = {}) => {
     if (soldOut) return;
     if (checkout) setBuyingNow(true);
@@ -136,6 +148,7 @@ const ProductDetailPage = () => {
     }
   };
 
+  // ? Open reviews.
   const openReviews = () => {
     setActiveTab("reviews");
     window.requestAnimationFrame(() => {
@@ -159,10 +172,12 @@ const ProductDetailPage = () => {
         </button>
 
         <div className="mt-4 grid gap-8 lg:grid-cols-2 lg:items-start lg:gap-12 xl:grid-cols-12">
+          {/* Product gallery */}
           <div className="xl:col-span-7">
             <ProductGallery key={product._id} product={product} />
           </div>
 
+          {/* Product purchase details */}
           <section className="account-card min-w-0 xl:col-span-5" aria-labelledby="product-title">
             <div className="flex items-start justify-between gap-4">
               <div className="min-w-0">
@@ -216,6 +231,7 @@ const ProductDetailPage = () => {
               </span>
             </button>
 
+            {/* Price and availability */}
             <div className="mt-5 flex flex-wrap items-center gap-3 border-y border-border py-5">
               <span className="font-heading text-3xl font-bold text-primary">
                 {formatNaira(product.price)}
@@ -250,6 +266,7 @@ const ProductDetailPage = () => {
               </div>
             ) : null}
 
+            {/* Product metadata */}
             <div className="mt-5 flex items-center gap-2 text-sm">
               {soldOut ? (
                 <span className="font-semibold text-error">Out of stock</span>
@@ -265,6 +282,7 @@ const ProductDetailPage = () => {
               )}
             </div>
 
+            {/* Quantity and purchase actions */}
             <div className="mt-6 rounded-card border border-border-soft bg-background-soft p-3">
               <div
                 className="flex min-h-11 items-center justify-between rounded-button border border-border bg-background sm:max-w-44"
@@ -318,6 +336,7 @@ const ProductDetailPage = () => {
               </div>
             </div>
 
+            {/* Preparation and delivery information */}
             <ul className="mt-7 grid overflow-hidden rounded-card border border-border-soft bg-background divide-y divide-border sm:grid-cols-3 sm:divide-x sm:divide-y-0">
               <li className="flex min-h-24 items-start gap-3 px-4 py-4">
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-accent-soft text-primary">
@@ -358,6 +377,7 @@ const ProductDetailPage = () => {
           </section>
         </div>
 
+        {/* Product information tabs */}
         <div ref={detailsRef} className="scroll-mt-24">
           <ProductInformationTabs
             product={product}
@@ -370,6 +390,7 @@ const ProductDetailPage = () => {
 
         {relatedProducts.length ? (
           <section className="py-12 sm:py-16" aria-labelledby="related-products-title">
+            {/* Related products heading */}
             <div className="mb-6 flex items-end justify-between gap-4">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-primary">
@@ -390,6 +411,7 @@ const ProductDetailPage = () => {
                 <ChevronRight className="h-4 w-4" aria-hidden="true" />
               </Link>
             </div>
+            {/* Related product grid */}
             <div className="grid grid-cols-2 gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
               {relatedProducts.map((relatedProduct) => (
                 <ProductCard key={relatedProduct._id} product={relatedProduct} />

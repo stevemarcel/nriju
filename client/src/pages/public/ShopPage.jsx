@@ -30,17 +30,22 @@ const SORT_OPTIONS = [
 ];
 
 const ShopPage = () => {
+  // * URL filters.
   const [searchParams, setSearchParams] = useSearchParams();
+  // * Search input, debounced query and sort-menu state.
   const [search, setSearch] = useState(searchParams.get("search") || "");
   const [debouncedSearch, setDebouncedSearch] = useState(search);
   const [sortOpen, setSortOpen] = useState(false);
+  // * Scrollable recommendation track.
   const recommendationsRef = useRef(null);
 
+  // ! Debounce search input before requesting products.
   useEffect(() => {
     const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 300);
     return () => window.clearTimeout(timer);
   }, [search]);
 
+  // * Category, catalog and recommendation queries.
   const { data: categories = [] } = useQuery({
     queryKey: ["categories"],
     queryFn: async () => {
@@ -76,6 +81,7 @@ const ShopPage = () => {
     },
   });
 
+  // * Catalog results, URL filters, pagination and distinct recommendations.
   const products = productsData?.data ?? [];
   const meta = productsData?.meta;
   const currentCategory = searchParams.get("category") || "all";
@@ -89,6 +95,9 @@ const ShopPage = () => {
     .filter((product) => !visibleProductIds.has(product._id))
     .slice(0, 8);
 
+  // ---
+
+  // ? Update catalog filters in the URL.
   const updateParams = (updates, { replace = false } = {}) => {
     const nextParams = new URLSearchParams(searchParams);
     Object.entries(updates).forEach(([key, value]) => {
@@ -101,23 +110,28 @@ const ShopPage = () => {
     setSearchParams(nextParams, { replace });
   };
 
+  // ? Select a category and reset pagination.
   const handleCategoryChange = (slug) => updateParams({ category: slug, page: 1 });
 
+  // ? Apply sorting and close the sort menu.
   const handleSortChange = (sort) => {
     updateParams({ sort, page: 1 });
     setSortOpen(false);
   };
 
+  // ? Navigate to a valid catalog page.
   const handlePageChange = (page) => {
     updateParams({ page: Math.min(Math.max(page, 1), pageCount) });
     window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
+  // ? Clear filters.
   const clearFilters = () => {
     setSearch("");
     setSearchParams({});
   };
 
+  // ? Scroll the recommendation track in the selected direction.
   const scrollRecommendations = (direction) => {
     const track = recommendationsRef.current;
     if (!track) return;
@@ -130,6 +144,7 @@ const ShopPage = () => {
   return (
     <main className="bg-background-soft px-3 py-6 sm:px-6 sm:py-8 lg:px-8">
       <div className="mx-auto w-full max-w-screen-2xl">
+        {/* Shop heading and search */}
         <header className="account-card grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(20rem,32rem)] lg:items-end">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wide text-primary">Nriju shop</p>
@@ -168,6 +183,7 @@ const ShopPage = () => {
           </form>
         </header>
 
+        {/* Mobile category navigation */}
         <div className="mt-6 flex gap-2 overflow-x-auto pb-2 lg:hidden" aria-label="Categories">
           <ShopCategoryButton
             compact
@@ -186,6 +202,7 @@ const ShopPage = () => {
         </div>
 
         <div className="mt-6 grid gap-8 lg:grid-cols-[13rem_minmax(0,1fr)] xl:grid-cols-[14rem_minmax(0,1fr)]">
+          {/* Desktop filters */}
           <aside
             className="account-card hidden self-start lg:sticky lg:top-24 lg:block lg:p-4"
             aria-label="Shop filters"
@@ -234,6 +251,7 @@ const ShopPage = () => {
             </div>
           </aside>
 
+          {/* Product results */}
           <section className="min-w-0" aria-labelledby="shop-results-heading">
             <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
               <div>
@@ -336,6 +354,7 @@ const ShopPage = () => {
             className="mt-10 border-t border-border-soft pt-8 sm:mt-14"
             aria-labelledby="recommendations-title"
           >
+            {/* Recommendation heading */}
             <div className="mb-5 flex items-end justify-between gap-4">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wide text-primary">
@@ -368,6 +387,7 @@ const ShopPage = () => {
               </div>
             </div>
 
+            {/* Recommendation carousel */}
             <div
               ref={recommendationsRef}
               className="grid snap-x snap-mandatory grid-flow-col auto-cols-[48%] gap-3 overflow-x-auto pb-3 sm:auto-cols-[32%] sm:gap-4 lg:auto-cols-[24%]"

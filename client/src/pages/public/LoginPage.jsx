@@ -53,8 +53,10 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const { user } = useAppSelector((state) => state.auth);
+  // * Requested return path.
   const requestedFrom = location.state?.from?.pathname;
 
+  // * Sign-in credentials, password visibility and request feedback.
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -65,7 +67,7 @@ export default function LoginPage() {
       : "",
   );
 
-  // ? Redirect authenticated users to their most relevant destination.
+  // ! Redirect authenticated users to their most relevant destination.
   useEffect(() => {
     if (user) navigate(destinationFor(user, requestedFrom), { replace: true });
   }, [navigate, requestedFrom, user]);
@@ -131,6 +133,7 @@ export default function LoginPage() {
         </div>
       ) : null}
 
+      {/* Alternative sign-in actions */}
       <div className="space-y-3">
         <button type="button" onClick={handleGoogleLogin} className="btn-neutral w-full">
           <GoogleIcon /> Continue with Google
@@ -151,7 +154,9 @@ export default function LoginPage() {
         </div>
       </div>
 
+      {/* Email and password form */}
       <form onSubmit={handleSubmit} className="space-y-5">
+        {/* Email field */}
         <div>
           <label htmlFor="email" className="mb-2 block text-sm font-semibold text-text">
             Email address
@@ -171,6 +176,7 @@ export default function LoginPage() {
           </div>
         </div>
 
+        {/* Password field */}
         <div>
           <div className="mb-2 flex items-center justify-between gap-3">
             <label htmlFor="password" className="block text-sm font-semibold text-text">
@@ -212,6 +218,7 @@ export default function LoginPage() {
         </button>
       </form>
 
+      {/* Account recovery guidance */}
       <div className="mt-5 rounded-xl border border-primary/10 bg-accent-soft p-4 text-sm leading-6 text-text-secondary">
         Need a different route? Use{" "}
         <Link to="/account-recovery" className="font-semibold text-primary hover:underline">

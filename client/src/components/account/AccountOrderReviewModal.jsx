@@ -10,11 +10,14 @@ const RATING_VALUES = [1, 2, 3, 4, 5];
 const REVIEW_SKELETON_ITEMS = [0, 1];
 
 const ProductReviewForm = ({ item, orderId }) => {
+  // * Query cache.
   const queryClient = useQueryClient();
+  // * Review draft and validation feedback.
   const [rating, setRating] = useState(item.review?.rating || 0);
   const [comment, setComment] = useState(item.review?.comment || "");
   const [error, setError] = useState("");
 
+  // * Review submission mutation.
   const submitReview = useMutation({
     mutationFn: () => {
       const body = { productId: item.product, rating, comment: comment.trim() };
@@ -38,6 +41,9 @@ const ProductReviewForm = ({ item, orderId }) => {
     },
   });
 
+  // ---
+
+  // ? Validate and submit the form.
   const handleSubmit = (event) => {
     event.preventDefault();
     setError("");
@@ -50,6 +56,7 @@ const ProductReviewForm = ({ item, orderId }) => {
 
   return (
     <article className="rounded-card border border-border bg-background p-4">
+      {/* Product being reviewed */}
       <div className="flex gap-3">
         {item.image ? (
           <img src={item.image} alt="" className="h-16 w-16 shrink-0 rounded-input object-cover" />
@@ -78,6 +85,7 @@ const ProductReviewForm = ({ item, orderId }) => {
               {item.review.moderationNote || "Please update it and submit again."}
             </p>
           )}
+          {/* Star rating */}
           <fieldset>
             <legend className="text-xs font-semibold text-text">Your rating</legend>
             <div
@@ -113,6 +121,7 @@ const ProductReviewForm = ({ item, orderId }) => {
           >
             Comment <span className="font-normal text-text-muted">(optional)</span>
           </label>
+          {/* Review text */}
           <textarea
             id={`review-${item.product}`}
             value={comment}
@@ -122,6 +131,7 @@ const ProductReviewForm = ({ item, orderId }) => {
             placeholder="What did you like? What could be better?"
             className="mt-2 w-full resize-y rounded-input border border-border bg-surface px-3 py-2.5 text-sm text-text outline-none placeholder:text-text-muted focus:border-primary focus:ring-2 focus:ring-primary/20"
           />
+          {/* Character count and feedback */}
           <div className="mt-1 flex justify-between gap-3 text-[0.6875rem]">
             <p className="text-error" role="alert">
               {error}
@@ -145,10 +155,13 @@ const ProductReviewForm = ({ item, orderId }) => {
 };
 
 const AccountOrderReviewModal = ({ orderId, onClose }) => {
+  // * Dialog focus targets and previous focus.
   const closeButtonRef = useRef(null);
   const previousFocusRef = useRef(null);
+  // ! Lock page scrolling while the review dialog is open.
   usePageScrollLock(Boolean(orderId));
 
+  // * Order-specific review eligibility and existing reviews.
   const reviewQuery = useQuery({
     queryKey: ["reviews", "order", orderId],
     queryFn: async () => (await api.get(`/reviews/order/${orderId}/eligible`)).data.data,
@@ -156,6 +169,7 @@ const AccountOrderReviewModal = ({ orderId, onClose }) => {
     staleTime: 5_000,
   });
 
+  // ! Restore focus and handle Escape when the review dialog closes.
   useEffect(() => {
     if (!orderId) return undefined;
     previousFocusRef.current = document.activeElement;
@@ -188,6 +202,7 @@ const AccountOrderReviewModal = ({ orderId, onClose }) => {
   }, [onClose, orderId]);
 
   if (!orderId) return null;
+  // * Review details and outstanding product reviews.
   const details = reviewQuery.data;
   const remaining = details?.items?.filter((item) => !item.reviewed).length || 0;
 
@@ -199,12 +214,14 @@ const AccountOrderReviewModal = ({ orderId, onClose }) => {
         onClick={onClose}
         aria-label="Close review dialog"
       />
+      {/* Review dialog */}
       <section
         role="dialog"
         aria-modal="true"
         aria-labelledby="order-review-title"
         className="relative flex max-h-[92dvh] w-full max-w-2xl flex-col overflow-hidden rounded-t-card border border-border bg-surface shadow-soft sm:rounded-card"
       >
+        {/* Dialog header and close action */}
         <header className="flex shrink-0 items-start justify-between gap-4 border-b border-border-soft px-4 py-4 sm:px-6">
           <div>
             <p className="text-[0.6875rem] font-bold uppercase tracking-wider text-primary">
@@ -230,6 +247,7 @@ const AccountOrderReviewModal = ({ orderId, onClose }) => {
           </button>
         </header>
 
+        {/* Review forms and loading states */}
         <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4 overscroll-contain sm:px-6 sm:py-5">
           {reviewQuery.isPending ? (
             <div className="space-y-3" aria-label="Loading reviewable products">

@@ -15,9 +15,11 @@ import {
 const NOTIFICATION_SKELETON_ITEMS = [0, 1, 2, 3];
 
 const NotificationsPage = () => {
+  // * Page navigation.
   const navigate = useNavigate();
   // * Optional message categories and owner-only reminder actions.
   const queryClient = useQueryClient();
+  // * Notification preferences and reminder dismissal mutations.
   const preferences = useQuery({
     queryKey: ["notifications", "preferences"],
     queryFn: async () => (await api.get("/notifications/preferences")).data.data,
@@ -32,26 +34,35 @@ const NotificationsPage = () => {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notifications"] }),
     onError: () => toast.error("Could not dismiss review reminder."),
   });
+  // * Page state.
   const [page, setPage] = useState(1);
+  // * URL parameters.
   const [params, setParams] = useSearchParams();
+  // * Unread only.
   const unreadOnly = params.get("unread") === "1";
+  // ---
+
+  // ? Set unread only.
   const setUnreadOnly = (value) => {
     const next = new URLSearchParams(params);
     if (value) next.set("unread", "1");
     else next.delete("unread");
     setParams(next, { replace: true });
   };
+  // * Data.
   const { data, isPending, isError, refetch } = useNotifications({
     page,
     limit: 20,
     unreadOnly,
   });
+  // * Unread count and inbox actions.
   const {
     data: unread = 0,
     isError: unreadError,
     isPending: unreadPending,
   } = useUnreadNotificationCount();
   const { markRead, markAllRead } = useNotificationActions();
+  // * Inbox results, pagination and filter labels.
   const notifications = data?.data || [];
   const total = data?.meta?.total || 0;
   const totalPages = Math.max(1, Math.ceil(total / 20));
@@ -60,11 +71,15 @@ const NotificationsPage = () => {
     { label: `Unread${unread ? ` (${unread})` : ""}`, value: true },
   ];
 
+  // ---
+
+  // ? Select filter.
   const selectFilter = (value) => {
     setUnreadOnly(value);
     setPage(1);
   };
 
+  // ? Mark the selected notification read and follow its destination.
   const handleSelect = (notification) => {
     if (!notification.read) markRead.mutate(notification._id);
     navigate(notification.link || "/account/notifications");
@@ -72,6 +87,7 @@ const NotificationsPage = () => {
 
   return (
     <AccountShell>
+      {/* Notification inbox heading */}
       <AccountPageHeader
         icon={Bell}
         title="Notifications"
@@ -137,6 +153,7 @@ const NotificationsPage = () => {
           <p className="mt-2 text-xs text-text-secondary">Loading preferences…</p>
         )}
       </section>
+      {/* Inbox filters */}
       <div className="flex flex-wrap gap-2" role="group" aria-label="Notification filters">
         {notificationFilters.map((filter) => (
           <button
@@ -155,6 +172,7 @@ const NotificationsPage = () => {
         ))}
       </div>
 
+      {/* Notification results */}
       <section
         className="mt-4 overflow-hidden rounded-card border border-border bg-background shadow-sm"
         aria-live="polite"

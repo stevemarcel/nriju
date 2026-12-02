@@ -51,6 +51,7 @@ const POPULAR_QUESTIONS = [
 ];
 
 const FAQPage = () => {
+  // * Public business settings.
   const { data: s } = usePublicSettings();
 
   // * Declarations
@@ -59,11 +60,13 @@ const FAQPage = () => {
   const [activeCategory, setActiveCategory] = useState("popular");
   const [openKey, setOpenKey] = useState(null);
 
+  // * Support WhatsApp contact.
   const whatsapp = s?.whatsapp_number || s?.business_phone || "+234 903 495 1027";
 
-  // ? Normalised search across question, answer and category label.
+  // * Normalize search across question, answer and category label.
   const trimmedQuery = query.trim().toLowerCase();
 
+  // * Search results.
   const searchResults = useMemo(() => {
     if (!trimmedQuery) return [];
     return ALL_QUESTIONS.filter(
@@ -104,18 +107,21 @@ const FAQPage = () => {
     setOpenKey(null);
   };
 
+  // ? Run popular search.
   const runPopularSearch = (term) => {
     setActiveCategory("popular");
     setQuery(term);
     setOpenKey(null);
   };
 
+  // ? Reset filters.
   const resetFilters = () => {
     setQuery("");
     setActiveCategory("popular");
     setOpenKey(null);
   };
 
+  // ? Toggle question.
   const toggleQuestion = (key) => {
     setOpenKey((prev) => (prev === key ? null : key));
   };

@@ -9,10 +9,15 @@ import AccountShell, {
 } from "../../components/account/AccountShell";
 
 const ChangePasswordPage = () => {
+  // * Signed-in account.
   const user = useAppSelector((s) => s.auth.user);
+  // * Password reset request status and feedback.
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState(false);
   const [error, setError] = useState("");
+  // ---
+
+  // ? Send link.
   const sendLink = async () => {
     if (sending || sent || !user?.email) return;
     setSending(true);
@@ -32,12 +37,14 @@ const ChangePasswordPage = () => {
   };
   return (
     <AccountShell>
+      {/* Security heading */}
       <AccountPageHeader
         icon={Lock}
         title="Password & security"
         description="Manage access to your Nriju account, regardless of how you originally signed up."
       />
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_16rem]">
+        {/* Password reset request */}
         <AccountSection
           icon={Mail}
           title="Set or change your password"
@@ -89,6 +96,7 @@ const ChangePasswordPage = () => {
             </button>
           )}
         </AccountSection>
+        {/* Security guidance */}
         <AccountSection icon={ShieldCheck} title="Stay secure">
           <p className="text-sm leading-6 text-text-secondary">
             Use a long, unique password. Never share a verification link or password with anyone,
