@@ -75,6 +75,7 @@ const superAdminIndexOptions = {
 };
 userSchema.index(superAdminIndexKeys, superAdminIndexOptions);
 
+// ! Hash only changed passwords to avoid hashing an existing digest again.
 userSchema.pre("save", async function (next) {
   if (!this.isModified("password")) return next();
   const salt = await bcrypt.genSalt(Number(process.env.SALT) || 10);

@@ -30,6 +30,7 @@ const emailOutboxSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+// * Index for the worker's due-message lookup.
 emailOutboxSchema.index({ status: 1, nextAttemptAt: 1 });
 
 export default mongoose.model("EmailOutbox", emailOutboxSchema);

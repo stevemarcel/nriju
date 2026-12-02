@@ -1,5 +1,6 @@
 import https from "node:https";
 
+// ? Contact the fixed Paystack host with bounded response size and request timeout.
 export const paystackRequest = ({ path, method = "GET", body }) =>
   new Promise((resolve, reject) => {
     const secret = process.env.PAYSTACK_SECRET_KEY;

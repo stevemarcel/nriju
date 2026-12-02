@@ -6,6 +6,7 @@ import User from "../models/User.js";
 import EmailOutbox from "../models/EmailOutbox.js";
 import { makeReceipt, receiptEligible } from "../utils/paymentReceipt.js";
 import { paymentReceiptEmail } from "./emailTemplates.js";
+// ? Issue the immutable receipt, audit event and email in the payment transaction.
 export const issuePaymentReceipt = async (order, payment, session) => {
   if (!session?.inTransaction())
     throw new Error("Receipt issuance requires a payment transaction.");
@@ -53,6 +54,7 @@ export const findReceipt = async (order) => {
   const match = payments.find((payment) => receiptEligible(order, payment));
   return match ? makeReceipt(order, match, order.shippingAddress?.name) : null;
 };
+// ? Find orders eligible for a receipt without fetching each order separately.
 export const receiptOrderIds = async (orders) => {
   const ids = orders.map((o) => o._id);
   if (!ids.length) return new Set();

@@ -39,7 +39,7 @@ const rawFacts = (data) =>
     }).filter(([, v]) => typeof v === "string" || typeof v === "number"),
   );
 
-// Transactionally persist the provider result, order state, receipt and outbox.
+// ? Persist the provider result, order state, receipt and outbox in one transaction.
 // A review is committed, not thrown from within a transaction (which rolls it back).
 export async function applyGatewayResult(paymentId, data) {
   const session = await mongoose.startSession();

@@ -8,7 +8,8 @@ const cartItemSchema = new mongoose.Schema(
       required: true,
     },
     name: { type: String, required: true },
-    price: { type: Number, required: true }, // kobo
+    // * Selling price snapshot in integer kobo.
+    price: { type: Number, required: true },
     image: { type: String, default: "" },
     unit: { type: String, default: "" },
     categoryId: {

@@ -21,7 +21,7 @@ const safeUrl = (value) => {
   const url = new URL(value);
   if (!["http:", "https:"].includes(url.protocol) || url.username || url.password)
     throw new Error("Invalid email action URL");
-  // Preserve the original fragment token and encoded characters exactly.
+  // ! Preserve the original fragment token and encoded characters exactly.
   return String(value);
 };
 const siteLink = (path) => `${String(process.env.CLIENT_URL || "").replace(/\/$/, "")}${path}`;

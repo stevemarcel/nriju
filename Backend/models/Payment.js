@@ -38,6 +38,7 @@ const paymentSchema = new mongoose.Schema(
       default: "paystack",
       index: true,
     },
+    // * Order payment amount in integer kobo, the native Paystack unit.
     amount: {
       type: Number,
       required: true,
@@ -46,7 +47,7 @@ const paymentSchema = new mongoose.Schema(
         validator: Number.isInteger,
         message: "Payment amount must be integer kobo.",
       },
-    }, // integer kobo - Paystack expects this natively, passes through unchanged
+    },
     channel: {
       type: String,
       trim: true,

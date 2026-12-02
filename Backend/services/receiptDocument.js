@@ -27,6 +27,7 @@ const getReceiptTotals = (r) => {
   return receiptTotals;
 };
 
+// ? Render the same receipt data for the interactive HTML and print/PDF views.
 export const renderReceiptDocument = (
   r,
   { nonce = "", refunded = false, pdf = false } = {},
@@ -36,7 +37,7 @@ export const renderReceiptDocument = (
   r,
 )
   .map(
-    ([label, value], i) =>
+    ([label, value]) =>
       `<div${label === "Total paid" ? ' class="grand"' : ""}><span>${e(label)}</span><span>${e(value)}</span></div>`,
   )
   .join(

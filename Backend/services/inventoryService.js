@@ -279,7 +279,7 @@ export const deductStockFIFO = async (
     const take = Math.min(batch.quantity, remaining);
     if (take <= 0) continue;
 
-    // Atomic conditional decrement protects against stale batch values.
+    // ! Atomic conditional decrement protects against stale batch values.
     const updatedBatch = await Inventory.findOneAndUpdate(
       {
         _id: batch._id,
@@ -569,7 +569,7 @@ export const restoreStockAllocations = async (
       restoredToOriginalBatch = Boolean(batch);
     }
 
-    // If the original batch was removed/voided, create a traceable return batch.
+    // ! If the original batch was removed/voided, create a traceable return batch.
     if (!batch) {
       const [created] = await Inventory.create(
         [

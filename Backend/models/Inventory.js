@@ -47,6 +47,7 @@ const inventorySchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+// * Supports FIFO selection by receipt date with a creation-time tie breaker.
 inventorySchema.index({ product: 1, receivedDate: 1, createdAt: 1 });
 inventorySchema.index({ product: 1, isActive: 1, quantity: 1 });
 inventorySchema.index({ source: 1, createdAt: -1 });

@@ -8,6 +8,7 @@ export const formatPrice = (kobo) =>
     maximumFractionDigits: 2,
   })}`;
 
+// ? Build the public product projection without acquisition costs.
 export const publicProductSummary = (product) => ({
   _id: product._id,
   name: product.name,
@@ -36,6 +37,7 @@ export const publicProductSummary = (product) => ({
 export const PUBLIC_PRODUCT_FIELDS =
   "_id name slug description price compareAtPrice unit productType prepLeadTime maxDailyQty stock category images tags isActive isFeatured averageRating reviewCount salesCount createdAt updatedAt";
 
+// ? Extend the public projection with the administrator-only acquisition cost.
 export const adminProductSummary = (product) => ({
   ...publicProductSummary(product),
   costPrice: product.costPrice ?? null,

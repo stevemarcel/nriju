@@ -18,6 +18,7 @@ export const issueSecret = () => {
   const raw = generateToken();
   return { raw, hash: hashToken(raw) };
 };
+// ! Older accounts with no sessionVersion field are treated as version zero.
 export const versionFilter = (version) =>
   version === 0
     ? { $or: [{ sessionVersion: 0 }, { sessionVersion: { $exists: false } }] }
@@ -28,6 +29,7 @@ export const identityFilter = (user, email = user.email, version = user.sessionV
   isActive: true,
   ...versionFilter(version),
 });
+// ! Keep the secret in the URL fragment rather than the query string.
 export const clientLink = (path, token) =>
   `${process.env.CLIENT_URL.replace(/\/$/, "")}${path}#token=${encodeURIComponent(token)}`;
 export const fail = (status, message) => {

@@ -2,6 +2,7 @@ import EmailVerificationToken from "../models/EmailVerificationToken.js";
 import { sendEmail, emailVerificationEmail } from "./emailService.js";
 import { issueSecret, clientLink } from "../utils/authSecurity.js";
 
+// ? Issue an email verification secret bound to the current account identity.
 export const sendVerification = async (user) => {
   const { raw, hash } = issueSecret();
   const record = await EmailVerificationToken.create({

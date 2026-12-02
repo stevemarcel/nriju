@@ -1,6 +1,6 @@
 import crypto from "crypto";
 
-// Generate a cryptographically random token for email verification / password reset
+// ? Generate a random hexadecimal secret for email verification or password reset.
 export const generateToken = () => crypto.randomBytes(32).toString("hex");
 
 // Generate a short numeric OTP (for future use)

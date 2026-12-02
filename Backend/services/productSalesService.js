@@ -2,6 +2,7 @@ import Product from "../models/Product.js";
 
 const COMPLETED_ORDER_STATUSES = new Set(["delivered", "picked_up"]);
 
+// ? Aggregate fulfilled quantities by product before updating sales counts.
 const getItemQuantities = (items = []) => {
   const quantities = new Map();
 
@@ -15,6 +16,7 @@ const getItemQuantities = (items = []) => {
   return quantities;
 };
 
+// ? Apply product sales increments or bounded reversals in the order session.
 const applySalesDelta = async (items, direction, session) => {
   const quantities = getItemQuantities(items);
   if (!quantities.size) return;

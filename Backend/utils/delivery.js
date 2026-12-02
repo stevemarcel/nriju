@@ -24,7 +24,7 @@ export const configuredDeliveryFee = (value, fallback) => {
 };
 
 // Delivery is free below N5,000. The configured base fee applies from
-// N5,000 through N10,000, then each additional N5,000 band adds N700.
+// N5,000 through N10,000, then each additional N5,000 band adds the configured fee step.
 export const calculateDeliveryFeeKobo = ({
   subtotalKobo,
   baseFeeKobo,
@@ -92,7 +92,7 @@ export const cartEta = (productTypes) => {
 export const isDeliveryMethodAllowed = (method, productTypes) =>
   allowedMethods(productTypes).includes(method);
 
-// Empty lists preserve the current service area until the operator configures it.
+// ! Empty lists preserve the current service area until the operator configures it.
 export const isDeliveryStateAllowed = (configuredStates, state) => {
   if (typeof configuredStates !== "string") return true;
   const normalize = (value) =>

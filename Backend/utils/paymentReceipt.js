@@ -1,4 +1,4 @@
-// Only persisted, full-amount payment records qualify. Fulfilment alone is not proof.
+// ! Only persisted, full-amount payment records qualify. Fulfilment alone is not proof.
 export const receiptEligible = (order, payment) => {
   if (
     !order ||

@@ -2,6 +2,7 @@ import EmailOutbox from "../models/EmailOutbox.js";
 import { sendEmail } from "./emailService.js";
 import { processDueReviewReminders } from "./reviewReminderService.js";
 
+// * Worker polling, claim and retry limits.
 const EMAIL_INTERVAL_MS = 30 * 1000;
 const REVIEW_INTERVAL_MS = 5 * 60 * 1000;
 const CLAIM_TIMEOUT_MS = 10 * 60 * 1000;
@@ -10,6 +11,7 @@ const MAX_ATTEMPTS = 8;
 
 let workersStarted = false;
 
+// ? Atomically claim a due email, including an abandoned worker claim.
 const claimNextEmail = async (now = new Date()) => {
   const staleClaim = new Date(now.getTime() - CLAIM_TIMEOUT_MS);
   return EmailOutbox.findOneAndUpdate(
@@ -29,6 +31,7 @@ const claimNextEmail = async (now = new Date()) => {
   );
 };
 
+// ? Process a bounded batch of outbox messages and record provider results.
 const processPendingEmails = async ({ limit = MAX_EMAILS_PER_RUN } = {}) => {
   if (!process.env.BREVO_API_KEY) return 0;
   const staleClaim = new Date(Date.now() - CLAIM_TIMEOUT_MS);

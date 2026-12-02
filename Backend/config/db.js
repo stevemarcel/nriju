@@ -1,6 +1,7 @@
 import "dotenv/config";
 import mongoose from "mongoose";
 
+// ? Connect to the configured database and fail startup if it is unavailable.
 const connectDB = async () => {
   try {
     const conn = await mongoose.connect(process.env.MONGO_URI, {

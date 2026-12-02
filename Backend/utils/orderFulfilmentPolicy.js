@@ -1,4 +1,4 @@
-// Fulfilment readiness is a staff decision, not a side effect of payment.
+// ! Fulfilment readiness is a staff decision, not a side effect of payment.
 export const ORDER_STATUSES = Object.freeze([
   "pending",
   "confirmed",

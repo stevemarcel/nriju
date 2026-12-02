@@ -26,6 +26,7 @@ const notificationSchema = new mongoose.Schema(
 
 notificationSchema.index({ user: 1, lastTriggeredAt: -1 });
 notificationSchema.index({ user: 1, read: 1, lastTriggeredAt: -1 });
+// ! One notification per user and string event key; unkeyed notifications remain allowed.
 notificationSchema.index(
   { user: 1, eventKey: 1 },
   {

@@ -24,6 +24,7 @@ import {
   DEFAULT_VAT_RATE_BASIS_POINTS,
 } from "../utils/pricing.js";
 
+// * Settings used by checkout quotes and order creation.
 const CHECKOUT_SETTING_KEYS = [
   "delivery_states_own",
   "delivery_states_thirdparty",
@@ -78,6 +79,7 @@ const getPickupLocation = async (pickupLocationId, session) => {
   return location;
 };
 
+// ? Price and validate a cart using authoritative product, stock and fulfilment data.
 export const calculateCheckoutPricing = async ({
   items,
   deliveryMethod,
@@ -89,7 +91,7 @@ export const calculateCheckoutPricing = async ({
 }) => {
   const normalizedItems = normalizeCheckoutItems(items);
   const productIds = normalizedItems.map((item) => item.productId);
-  // A MongoDB transaction must not execute operations in parallel on the same session.
+  // ! A MongoDB transaction must not execute operations in parallel on the same session.
   const productsQuery = withSession(Product.find({ _id: { $in: productIds } }), session);
   const [products, settings] = session
     ? [await productsQuery, await getSettings(session)]
@@ -111,7 +113,7 @@ export const calculateCheckoutPricing = async ({
     session,
   );
   const active = new Set(activeCategories.map((category) => String(category._id)));
-  // Existing maxDailyQty applies to orders placed on the current Lagos calendar day.
+  // ! Existing maxDailyQty applies to orders placed on the current Lagos calendar day.
   const dayStart = new Date(Date.now() + 3_600_000);
   dayStart.setUTCHours(0, 0, 0, 0);
   dayStart.setTime(dayStart.getTime() - 3_600_000);
@@ -221,7 +223,7 @@ export const calculateCheckoutPricing = async ({
     deliveryFeeKobo,
   });
 
-  // The existing payment lifecycle has no zero-value settlement path.
+  // ! The existing payment lifecycle has no zero-value settlement path.
   if (totalKobo === 0) fail("Zero-total orders are not supported. Adjust your coupon or cart.");
 
   const podMaxOrder = Number(settings.pay_on_delivery_max_order_kobo);

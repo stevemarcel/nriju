@@ -6,6 +6,7 @@ import { renderRefundConfirmation } from "./refundConfirmationDocument.js";
 const MAX_CONCURRENT_PDFS = 2;
 let active = 0;
 
+// ? Render an escaped financial document within the existing concurrency limit.
 const renderFinancialPdf = async (html) => {
   if (active >= MAX_CONCURRENT_PDFS) {
     const error = new Error("Receipt downloads are busy. Please try again shortly.");

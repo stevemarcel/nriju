@@ -4,7 +4,7 @@ const isValidDate = (value) => value != null && Number.isFinite(new Date(value).
 export const validRefundReference = (value) =>
   typeof value === "string" && /^NRJ-RF-[a-f0-9]{24}$/.test(value);
 
-// The order history is a customer projection, not the authority for financial completion.
+// ! The order history is a customer projection, not the authority for financial completion.
 export const makeRefundConfirmation = (order, payment) => {
   const refund = payment?.refund;
   if (

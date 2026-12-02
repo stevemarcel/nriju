@@ -32,7 +32,7 @@ export function trustedClientOrigins(env = process.env) {
   return new Set(configuredOrigins.map((value) => normalizeClientOrigin(value, production)));
 }
 export function isTrustedBrowserRequest({ origin, fetchSite }, origins) {
-  // No Origin is normal for same-origin GETs and server-to-server requests.
+  // ! No Origin is normal for same-origin GETs and server-to-server requests.
   // Fetch Metadata is supplementary, not a substitute for the exact allowlist.
   return fetchSite !== "cross-site" && (!origin || origins.has(origin));
 }

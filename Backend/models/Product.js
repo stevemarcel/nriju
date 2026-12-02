@@ -1,11 +1,8 @@
 import mongoose from "mongoose";
 import slugify from "../utils/slugify.js";
 
-// All price fields are INTEGER KOBO to avoid float rounding in discount/
-// subtotal math. Seed input and the admin form are authored in naira and
-// converted with toKobo() before save; display converts with toNaira().
-// (Naira values only ever return to the client at render time in the UI,
-//  so the API stays integer-kobo all the way through.)
+// ! Store integer kobo throughout the API to avoid floating-point rounding.
+// Convert naira input before saving and convert back only for display.
 const integerKobo = (required) => ({
   type: Number,
   min: [0, "Price cannot be negative"],
@@ -37,7 +34,7 @@ const productSchema = new mongoose.Schema(
       default: "",
     },
 
-    // ── money: integer kobo ──────────────────────────────────
+    // * Selling prices in integer kobo.
     price: integerKobo(true),
     compareAtPrice: { ...integerKobo(false), default: null },
 
@@ -80,7 +77,7 @@ const productSchema = new mongoose.Schema(
     // Cost price (integer kobo). null means the cost is unknown.
     costPrice: { ...integerKobo(false), default: null },
 
-    // ── cooked-item production fields ──────────────────────────
+    // * Cooked-item production limits.
     prepLeadTime: { type: Number, default: 0 },
     maxDailyQty: { type: Number, default: 0 },
 

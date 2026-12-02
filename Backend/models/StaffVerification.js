@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+// * Short-lived, session-bound staff verification and enrollment records.
 const schema = new mongoose.Schema(
   {
     user: { type: mongoose.Schema.Types.ObjectId, ref: "User", required: true, index: true },

@@ -1,3 +1,4 @@
+// * Default VAT rate of 7.5%, expressed in basis points.
 export const DEFAULT_VAT_RATE_BASIS_POINTS = 750;
 
 export const configuredVatRateBasisPoints = (value, fallback = DEFAULT_VAT_RATE_BASIS_POINTS) => {

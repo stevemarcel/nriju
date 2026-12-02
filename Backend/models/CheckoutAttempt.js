@@ -12,12 +12,14 @@ const checkoutAttemptSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
+// * Unique checkout key scoped to the owning user.
 const attemptIndex = { user: 1, key: 1 };
 const attemptIndexOptions = { unique: true, name: "unique_checkout_attempt" };
 checkoutAttemptSchema.index(attemptIndex, attemptIndexOptions);
 
 const CheckoutAttempt = mongoose.model("CheckoutAttempt", checkoutAttemptSchema);
 
+// ! Explicit startup index creation protects idempotency even when autoIndex is disabled.
 export const ensureCheckoutAttemptIndex = () =>
   CheckoutAttempt.collection.createIndex(attemptIndex, attemptIndexOptions);
 

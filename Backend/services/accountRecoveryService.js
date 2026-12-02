@@ -43,6 +43,7 @@ export const recoveryEmail = (to, subject, text, url, label = "Open Nriju") => (
     ...(url ? { action: { url, label } } : {}),
   }),
 });
+// ? Run recovery writes in a transaction and always release the session.
 export const transaction = async (work) => {
   const session = await mongoose.startSession();
   try {
@@ -91,6 +92,7 @@ export const recordEvent = async (record, action, actor, fromStatus, session) =>
     { session },
   );
 };
+// ? Persist the recovery transition and its audit trail together.
 export const transition = async (record, status, action, actor, session) => {
   const before = record.status;
   record.status = status;
@@ -289,7 +291,9 @@ const complete = async (id) => {
     });
   }
 };
+// * Prevent overlapping recovery worker runs in this process.
 let running = false;
+
 export const processAccountRecoveries = async () => {
   if (running) return;
   running = true;

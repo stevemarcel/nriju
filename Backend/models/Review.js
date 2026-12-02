@@ -37,9 +37,9 @@ const reviewSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-// Compound indexes
+// * Product review listing and moderation lookup.
 reviewSchema.index({ product: 1, status: 1 });
-// Prevent duplicate reviews per user per product
+// ! Enforce one review per user and product, including concurrent submissions.
 reviewSchema.index({ product: 1, user: 1 }, { unique: true });
 
 export default mongoose.model("Review", reviewSchema);

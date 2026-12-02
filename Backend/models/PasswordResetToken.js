@@ -22,7 +22,8 @@ const passwordResetTokenSchema = new mongoose.Schema(
       type: Date,
       required: true,
       index: true,
-      expireAfterSeconds: 0, // MongoDB TTL - auto-delete expired tokens
+      // ! MongoDB TTL removes expired records asynchronously.
+      expireAfterSeconds: 0,
     },
     used: {
       type: Boolean,

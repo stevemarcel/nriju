@@ -31,17 +31,20 @@ const couponSchema = new mongoose.Schema(
       },
     },
     minOrder: { ...integerKobo(false), default: 0 },
-    maxDiscount: { ...integerKobo(false), default: null }, // cap for percent type
+    // * Optional cap on percentage discounts.
+    maxDiscount: { ...integerKobo(false), default: null },
     expiryDate: { type: Date, required: true, index: true },
+    // * A null limit allows unlimited redemptions.
     usageLimit: {
       type: Number,
       default: null,
       min: 1,
       validate: (value) => value == null || Number.isSafeInteger(value),
-    }, // null = unlimited
+    },
     usedCount: { type: Number, default: 0, min: 0 },
     reservationVersion: { type: Number, default: 0, select: false },
-    applicableCategories: [{ type: mongoose.Schema.Types.ObjectId, ref: "Category" }], // empty = all
+    // * An empty category list applies to all categories.
+    applicableCategories: [{ type: mongoose.Schema.Types.ObjectId, ref: "Category" }],
     isActive: { type: Boolean, default: true, index: true },
   },
   { timestamps: true },
@@ -54,7 +57,8 @@ couponSchema.methods.discountKoboFor = function (subtotalKobo) {
     const cap = Math.round((subtotalKobo * this.value) / 100);
     return this.maxDiscount != null ? Math.min(cap, this.maxDiscount) : cap;
   }
-  if (this.type === "freeship") return 0; // handled via deliveryFee, not discount
+  // ! Free shipping is applied to delivery fees, not merchandise discounts.
+  if (this.type === "freeship") return 0;
   return 0;
 };
 

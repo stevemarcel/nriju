@@ -12,6 +12,7 @@ const getClient = () => {
   return _client;
 };
 
+// ? Send branded transactional mail, or retain the existing development fallback.
 const send = async ({ to, toName, subject, html, text }) => {
   if (!process.env.BREVO_API_KEY) {
     console.log(`[EMAIL-DEV] To: ${to} | Subject: ${subject}`);

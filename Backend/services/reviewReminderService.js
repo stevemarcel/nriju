@@ -5,11 +5,13 @@ import Review from "../models/Review.js";
 import Notification from "../models/Notification.js";
 import { createUserNotification } from "./notificationService.js";
 
+// * Fulfilment states and reminder timing limits.
 const COMPLETED_STATUSES = ["delivered", "picked_up"];
 const REMINDER_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const MAX_REVIEW_REMINDERS = 3;
 const PROCESSING_TIMEOUT_MS = 15 * 60 * 1000;
 
+// ? Find purchased products the customer has not reviewed.
 const getUnreviewedOrderItems = async (order, { session } = {}) => {
   if (!order?.user || !order?.items?.length) return [];
 
@@ -54,6 +56,7 @@ const scheduleReviewReminders = async (
   order.reviewReminderStoppedAt = null;
 };
 
+// ? Claim a due reminder and recheck eligibility inside the transaction.
 const processReviewReminder = async (orderId, now = new Date()) => {
   const staleProcessingAt = new Date(now.getTime() - PROCESSING_TIMEOUT_MS);
   const order = await Order.findOneAndUpdate(
@@ -83,6 +86,7 @@ const processReviewReminder = async (orderId, now = new Date()) => {
         .select("reviewRemindersEnabled")
         .session(session);
       const items = await getUnreviewedOrderItems(current, { session });
+      // ! Legacy records with a prior reminder but no counter already used one send.
       const count = current.reviewReminderCount || (current.lastReviewReminderAt ? 1 : 0);
       if (
         !user ||
@@ -161,6 +165,7 @@ const processDueReviewReminders = async ({ limit = 25, now = new Date() } = {}) 
   return dueOrders.length;
 };
 
+// ? Stop reminders once every purchased item in an order has been reviewed.
 const stopSatisfiedReviewRemindersForUser = async (userId) => {
   const orders = await Order.find({
     user: userId,

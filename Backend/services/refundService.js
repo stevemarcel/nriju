@@ -32,6 +32,7 @@ const findPayment = async (id, session = null) => {
   if (!payment) fail(404, "Payment not found.");
   return payment;
 };
+// ! Never check a refund with credentials for the other payment environment.
 const checkEnvironment = (refund) => {
   if (!expectedDomain() || expectedDomain() !== refund.domain)
     fail(409, "Switch to the matching Paystack environment before checking this refund.");

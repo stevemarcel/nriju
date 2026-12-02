@@ -62,7 +62,8 @@ export const uploadAvatarToCloudinary = async (buffer) => {
   };
 };
 
-export const uploadProductToCloudinary = async (buffer, publicId) => {
+// ? Upload a new product image; Cloudinary assigns a unique public ID.
+export const uploadProductToCloudinary = async (buffer, _publicId) => {
   const result = await uploadBuffer(buffer, "nriju/products");
   return {
     url: cloudinary.url(result.public_id, productTransform),

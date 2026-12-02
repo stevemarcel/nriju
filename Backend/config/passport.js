@@ -31,10 +31,10 @@ passport.use(
           (typeof claims.hd === "string" && claims.hd.toLowerCase() === email.split("@")[1]);
         let user = await User.findOne({ googleId: profile.id });
         if (user) return done(null, user.isActive ? user : false);
-        // Never silently link an existing local account, even when Google says the email is verified.
+        // ! Never silently link an existing local account, even when Google says the email is verified.
         if (await User.exists({ email })) return done(null, false);
 
-        // Case 3: brand-new Google signup
+        // Brand-new Google signup.
         // Download and upload the Google photo server-side so it lands in
         // Cloudinary with a proper publicId - required for the crop editor.
         let avatarPublicId = "";
