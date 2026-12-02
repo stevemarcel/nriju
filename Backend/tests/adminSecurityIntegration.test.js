@@ -14,6 +14,7 @@ test(
     process.env.CLIENT_URL = "http://localhost:5173";
     // No gateway calls are needed for these fixture orders.
     delete process.env.PAYSTACK_SECRET_KEY;
+    delete process.env.BREVO_API_KEY;
     const { default: mongoose } = await import("mongoose");
     const { default: express } = await import("express");
     const { default: User, ensureSingleSuperAdminIndex } = await import("../models/User.js");
@@ -32,6 +33,17 @@ test(
     const { default: wishlistRoutes } = await import("../routes/wishlistRoutes.js");
     const { default: paymentRoutes } = await import("../routes/paymentRoutes.js");
     const { default: orderRoutes } = await import("../routes/orderRoutes.js");
+    const { default: reviewRoutes } = await import("../routes/reviewRoutes.js");
+    const { default: newsletterRoutes } = await import("../routes/newsletterRoutes.js");
+    const { default: settingRoutes } = await import("../routes/settingRoutes.js");
+    const { default: notificationRoutes } = await import("../routes/notificationRoutes.js");
+    const { default: checkoutRoutes } = await import("../routes/checkoutRoutes.js");
+    const { default: Review } = await import("../models/Review.js");
+    const { default: Subscriber } = await import("../models/Subscriber.js");
+    const { default: Setting } = await import("../models/Setting.js");
+    const { default: Notification } = await import("../models/Notification.js");
+    const { processDueReviewReminders } = await import("../services/reviewReminderService.js");
+    const { createUserNotification } = await import("../services/notificationService.js");
     const { errorHandler } = await import("../middleware/error.js");
     const { generateToken } = await import("../utils/token.js");
     const { withAuthorizedUserMutation } = await import("../services/adminUserMutation.js");
@@ -62,6 +74,11 @@ test(
       app.use("/wishlist", wishlistRoutes);
       app.use("/payments", paymentRoutes);
       app.use("/orders", orderRoutes);
+      app.use("/reviews", reviewRoutes);
+      app.use("/newsletter", newsletterRoutes);
+      app.use("/settings", settingRoutes);
+      app.use("/notifications", notificationRoutes);
+      app.use("/checkout", checkoutRoutes);
       app.use(errorHandler);
       server = await new Promise((resolve) => {
         const listener = app.listen(0, "127.0.0.1", () => resolve(listener));
@@ -363,6 +380,234 @@ test(
           assert.equal(changed.sessionVersion, buyer.sessionVersion + 1);
           assert.ok(await changed.matchPassword(body.newPassword));
           assert.equal(await PasswordResetToken.countDocuments({ user: buyer._id }), 0);
+        },
+      );
+      await t.test(
+        "rejected reviews can be revised; stale moderation cannot approve the revision",
+        async () => {
+          const buyer = await User.findById(customer._id);
+          const order = await Order.findOne({ orderNumber: "NRJ-SECURITY-FIXTURE" });
+          await Order.updateOne(
+            { _id: order._id },
+            { $set: { status: "delivered", completedAt: new Date() } },
+          );
+          const product = order.items[0].product;
+          const submitted = await request("POST", "/reviews", buyer, {
+            productId: product,
+            rating: 2,
+            comment: "First version",
+          });
+          assert.equal(submitted.status, 201);
+          const id = submitted.body.data._id;
+          const first = await request("PATCH", `/reviews/${id}/moderate`, superAdmin, {
+            status: "rejected",
+            moderationNote: "Revise",
+            version: 0,
+          });
+          assert.equal(first.status, 200);
+          const eligible = await request("GET", `/reviews/order/${order._id}/eligible`, buyer);
+          assert.equal(eligible.body.data.items[0].reviewed, false);
+          const revised = await request("PATCH", `/reviews/${id}`, buyer, {
+            rating: 5,
+            comment: "Revised",
+          });
+          assert.equal(revised.status, 200);
+          assert.equal(revised.body.data.status, "pending");
+          assert.equal(
+            (
+              await request("PATCH", `/reviews/${id}/moderate`, superAdmin, {
+                status: "approved",
+                version: 0,
+              })
+            ).status,
+            409,
+          );
+          assert.equal(
+            (
+              await request("PATCH", `/reviews/${id}/moderate`, superAdmin, {
+                status: "approved",
+                version: revised.body.data.__v,
+              })
+            ).status,
+            200,
+          );
+          const updated = await Product.findById(product);
+          assert.equal(updated.reviewCount, 1);
+          assert.equal(updated.averageRating, 5);
+          assert.equal(await Review.countDocuments({ user: buyer._id, product }), 1);
+        },
+      );
+      await t.test(
+        "newsletter signup is concurrent-safe and unsubscribe requires its secret",
+        async () => {
+          const email = "newsletter-fixture@example.test";
+          const results = await Promise.all([
+            request("POST", "/newsletter", null, { email }),
+            request("POST", "/newsletter", null, { email: email.toUpperCase() }),
+          ]);
+          assert.deepEqual(results.map((r) => r.status).sort(), [200, 201]);
+          assert.equal(await Subscriber.countDocuments({ email }), 1);
+          const secret = issueSecret();
+          await Subscriber.updateOne({ email }, { $set: { unsubscribeTokenHash: secret.hash } });
+          await request("POST", "/newsletter/unsubscribe", null, { token: issueSecret().raw });
+          assert.equal(await Subscriber.countDocuments({ email }), 1);
+          assert.equal(
+            (await request("POST", "/newsletter/unsubscribe", null, { token: secret.raw })).status,
+            200,
+          );
+          assert.equal(
+            (await request("POST", "/newsletter/unsubscribe", null, { token: secret.raw })).status,
+            200,
+          );
+          assert.equal(await Subscriber.countDocuments({ email }), 0);
+        },
+      );
+      await t.test("bulk settings validate all values before committing any update", async () => {
+        await Setting.create({ key: "delivery_fee_own", value: 5000 });
+        const invalid = await request("PUT", "/settings", superAdmin, {
+          delivery_fee_own: 9000,
+          vat_rate_basis_points: 10001,
+        });
+        assert.equal(invalid.status, 400);
+        assert.equal((await Setting.findOne({ key: "delivery_fee_own" })).value, 5000);
+        assert.equal(
+          (
+            await request("PUT", "/settings", superAdmin, {
+              delivery_fee_own: 9000,
+              vat_rate_basis_points: 750,
+            })
+          ).status,
+          200,
+        );
+        assert.equal((await Setting.findOne({ key: "delivery_fee_own" })).value, 9000);
+      });
+      await t.test(
+        "delivery zones reject unsupported states in quotes and order creation",
+        async () => {
+          const buyer = await User.findById(customer._id);
+          const product = await Product.findOne({ name: "Fixture food" });
+          await request("PUT", "/settings", superAdmin, { delivery_states_own: "Lagos" });
+          const body = {
+            items: [{ productId: String(product._id), quantity: 1 }],
+            deliveryMethod: "own",
+            shippingAddress: { state: "Abuja" },
+          };
+          assert.equal((await request("POST", "/checkout/quote", buyer, body)).status, 409);
+          assert.equal(
+            (
+              await request("POST", "/checkout/quote", buyer, {
+                ...body,
+                shippingAddress: { state: "Lagos State" },
+              })
+            ).status,
+            200,
+          );
+          const { calculateCheckoutPricing } =
+            await import("../services/checkoutPricingService.js");
+          const session = await mongoose.startSession();
+          try {
+            await assert.rejects(
+              session.withTransaction(() =>
+                calculateCheckoutPricing({ ...body, shippingAddress: { state: "Abuja" }, session }),
+              ),
+              { status: 409 },
+            );
+          } finally {
+            await session.endSession();
+          }
+        },
+      );
+      await t.test(
+        "optional notification preferences preserve security and reminders stop after three sends or dismissal",
+        async () => {
+          const buyer = await User.findById(customer._id);
+          assert.equal(
+            (
+              await request("PATCH", "/notifications/preferences", buyer, {
+                promotionalNotificationsEnabled: false,
+              })
+            ).status,
+            200,
+          );
+          assert.equal(
+            await createUserNotification({
+              user: buyer._id,
+              type: "promo",
+              title: "Promo",
+              message: "Fixture",
+            }),
+            null,
+          );
+          assert.ok(
+            await createUserNotification({
+              user: buyer._id,
+              type: "security",
+              title: "Security",
+              message: "Fixture",
+            }),
+          );
+          assert.equal(
+            (await request("PATCH", "/notifications/preferences", buyer, { security: false }))
+              .status,
+            400,
+          );
+          const order = await Order.findOne({ orderNumber: "NRJ-SECURITY-FIXTURE" });
+          await Review.deleteMany({ user: buyer._id });
+          const now = new Date();
+          await Order.updateOne(
+            { _id: order._id },
+            {
+              $set: {
+                status: "delivered",
+                nextReviewReminderAt: now,
+                reviewReminderStoppedAt: null,
+                reviewReminderProcessingAt: null,
+                reviewReminderCount: 0,
+                lastReviewReminderAt: null,
+              },
+            },
+          );
+          for (let i = 0; i < 4; i++)
+            await processDueReviewReminders({ now: new Date(now.getTime() + i * 86400000) });
+          const current = await Order.findById(order._id);
+          assert.equal(current.reviewReminderCount, 3);
+          assert.ok(current.reviewReminderStoppedAt);
+          const notification = await Notification.findOne({
+            eventKey: `review-reminder:${order._id}`,
+          });
+          assert.equal(
+            (
+              await request(
+                "PATCH",
+                `/notifications/${notification._id}/dismiss-review`,
+                superAdmin,
+              )
+            ).status,
+            404,
+          );
+          assert.equal(
+            (await request("PATCH", `/notifications/${notification._id}/dismiss-review`, buyer))
+              .status,
+            200,
+          );
+          assert.equal((await Notification.findById(notification._id)).data.dismissed, true);
+          assert.equal(
+            (
+              await request("PATCH", "/notifications/preferences", buyer, {
+                reviewRemindersEnabled: false,
+              })
+            ).status,
+            200,
+          );
+          assert.equal(
+            await createUserNotification({
+              user: buyer._id,
+              type: "review",
+              title: "Review",
+              message: "Fixture",
+            }),
+            null,
+          );
         },
       );
     } finally {

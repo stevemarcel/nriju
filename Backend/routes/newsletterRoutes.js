@@ -1,6 +1,7 @@
 import { Router } from "express";
 import {
   subscribe,
+  unsubscribe,
   getSubscribers,
   deleteSubscriber,
   exportSubscribers,
@@ -11,6 +12,7 @@ const router = Router();
 
 // Public subscription endpoint
 router.post("/", subscribe);
+router.post("/unsubscribe", unsubscribe);
 
 // Admin-only management routes - auth middleware must be applied upstream
 router.use(auth);

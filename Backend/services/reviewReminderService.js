@@ -1,3 +1,5 @@
+import mongoose from "mongoose";
+import User from "../models/User.js";
 import Order from "../models/Order.js";
 import Review from "../models/Review.js";
 import Notification from "../models/Notification.js";
@@ -5,6 +7,7 @@ import { createUserNotification } from "./notificationService.js";
 
 const COMPLETED_STATUSES = ["delivered", "picked_up"];
 const REMINDER_INTERVAL_MS = 24 * 60 * 60 * 1000;
+const MAX_REVIEW_REMINDERS = 3;
 const PROCESSING_TIMEOUT_MS = 15 * 60 * 1000;
 
 const getUnreviewedOrderItems = async (order, { session } = {}) => {
@@ -38,7 +41,10 @@ const scheduleReviewReminders = async (
 ) => {
   order.completedAt ||= completedAt;
 
-  if (!items.length) {
+  const user = await User.findById(order.user)
+    .select("reviewRemindersEnabled")
+    .session(session || null);
+  if (!items.length || !user || user.reviewRemindersEnabled === false) {
     order.nextReviewReminderAt = null;
     order.reviewReminderStoppedAt = completedAt;
     return;
@@ -67,52 +73,73 @@ const processReviewReminder = async (orderId, now = new Date()) => {
 
   if (!order) return false;
 
+  const session = await mongoose.startSession();
+  const claim = { _id: order._id, reviewReminderProcessingAt: now, reviewReminderStoppedAt: null };
   try {
-    const items = await getUnreviewedOrderItems(order);
-
-    if (!items.length) {
-      await Order.updateOne(
-        { _id: order._id },
+    await session.withTransaction(async () => {
+      const current = await Order.findOne(claim).session(session);
+      if (!current) return;
+      const user = await User.findById(current.user)
+        .select("reviewRemindersEnabled")
+        .session(session);
+      const items = await getUnreviewedOrderItems(current, { session });
+      const count = current.reviewReminderCount || (current.lastReviewReminderAt ? 1 : 0);
+      if (
+        !user ||
+        user.reviewRemindersEnabled === false ||
+        !items.length ||
+        count >= MAX_REVIEW_REMINDERS
+      ) {
+        await Order.updateOne(
+          claim,
+          {
+            $set: { reviewReminderStoppedAt: now },
+            $unset: { nextReviewReminderAt: "", reviewReminderProcessingAt: "" },
+          },
+          { session },
+        );
+        return;
+      }
+      await createUserNotification(
         {
-          $set: { reviewReminderStoppedAt: now },
-          $unset: { nextReviewReminderAt: "", reviewReminderProcessingAt: "" },
+          user: current.user,
+          type: "review",
+          eventKey: `review-reminder:${current._id}`,
+          title: "How was your order?",
+          message: `You have ${items.length === 1 ? "1 product" : `${items.length} products`} from order ${current.orderNumber} ready to review.`,
+          link: `/account/orders?order=${current._id}&action=review`,
+          entityType: "order",
+          entityId: current._id,
+          data: {
+            orderId: current._id,
+            orderNumber: current.orderNumber,
+            reviewProductIds: items.map((item) => item.product),
+          },
+          refresh: true,
         },
+        { session },
       );
-      return true;
-    }
-
-    const count = items.length;
-    await createUserNotification({
-      user: order.user,
-      type: "review",
-      eventKey: `review-reminder:${order._id}`,
-      title: "How was your order?",
-      message: `You have ${count === 1 ? "1 product" : `${count} products`} from order ${order.orderNumber} ready to review.`,
-      link: `/account/orders?order=${order._id}&action=review`,
-      entityType: "order",
-      entityId: order._id,
-      data: {
-        orderId: order._id,
-        orderNumber: order.orderNumber,
-        reviewProductIds: items.map((item) => item.product),
-      },
-      refresh: true,
-    });
-
-    await Order.updateOne(
-      { _id: order._id },
-      {
-        $set: {
-          lastReviewReminderAt: now,
-          nextReviewReminderAt: new Date(now.getTime() + REMINDER_INTERVAL_MS),
+      const finished = count + 1 >= MAX_REVIEW_REMINDERS;
+      await Order.updateOne(
+        claim,
+        {
+          $set: {
+            reviewReminderCount: count + 1,
+            lastReviewReminderAt: now,
+            nextReviewReminderAt: finished ? null : new Date(now.getTime() + REMINDER_INTERVAL_MS),
+            ...(finished ? { reviewReminderStoppedAt: now } : {}),
+          },
+          $unset: { reviewReminderProcessingAt: "" },
         },
-        $unset: { reviewReminderProcessingAt: "" },
-      },
-    );
+        { session },
+      );
+    });
     return true;
   } catch (error) {
-    await Order.updateOne({ _id: order._id }, { $unset: { reviewReminderProcessingAt: "" } });
+    await Order.updateOne(claim, { $unset: { reviewReminderProcessingAt: "" } });
     throw error;
+  } finally {
+    await session.endSession();
   }
 };
 
@@ -146,10 +173,16 @@ const stopSatisfiedReviewRemindersForUser = async (userId) => {
     const items = await getUnreviewedOrderItems(order);
     if (items.length) continue;
 
-    order.reviewReminderStoppedAt = now;
-    order.nextReviewReminderAt = null;
-    order.reviewReminderProcessingAt = null;
-    await order.save();
+    await Order.updateOne(
+      { _id: order._id },
+      {
+        $set: {
+          reviewReminderStoppedAt: now,
+          nextReviewReminderAt: null,
+          reviewReminderProcessingAt: null,
+        },
+      },
+    );
     await Notification.updateOne(
       { user: userId, eventKey: `review-reminder:${order._id}`, read: false },
       { $set: { read: true, readAt: now } },

@@ -2,46 +2,77 @@ import asyncHandler from "express-async-handler";
 import Subscriber from "../models/Subscriber.js";
 import { send } from "../services/emailService.js";
 import { renderEmail } from "../services/emailTemplates.js";
+import {
+  clientLink,
+  hashToken,
+  issueSecret,
+  normalizeEmail,
+  validEmail,
+  validToken,
+} from "../utils/authSecurity.js";
 
 // @DESCRIPTION Subscribe an email to the newsletter
 // @ROUTE       POST /api/v1/newsletter
 // @ACCESS      Public
 const subscribe = asyncHandler(async (req, res) => {
-  const { email } = req.body;
-  const trimmed = email?.trim().toLowerCase();
-
-  if (!trimmed || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmed)) {
+  const trimmed = normalizeEmail(req.body.email);
+  if (!validEmail(trimmed)) {
     res.status(400);
     throw new Error("Please enter a valid email address");
   }
 
-  // Upserting with a unique index means duplicate re-submits are a no-op,
-  // not an error - a returning visitor should never see a 500.
-  const existing = await Subscriber.findOne({ email: trimmed });
-  if (existing) {
-    res.json({ success: true, message: "You're already subscribed." });
-    return;
+  const secret = issueSecret();
+  let subscriber;
+  try {
+    subscriber = await Subscriber.findOneAndUpdate(
+      { email: trimmed, unsubscribeTokenHash: { $exists: false } },
+      { $set: { unsubscribeTokenHash: secret.hash }, $setOnInsert: { email: trimmed } },
+      { upsert: true, new: true, runValidators: true },
+    );
+  } catch (error) {
+    if (error.code !== 11000) throw error;
+    // A concurrent signup or an existing subscriber already has a link.
+    if (!(await Subscriber.exists({ email: trimmed }))) throw error;
   }
+  if (subscriber) {
+    const emailContent = {
+      to: trimmed,
+      toName: "",
+      ...renderEmail({
+        subject: "You're subscribed to Nriju!",
+        heading: "You're on the list!",
+        eyebrow: "Welcome to Nriju",
+        paragraphs: [
+          "Thanks for subscribing to Nriju. Look out for our latest dishes, seasonal specials and exclusive deals.",
+          "You can unsubscribe at any time using the link below.",
+        ],
+        action: { label: "Unsubscribe", url: clientLink("/newsletter/unsubscribe", secret.raw) },
+      }),
+    };
+    await send(emailContent).catch(async () => {
+      // Permit a fresh link on a subsequent signup if the provider rejects this message.
+      await Subscriber.updateOne(
+        { _id: subscriber._id, unsubscribeTokenHash: secret.hash },
+        { $unset: { unsubscribeTokenHash: "" } },
+      );
+    });
+  }
+  res.status(subscriber ? 201 : 200).json({
+    success: true,
+    message: subscriber ? "Subscribed successfully." : "You're already subscribed.",
+  });
+});
 
-  await Subscriber.create({ email: trimmed });
-
-  // Best-effort confirmation - a failed email must not fail the signup,
-  // since the subscriber record is already persisted.
-  const emailContent = {
-    to: trimmed,
-    toName: "",
-    ...renderEmail({
-      subject: "You're subscribed to Nriju!",
-      heading: "You're on the list!",
-      eyebrow: "Welcome to Nriju",
-      paragraphs: [
-        "Thanks for subscribing to Nriju. Look out for our latest dishes, seasonal specials and exclusive deals.",
-      ],
-    }),
-  };
-  await send(emailContent).catch(() => {});
-
-  res.status(201).json({ success: true, message: "Subscribed successfully." });
+// @DESCRIPTION Unsubscribe using an email-bound secret
+// @ROUTE       POST /api/v1/newsletter/unsubscribe
+// @ACCESS      Public
+const unsubscribe = asyncHandler(async (req, res) => {
+  if (!validToken(req.body.token)) {
+    res.status(400);
+    throw new Error("Open the unsubscribe link from your newsletter email.");
+  }
+  await Subscriber.deleteOne({ unsubscribeTokenHash: hashToken(req.body.token) });
+  res.json({ success: true, message: "Newsletter subscription removed if the link was valid." });
 });
 
 // @DESCRIPTION List subscribers with search and pagination (admin)
@@ -99,4 +130,4 @@ const exportSubscribers = asyncHandler(async (req, res) => {
   res.send(rows.join("\n"));
 });
 
-export { subscribe, getSubscribers, deleteSubscriber, exportSubscribers };
+export { subscribe, unsubscribe, getSubscribers, deleteSubscriber, exportSubscribers };

@@ -1,3 +1,6 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
+import api from "../../services/api";
 import { useState } from "react";
 import { Bell, CheckCheck, ChevronLeft, ChevronRight } from "lucide-react";
 import { useNavigate, useSearchParams } from "react-router-dom";
@@ -13,6 +16,22 @@ const NOTIFICATION_SKELETON_ITEMS = [0, 1, 2, 3];
 
 const NotificationsPage = () => {
   const navigate = useNavigate();
+  // * Optional message categories and owner-only reminder actions.
+  const queryClient = useQueryClient();
+  const preferences = useQuery({
+    queryKey: ["notifications", "preferences"],
+    queryFn: async () => (await api.get("/notifications/preferences")).data.data,
+  });
+  const savePreferences = useMutation({
+    mutationFn: (changes) => api.patch("/notifications/preferences", changes),
+    onSuccess: ({ data }) => queryClient.setQueryData(["notifications", "preferences"], data.data),
+    onError: () => toast.error("Could not save notification preferences."),
+  });
+  const dismissReminder = useMutation({
+    mutationFn: (id) => api.patch(`/notifications/${id}/dismiss-review`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notifications"] }),
+    onError: () => toast.error("Could not dismiss review reminder."),
+  });
   const [page, setPage] = useState(1);
   const [params, setParams] = useSearchParams();
   const unreadOnly = params.get("unread") === "1";
@@ -87,6 +106,37 @@ const NotificationsPage = () => {
           )}
         </p>
       </AccountPageHeader>
+      {/* Optional notification preferences */}
+      <section className="account-card mb-4">
+        <h2 className="font-heading text-sm font-semibold text-text">Notification preferences</h2>
+        <p className="mt-1 text-xs text-text-secondary">
+          Order, payment and security updates always remain enabled.
+        </p>
+        {preferences.isError ? (
+          <button type="button" className="btn-outline mt-3" onClick={() => preferences.refetch()}>
+            Retry preferences
+          </button>
+        ) : preferences.data ? (
+          <div className="mt-3 space-y-3">
+            {[
+              ["reviewRemindersEnabled", "Review reminders"],
+              ["promotionalNotificationsEnabled", "Promotional notifications"],
+            ].map(([key, label]) => (
+              <label key={key} className="flex items-center gap-2 text-sm text-text">
+                <input
+                  type="checkbox"
+                  checked={preferences.data[key]}
+                  disabled={savePreferences.isPending}
+                  onChange={(event) => savePreferences.mutate({ [key]: event.target.checked })}
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-2 text-xs text-text-secondary">Loading preferences…</p>
+        )}
+      </section>
       <div className="flex flex-wrap gap-2" role="group" aria-label="Notification filters">
         {notificationFilters.map((filter) => (
           <button
@@ -136,11 +186,23 @@ const NotificationsPage = () => {
           </div>
         ) : notifications.length ? (
           notifications.map((notification) => (
-            <NotificationItem
-              key={notification._id}
-              notification={notification}
-              onSelect={handleSelect}
-            />
+            <div key={notification._id}>
+              <NotificationItem notification={notification} onSelect={handleSelect} />
+              {notification.type === "review" &&
+                notification.eventKey?.startsWith("review-reminder:") &&
+                !notification.data?.dismissed && (
+                  <div className="border-b border-border px-4 pb-3">
+                    <button
+                      type="button"
+                      className="btn-outline btn-compact"
+                      disabled={dismissReminder.isPending}
+                      onClick={() => dismissReminder.mutate(notification._id)}
+                    >
+                      Stop reminders for this order
+                    </button>
+                  </div>
+                )}
+            </div>
           ))
         ) : (
           <div className="flex flex-col items-center px-6 py-16 text-center">

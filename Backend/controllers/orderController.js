@@ -155,6 +155,7 @@ const createOrder = asyncHandler(async (req, res) => {
           deliveryMethod,
           couponCode,
           pickupLocationId,
+          shippingAddress,
           session,
         });
         const isPayOnDelivery = ["pay_on_delivery", "pay_at_pickup"].includes(paymentMethod);
@@ -330,7 +331,11 @@ const getMyOrders = asyncHandler(async (req, res) => {
     ),
   ];
   const reviews = productIds.length
-    ? await Review.find({ user: req.user._id, product: { $in: productIds } })
+    ? await Review.find({
+        user: req.user._id,
+        product: { $in: productIds },
+        status: { $ne: "rejected" },
+      })
         .select("product")
         .lean()
     : [];

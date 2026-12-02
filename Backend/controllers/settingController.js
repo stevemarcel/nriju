@@ -1,4 +1,5 @@
 import asyncHandler from "express-async-handler";
+import mongoose from "mongoose";
 import Setting from "../models/Setting.js";
 
 const NON_NEGATIVE_INTEGER_KEYS = new Set([
@@ -9,6 +10,18 @@ const NON_NEGATIVE_INTEGER_KEYS = new Set([
 ]);
 
 const normalizeSettingValue = (key, value) => {
+  if (["delivery_states_own", "delivery_states_thirdparty"].includes(key)) {
+    if (typeof value !== "string" || value.length > 2000) {
+      const error = new Error("Enter a comma-separated list of supported states.");
+      error.status = 400;
+      throw error;
+    }
+    return value
+      .split(",")
+      .map((state) => state.trim())
+      .filter(Boolean)
+      .join(", ");
+  }
   if (NON_NEGATIVE_INTEGER_KEYS.has(key)) {
     if (!Number.isSafeInteger(value) || value < 0) {
       const error = new Error(`${key} must be a non-negative integer in kobo.`);
@@ -48,6 +61,8 @@ const getPublicSettings = asyncHandler(async (req, res) => {
     "business_phone",
     "business_email",
     "business_address",
+    "delivery_states_own",
+    "delivery_states_thirdparty",
     "delivery_fee_own",
     "delivery_fee_thirdparty",
     "delivery_fee_increment_per_5000",
@@ -88,13 +103,11 @@ const updateSetting = asyncHandler(async (req, res) => {
   const { key } = req.params;
   const value = normalizeSettingValue(key, req.body.value);
 
-  let setting = await Setting.findOne({ key });
-  if (!setting) {
-    setting = await Setting.create({ key, value });
-  } else {
-    setting.value = value;
-    await setting.save();
-  }
+  const setting = await Setting.findOneAndUpdate(
+    { key },
+    { $set: { value } },
+    { upsert: true, new: true, runValidators: true },
+  );
 
   res.json({ success: true, data: setting });
 });
@@ -103,19 +116,32 @@ const updateSetting = asyncHandler(async (req, res) => {
 // @ROUTE       PUT /api/v1/settings
 // @ACCESS      Admin
 const updateSettings = asyncHandler(async (req, res) => {
-  const updates = req.body; // { key: value, ... }
-
-  const updated = [];
-  for (const [key, rawValue] of Object.entries(updates)) {
-    const value = normalizeSettingValue(key, rawValue);
-    let setting = await Setting.findOne({ key });
-    if (!setting) {
-      setting = await Setting.create({ key, value });
-    } else {
-      setting.value = value;
-      await setting.save();
-    }
-    updated.push(setting);
+  const updates = req.body;
+  if (!updates || typeof updates !== "object" || Array.isArray(updates)) {
+    res.status(400);
+    throw new Error("Provide a settings object.");
+  }
+  const entries = Object.entries(updates).map(([key, value]) => [
+    key,
+    normalizeSettingValue(key, value),
+  ]);
+  const session = await mongoose.startSession();
+  let updated;
+  try {
+    await session.withTransaction(async () => {
+      updated = [];
+      for (const [key, value] of entries.sort(([a], [b]) => a.localeCompare(b))) {
+        updated.push(
+          await Setting.findOneAndUpdate(
+            { key },
+            { $set: { value } },
+            { upsert: true, new: true, runValidators: true, session },
+          ),
+        );
+      }
+    });
+  } finally {
+    await session.endSession();
   }
 
   res.json({ success: true, data: updated });

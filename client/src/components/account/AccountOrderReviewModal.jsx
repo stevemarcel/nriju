@@ -11,17 +11,18 @@ const REVIEW_SKELETON_ITEMS = [0, 1];
 
 const ProductReviewForm = ({ item, orderId }) => {
   const queryClient = useQueryClient();
-  const [rating, setRating] = useState(0);
-  const [comment, setComment] = useState("");
+  const [rating, setRating] = useState(item.review?.rating || 0);
+  const [comment, setComment] = useState(item.review?.comment || "");
   const [error, setError] = useState("");
 
   const submitReview = useMutation({
-    mutationFn: () =>
-      api.post(
-        "/reviews",
-        { productId: item.product, rating, comment: comment.trim() },
-        { skipGlobalErrorToast: true },
-      ),
+    mutationFn: () => {
+      const body = { productId: item.product, rating, comment: comment.trim() };
+      const config = { skipGlobalErrorToast: true };
+      return item.review?.status === "rejected"
+        ? api.patch(`/reviews/${item.review._id}`, body, config)
+        : api.post("/reviews", body, config);
+    },
     onSuccess: async () => {
       toast.success("Review submitted. Thank you.");
       await Promise.all([
@@ -71,6 +72,12 @@ const ProductReviewForm = ({ item, orderId }) => {
 
       {!item.reviewed && (
         <form onSubmit={handleSubmit} className="mt-4 border-t border-border-soft pt-4">
+          {item.review?.status === "rejected" && (
+            <p className="mb-3 text-sm text-text-secondary">
+              Your review needs revision.{" "}
+              {item.review.moderationNote || "Please update it and submit again."}
+            </p>
+          )}
           <fieldset>
             <legend className="text-xs font-semibold text-text">Your rating</legend>
             <div
@@ -129,7 +136,7 @@ const ProductReviewForm = ({ item, orderId }) => {
             {submitReview.isPending && (
               <LoaderCircle className="h-4 w-4 animate-spin" aria-hidden="true" />
             )}
-            Submit review
+            {item.review?.status === "rejected" ? "Resubmit review" : "Submit review"}
           </button>
         </form>
       )}

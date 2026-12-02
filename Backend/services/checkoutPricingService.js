@@ -10,6 +10,7 @@ import Setting from "../models/Setting.js";
 import { computeAvailableStock } from "./inventoryService.js";
 import {
   allowedMethods,
+  isDeliveryStateAllowed,
   calculateDeliveryFeeKobo,
   cartEta,
   configuredDeliveryFee,
@@ -24,6 +25,8 @@ import {
 } from "../utils/pricing.js";
 
 const CHECKOUT_SETTING_KEYS = [
+  "delivery_states_own",
+  "delivery_states_thirdparty",
   "delivery_fee_own",
   "delivery_fee_thirdparty",
   "delivery_fee_increment_per_5000",
@@ -80,6 +83,7 @@ export const calculateCheckoutPricing = async ({
   deliveryMethod,
   couponCode,
   pickupLocationId,
+  shippingAddress,
   session = null,
   checkStock = true,
 }) => {
@@ -90,6 +94,16 @@ export const calculateCheckoutPricing = async ({
   const [products, settings] = session
     ? [await productsQuery, await getSettings(session)]
     : await Promise.all([productsQuery, getSettings(session)]);
+  if (
+    deliveryMethod !== "pickup" &&
+    (session || shippingAddress?.state) &&
+    !isDeliveryStateAllowed(settings[`delivery_states_${deliveryMethod}`], shippingAddress?.state)
+  ) {
+    fail(
+      "This delivery method is not available in your state. Choose another method or pickup.",
+      409,
+    );
+  }
   const productMap = new Map(products.map((product) => [String(product._id), product]));
 
   const activeCategories = await withSession(

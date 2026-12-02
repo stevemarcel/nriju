@@ -1,6 +1,7 @@
 import asyncHandler from "express-async-handler";
 import mongoose from "mongoose";
 import Notification from "../models/Notification.js";
+import Order from "../models/Order.js";
 import User from "../models/User.js";
 import { createUserNotification } from "../services/notificationService.js";
 
@@ -76,6 +77,67 @@ const markAllRead = asyncHandler(async (req, res) => {
   res.json({ success: true, message: "All notifications marked as read." });
 });
 
+const getPreferences = asyncHandler(async (req, res) => {
+  res.json({
+    success: true,
+    data: {
+      reviewRemindersEnabled: req.user.reviewRemindersEnabled !== false,
+      promotionalNotificationsEnabled: req.user.promotionalNotificationsEnabled !== false,
+    },
+  });
+});
+
+const updatePreferences = asyncHandler(async (req, res) => {
+  const keys = ["reviewRemindersEnabled", "promotionalNotificationsEnabled"];
+  const changes = Object.fromEntries(Object.entries(req.body || {}));
+  if (
+    !Object.keys(changes).length ||
+    Object.entries(changes).some(
+      ([key, value]) => !keys.includes(key) || typeof value !== "boolean",
+    )
+  ) {
+    res.status(400);
+    throw new Error("Choose valid notification preferences.");
+  }
+  const user = await User.findByIdAndUpdate(req.user._id, { $set: changes }, { new: true });
+  res.json({
+    success: true,
+    data: {
+      reviewRemindersEnabled: user.reviewRemindersEnabled !== false,
+      promotionalNotificationsEnabled: user.promotionalNotificationsEnabled !== false,
+    },
+  });
+});
+
+const dismissReviewReminder = asyncHandler(async (req, res) => {
+  const notification = await Notification.findOne({
+    _id: req.params.id,
+    user: req.user._id,
+    type: "review",
+    eventKey: /^review-reminder:/,
+  });
+  if (!notification) {
+    res.status(404);
+    throw new Error("Review reminder not found.");
+  }
+  const now = new Date();
+  await Order.updateOne(
+    { _id: notification.entityId, user: req.user._id },
+    {
+      $set: {
+        reviewReminderStoppedAt: now,
+        nextReviewReminderAt: null,
+        reviewReminderProcessingAt: null,
+      },
+    },
+  );
+  await Notification.updateOne(
+    { _id: notification._id, user: req.user._id },
+    { $set: { read: true, readAt: now, "data.dismissed": true } },
+  );
+  res.json({ success: true });
+});
+
 const createNotification = asyncHandler(async (req, res) => {
   const { userId, type, title, message, link } = req.body;
   if (!mongoose.isValidObjectId(userId)) {
@@ -101,4 +163,13 @@ const createNotification = asyncHandler(async (req, res) => {
   res.status(201).json({ success: true, data: notification });
 });
 
-export { createNotification, getNotifications, getUnreadCount, markAllRead, markRead };
+export {
+  getPreferences,
+  updatePreferences,
+  dismissReviewReminder,
+  createNotification,
+  getNotifications,
+  getUnreadCount,
+  markAllRead,
+  markRead,
+};

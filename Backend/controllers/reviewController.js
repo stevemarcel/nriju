@@ -43,9 +43,9 @@ const getOrderReviewEligibility = asyncHandler(async (req, res) => {
     user: req.user._id,
     product: { $in: productIds },
   })
-    .select("product")
+    .select("product status rating comment title moderationNote")
     .lean();
-  const reviewedIds = new Set(reviews.map((review) => String(review.product)));
+  const reviewsByProduct = new Map(reviews.map((review) => [String(review.product), review]));
 
   res.json({
     success: true,
@@ -62,7 +62,10 @@ const getOrderReviewEligibility = asyncHandler(async (req, res) => {
         name: item.name,
         image: item.image,
         quantity: item.quantity,
-        reviewed: reviewedIds.has(String(item.product)),
+        reviewed:
+          Boolean(reviewsByProduct.get(String(item.product))) &&
+          reviewsByProduct.get(String(item.product)).status !== "rejected",
+        review: reviewsByProduct.get(String(item.product)) || null,
       })),
     },
   });
@@ -161,34 +164,94 @@ const updateReview = asyncHandler(async (req, res) => {
   }
 
   const { rating, title, comment } = req.body;
-  if (rating) review.rating = Number(rating);
-  if (title) review.title = title;
-  if (comment) review.comment = comment;
+  const changes = { status: "pending", moderationNote: "" };
+  if (rating !== undefined) {
+    const parsedRating = Number(rating);
+    if (!Number.isInteger(parsedRating) || parsedRating < 1 || parsedRating > 5) {
+      res.status(400);
+      throw new Error("Choose a star rating from 1 to 5.");
+    }
+    changes.rating = parsedRating;
+  }
+  if (title !== undefined) changes.title = title;
+  if (comment !== undefined) changes.comment = comment;
 
-  await review.save();
-  res.json({ success: true, data: review });
+  // A stale owner edit must not overwrite an administrator's decision.
+  const updated = await Review.findOneAndUpdate(
+    { _id: review._id, user: req.user._id, status: review.status, __v: review.__v },
+    { $set: changes, $unset: { moderatedBy: "", moderatedAt: "" }, $inc: { __v: 1 } },
+    { new: true, runValidators: true },
+  );
+  if (!updated) {
+    res.status(409);
+    throw new Error("The review changed. Refresh and try again.");
+  }
+  res.json({ success: true, data: updated });
 });
 
 // @DESCRIPTION Moderation: Approve or reject a review (admin)
 // @ROUTE       PATCH /api/v1/reviews/:id/moderate
 // @ACCESS      Admin
 const moderateReview = asyncHandler(async (req, res) => {
-  const { status, moderationNote } = req.body;
-  const review = await Review.findById(req.params.id).populate("product", "name");
-
-  if (!review) {
-    res.status(404);
-    throw new Error("Review not found");
+  const { status, moderationNote, version } = req.body;
+  if (!["approved", "rejected"].includes(status)) {
+    res.status(400);
+    throw new Error("Choose an approval or rejection.");
   }
-
-  review.status = status;
-  review.moderatedBy = req.user._id;
-  review.moderatedAt = Date.now();
-  if (moderationNote) review.moderationNote = moderationNote;
-
-  await review.save();
-
-  const oldStatus = req.body.oldStatus || review.prev?.status || "unknown";
+  const session = await mongoose.startSession();
+  let review;
+  let oldStatus;
+  try {
+    await session.withTransaction(async () => {
+      const existing = await Review.findById(req.params.id).session(session);
+      if (!existing) {
+        const error = new Error("Review not found");
+        error.status = 404;
+        throw error;
+      }
+      oldStatus = existing.status;
+      if (oldStatus !== "pending" || (version !== undefined && version !== existing.__v)) {
+        const error = new Error(
+          "The review changed or has already been moderated. Refresh and try again.",
+        );
+        error.status = 409;
+        throw error;
+      }
+      // Serialize moderation of reviews for the same product before recalculating ratings.
+      await Product.updateOne({ _id: existing.product }, { $inc: { __v: 1 } }, { session });
+      review = await Review.findOneAndUpdate(
+        { _id: existing._id, status: "pending", __v: existing.__v },
+        {
+          $set: {
+            status,
+            moderatedBy: req.user._id,
+            moderatedAt: new Date(),
+            moderationNote: moderationNote || "",
+          },
+          $inc: { __v: 1 },
+        },
+        { new: true, runValidators: true, session },
+      ).populate("product", "name");
+      if (!review) {
+        const error = new Error("The review changed. Refresh and try again.");
+        error.status = 409;
+        throw error;
+      }
+      const approved = await Review.find({ product: existing.product, status: "approved" })
+        .select("rating")
+        .session(session);
+      const averageRating = approved.length
+        ? approved.reduce((sum, item) => sum + item.rating, 0) / approved.length
+        : 0;
+      await Product.updateOne(
+        { _id: existing.product },
+        { $set: { averageRating, reviewCount: approved.length } },
+        { session },
+      );
+    });
+  } finally {
+    await session.endSession();
+  }
 
   // ? Identifier: review title when present, otherwise the product name.
   const reviewLabel = review.title || `on ${review.product?.name || "unknown product"}`;
@@ -205,20 +268,6 @@ const moderateReview = asyncHandler(async (req, res) => {
     ].filter(Boolean),
     description: `${req.user.name} ${status === "approved" ? "approved" : "rejected"} review ${reviewLabel}`,
   };
-
-  // If approved, update the product's average rating
-  if (status === "approved") {
-    const reviews = await Review.find({
-      product: review.product,
-      status: "approved",
-    });
-    const avg = reviews.reduce((acc, item) => item.rating + acc, 0) / reviews.length;
-
-    await Product.findByIdAndUpdate(review.product, {
-      averageRating: avg,
-      reviewCount: reviews.length,
-    });
-  }
 
   res.json({ success: true, data: review });
 });

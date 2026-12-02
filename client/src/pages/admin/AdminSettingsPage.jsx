@@ -90,6 +90,20 @@ const SECTIONS = [
     icon: Truck,
     keys: [
       {
+        key: "delivery_states_own",
+        label: "Own-fleet service states",
+        type: "text",
+        defaultValue: "",
+        hint: "Comma-separated state names. Leave blank to retain unrestricted coverage.",
+      },
+      {
+        key: "delivery_states_thirdparty",
+        label: "Third-party service states",
+        type: "text",
+        defaultValue: "",
+        hint: "Comma-separated state names. Leave blank to retain unrestricted coverage.",
+      },
+      {
         key: "delivery_fee_own",
         label: "Own-fleet delivery fee (₦)",
         type: "money",

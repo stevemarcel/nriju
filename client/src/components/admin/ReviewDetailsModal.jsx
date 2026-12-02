@@ -29,6 +29,7 @@ const ReviewDetailsModal = ({ review, onClose }) => {
       api.patch(`/reviews/${review._id}/moderate`, {
         status,
         moderationNote,
+        version: review.__v,
       }),
 
     onSuccess: (_, variables) => {

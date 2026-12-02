@@ -85,3 +85,15 @@ export const cartEta = (productTypes) => {
 
 export const isDeliveryMethodAllowed = (method, productTypes) =>
   allowedMethods(productTypes).includes(method);
+
+// Empty lists preserve the current service area until the operator configures it.
+export const isDeliveryStateAllowed = (configuredStates, state) => {
+  if (typeof configuredStates !== "string") return true;
+  const normalize = (value) =>
+    String(value || "")
+      .trim()
+      .toLowerCase()
+      .replace(/\s+state$/, "");
+  const states = configuredStates.split(",").map(normalize).filter(Boolean);
+  return states.length === 0 || states.includes(normalize(state));
+};

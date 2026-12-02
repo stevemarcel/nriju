@@ -7,6 +7,7 @@ const quoteCheckout = asyncHandler(async (req, res) => {
     deliveryMethod: req.body.deliveryMethod,
     couponCode: req.body.couponCode,
     pickupLocationId: req.body.pickupLocationId,
+    shippingAddress: req.body.shippingAddress,
   });
 
   res.json({

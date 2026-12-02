@@ -14,6 +14,7 @@ import CourierLayout from "./components/layout/CourierLayout";
 import ErrorBoundary from "./components/layout/ErrorBoundary";
 
 // Lazy-load route chunks so the initial bundle stays small.
+const NewsletterUnsubscribePage = lazy(() => import("./pages/public/NewsletterUnsubscribePage"));
 const HomePage = lazy(() => import("./pages/public/HomePage"));
 const ShopPage = lazy(() => import("./pages/public/ShopPage"));
 const ProductDetailPage = lazy(() => import("./pages/public/ProductDetailPage"));
@@ -138,6 +139,7 @@ const App = () => {
           </Route>
 
           {/* ── Auth pages (own layout, no sticky nav) ──────────── */}
+          <Route path="/newsletter/unsubscribe" element={<NewsletterUnsubscribePage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
           <Route path="/forgot-password" element={<ForgotPasswordPage />} />

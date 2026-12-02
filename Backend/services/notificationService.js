@@ -72,6 +72,14 @@ const createUserNotification = async (
   },
   { session } = {},
 ) => {
+  if (["review", "promo"].includes(type)) {
+    const preference =
+      type === "review" ? "reviewRemindersEnabled" : "promotionalNotificationsEnabled";
+    const recipient = await User.findById(user)
+      .select(preference)
+      .session(session || null);
+    if (!recipient || recipient[preference] === false) return null;
+  }
   const now = new Date();
   const normalizedLink = normalizeLink(link);
 
@@ -212,6 +220,12 @@ const createOrderStatusNotification = async (
     .session(session || null);
   if (!user) return null;
 
+  // Review opt-out never suppresses the operational order status or receipt.
+  const preferences = await User.findById(order.user)
+    .select("reviewRemindersEnabled")
+    .session(session || null);
+  includeReviewInvitation =
+    includeReviewInvitation && preferences?.reviewRemindersEnabled !== false;
   const reviewCount = reviewItems.length;
   const link = includeReviewInvitation
     ? `/account/orders?order=${order._id}&action=review`

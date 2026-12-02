@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 
 const subscriberSchema = new mongoose.Schema(
   {
+    unsubscribeTokenHash: { type: String, select: false, unique: true, sparse: true },
     email: {
       type: String,
       required: true,

@@ -147,6 +147,7 @@ const orderSchema = new mongoose.Schema(
     salesCountReversedAt: { type: Date, default: null },
     completedAt: { type: Date, default: null, index: true },
     nextReviewReminderAt: { type: Date, default: null, index: true },
+    reviewReminderCount: { type: Number, default: 0, min: 0 },
     lastReviewReminderAt: { type: Date, default: null },
     reviewReminderStoppedAt: { type: Date, default: null },
     reviewReminderProcessingAt: { type: Date, default: null },

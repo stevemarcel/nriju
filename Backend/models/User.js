@@ -33,6 +33,8 @@ const userSchema = new mongoose.Schema(
     },
     name: { type: String, required: [true, "Name is required"], trim: true },
     phone: { type: String, default: "" },
+    reviewRemindersEnabled: { type: Boolean, default: true },
+    promotionalNotificationsEnabled: { type: Boolean, default: true },
     sessionVersion: { type: Number, default: 0, min: 0 },
     passwordConfigured: { type: Boolean, select: false },
     staffVerificationSerial: { type: Number, default: 0, select: false },

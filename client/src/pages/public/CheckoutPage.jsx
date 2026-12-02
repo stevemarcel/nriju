@@ -518,10 +518,13 @@ const CheckoutPage = () => {
     () => ({
       items: orderItems,
       deliveryMethod,
+      ...(deliveryMethod !== "pickup" && address.state
+        ? { shippingAddress: { state: address.state } }
+        : {}),
       ...(appliedCoupon ? { couponCode: appliedCoupon } : {}),
       ...(deliveryMethod === "pickup" && pickupLocationId ? { pickupLocationId } : {}),
     }),
-    [appliedCoupon, deliveryMethod, orderItems, pickupLocationId],
+    [address.state, appliedCoupon, deliveryMethod, orderItems, pickupLocationId],
   );
 
   const pickupQuery = useQuery({
