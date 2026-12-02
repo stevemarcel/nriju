@@ -1,3 +1,9 @@
+import { createRequire } from "node:module";
+
+// * Resolve the existing frontend lint plugin from the client package.
+const require = createRequire(new URL("../client/package.json", import.meta.url));
+const reactHooks = require("eslint-plugin-react-hooks");
+
 // * Shared structural checks for all first-party JavaScript and JSX.
 const controllerDocumentation = {
   meta: { schema: [] },
@@ -90,6 +96,15 @@ export default [
           message: "Declare a named array before calling map().",
         },
       ],
+    },
+  },
+  {
+    files: ["client/src/**/*.{js,jsx}"],
+    // ! Match client lint so existing hook-rule directives remain valid in this pass.
+    plugins: { "react-hooks": reactHooks },
+    rules: {
+      "react-hooks/rules-of-hooks": "error",
+      "react-hooks/exhaustive-deps": "warn",
     },
   },
   {
