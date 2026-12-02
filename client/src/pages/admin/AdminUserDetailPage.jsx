@@ -110,6 +110,7 @@ const ROLE_OPTIONS = [
 ];
 
 const createClientId = () => {
+  // * Locally generated address identifier.
   const id = globalThis.crypto?.randomUUID?.();
   return id ? `address-${id}` : `address-${Date.now()}-${Math.random().toString(36).slice(2)}`;
 };
@@ -156,6 +157,7 @@ const getAddressSummary = (address) =>
   [address.line1, address.line2, address.city, address.state].filter(Boolean).join(", ");
 
 const validateAddress = (address) => {
+  // * Errors, required fields.
   const errors = {};
   const requiredFields = ["name", "phone", "line1", "city", "state"];
 
@@ -183,7 +185,9 @@ const UserProfileField = ({
   placeholder,
   autoComplete,
 }) => {
+  // * Generated id.
   const generatedId = useId();
+  // * Input id.
   const inputId = `profile-field-${generatedId}`;
 
   return (
@@ -220,7 +224,9 @@ const UserProfileField = ({
 };
 
 const UserProfileToggle = ({ label, checked, onChange, onIcon, offIcon, disabled = false }) => {
+  // * Generated id.
   const generatedId = useId();
+  // * Label id.
   const labelId = `profile-toggle-${generatedId}`;
 
   return (
@@ -267,9 +273,14 @@ const AddressEditor = ({
   onCancel,
   onDelete,
 }) => {
+  // * Generated id.
   const generatedId = useId();
+  // ---
+
+  // ? Build an accessible ID for an address field.
   const idFor = (field) => `address-${generatedId}-${field}`;
 
+  // * Fields.
   const fields = [
     {
       name: "name",
@@ -318,6 +329,7 @@ const AddressEditor = ({
 
   return (
     <div className="rounded-xl border border-primary/30 bg-primary/5 p-4">
+      {/* Address editor heading */}
       <div className="mb-4 flex items-center justify-between gap-3">
         <h3 className="font-medium text-text">
           {draft.isNew ? "New shipping address" : "Edit shipping address"}
@@ -329,6 +341,7 @@ const AddressEditor = ({
         )}
       </div>
 
+      {/* Address fields */}
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
         <div>
           <span className="mb-1 block text-xs font-medium text-text">Address label</span>
@@ -445,18 +458,24 @@ const AddressEditor = ({
 };
 
 const AdminUserDetailPage = () => {
+  // * Refresh administrative data when relevant events arrive.
   useAdminRealtimeRefresh();
+  // * Page navigation.
   const navigate = useNavigate();
   // * Use the current actor's role for the user management controls.
   const isSuperAdmin = useAppSelector((state) => state.auth.user?.role === "superAdmin");
   const { id } = useParams();
   const queryClient = useQueryClient();
+  // * Detail query key.
   const detailQueryKey = ["admin", "user", id];
 
+  // * Form draft state.
   const [form, setForm] = useState(() => createFormState(null));
+  // * Baseline draft and hydrated user tracking.
   const initialFormRef = useRef(createFormState(null));
   const hydratedUserIdRef = useRef(null);
 
+  // * Saving, avatar uploading, avatar deleting, avatar error, address draft, address errors, confirm target state.
   const [saving, setSaving] = useState(false);
   const [avatarUploading, setAvatarUploading] = useState(false);
   const [avatarDeleting, setAvatarDeleting] = useState(false);
@@ -465,6 +484,7 @@ const AdminUserDetailPage = () => {
   const [addressErrors, setAddressErrors] = useState({});
   const [confirmTarget, setConfirmTarget] = useState(null);
 
+  // * Data, error, pickup locations.
   const { data, isPending, isError, error } = useQuery({
     queryKey: detailQueryKey,
     queryFn: async () => (await api.get(`/admin/users/${id}`)).data,
@@ -476,6 +496,7 @@ const AdminUserDetailPage = () => {
     queryFn: async () => (await api.get("/pickup-locations/all")).data.data,
     enabled: form.role === "pickupStaff",
   });
+  // * Managed user, unsaved changes and protected role state.
   const user = data?.data;
   const isDirty = JSON.stringify(form) !== JSON.stringify(initialFormRef.current);
   const hasUnsavedChanges = isDirty || Boolean(addressDraft);
@@ -511,6 +532,9 @@ const AdminUserDetailPage = () => {
     return () => window.removeEventListener("beforeunload", handleBeforeUnload);
   }, [hasUnsavedChanges]);
 
+  // ---
+
+  // ? Confirm navigation before discarding unsaved profile edits.
   const handleRequestLeave = () => {
     if (saving) return;
 
@@ -524,7 +548,7 @@ const AdminUserDetailPage = () => {
     navigate("/admin/users");
   };
 
-  // ── Profile fields ─────────────────────────────────────────────
+  // ? Update the profile draft.
   const handleChange = (event) => {
     const { name, value, type, checked } = event.target;
     setForm((current) => ({
@@ -533,11 +557,12 @@ const AdminUserDetailPage = () => {
     }));
   };
 
+  // ? Handle select.
   const handleSelect = (name, value) => {
     setForm((current) => ({ ...current, [name]: value }));
   };
 
-  // ── Address draft workflow ─────────────────────────────────────
+  // ? Open the address draft.
   const startAddress = (address) => {
     if (addressDraft || saving) return;
 
@@ -549,6 +574,7 @@ const AdminUserDetailPage = () => {
     setAddressErrors({});
   };
 
+  // ? New address.
   const newAddress = () => {
     if (addressDraft || saving) return;
 
@@ -560,11 +586,13 @@ const AdminUserDetailPage = () => {
     setAddressErrors({});
   };
 
+  // ? Cancel address draft.
   const cancelAddressDraft = () => {
     setAddressDraft(null);
     setAddressErrors({});
   };
 
+  // ? Address draft change.
   const addressDraftChange = (field, value) => {
     setAddressDraft((current) => {
       if (!current) return current;
@@ -582,6 +610,7 @@ const AdminUserDetailPage = () => {
     });
   };
 
+  // ? Save address draft.
   const saveAddressDraft = () => {
     if (!addressDraft) return;
 
@@ -619,6 +648,7 @@ const AdminUserDetailPage = () => {
     setAddressErrors({});
   };
 
+  // ? Handle remove address.
   const handleRemoveAddress = (address) => {
     if (saving) return;
     setConfirmTarget({
@@ -628,6 +658,7 @@ const AdminUserDetailPage = () => {
     });
   };
 
+  // ? Confirm remove address.
   const confirmRemoveAddress = () => {
     if (!confirmTarget) return;
 
@@ -658,7 +689,7 @@ const AdminUserDetailPage = () => {
     setConfirmTarget(null);
   };
 
-  // ── Save profile ───────────────────────────────────────────────
+  // ? Persist the edited profile and addresses.
   const handleSave = async (event) => {
     event.preventDefault();
     if (saving || readOnly) return;
@@ -719,10 +750,11 @@ const AdminUserDetailPage = () => {
     }
   };
 
-  // ── Avatar ────────────────────────────────────────────────────
+  // ? Load the existing avatar as an editable source.
   const handleAvatarSourceLoad = async () =>
     (await api.get(`/admin/users/${id}/avatar/source`, { responseType: "blob" })).data;
 
+  // ? Handle avatar upload.
   const handleAvatarUpload = async (file) => {
     if (readOnly) return false;
     setAvatarUploading(true);
@@ -746,6 +778,7 @@ const AdminUserDetailPage = () => {
     }
   };
 
+  // ? Handle avatar delete.
   const handleAvatarDelete = async () => {
     if (readOnly) return false;
     setAvatarDeleting(true);
@@ -800,6 +833,7 @@ const AdminUserDetailPage = () => {
     );
   }
 
+  // * Avatar src.
   const avatarSrc = user.avatar || "";
 
   return (
@@ -832,10 +866,12 @@ const AdminUserDetailPage = () => {
         </div>
       </div>
 
+      {/* Profile editor */}
       <form onSubmit={handleSave} className="space-y-6">
         {/* ── Identity and profile ─────────────────────────────── */}
         <section className="admin-panel p-4 sm:p-6">
           <div className="flex flex-col items-center gap-6 sm:flex-row sm:items-start">
+            {/* Profile avatar */}
             <div className="flex flex-col items-center gap-2">
               <CropAvatar
                 key={avatarSrc || "no-avatar"}
@@ -855,6 +891,7 @@ const AdminUserDetailPage = () => {
               )}
             </div>
 
+            {/* Profile fields */}
             <div className="grid w-full flex-1 grid-cols-1 gap-4 md:grid-cols-2">
               <UserProfileField
                 label="Full name"
@@ -1017,6 +1054,7 @@ const AdminUserDetailPage = () => {
             </div>
           </div>
 
+          {/* Account metadata */}
           <div className="mt-6 grid grid-cols-2 gap-4 border-t border-border/60 pt-4 text-sm md:grid-cols-4">
             <UserMeta value={<StatusPill status={form.role} map={ROLE_MAP} />} label="Role" />
             <UserMeta

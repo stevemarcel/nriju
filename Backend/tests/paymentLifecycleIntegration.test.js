@@ -21,9 +21,18 @@ test("payment lifecycle MongoDB transaction and idempotency", { skip: !uri }, as
   const dbName = `nriju_payment_test_${randomBytes(8).toString("hex")}`;
   await mongoose.connect(uri, { dbName });
   try {
-    await Promise.all(
-      [Order, Payment, User, Coupon, Receipt, Outbox, Notification, Activity].map((m) => m.init()),
-    );
+    // * Models to initialize.
+    const modelsToInitialize = [
+      Order,
+      Payment,
+      User,
+      Coupon,
+      Receipt,
+      Outbox,
+      Notification,
+      Activity,
+    ];
+    await Promise.all(modelsToInitialize.map((m) => m.init()));
     const user = await User.create({
       email: "payment-fixture@example.test",
       password: "fixture-password-long",

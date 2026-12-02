@@ -2,6 +2,28 @@ import { PublicPageShell } from "../../components/public/PublicPageShell";
 import { Gavel, FileText, ShoppingBag, Truck, Shield } from "lucide-react";
 import { usePublicSettings } from "../../hooks/usePublicSettings";
 
+// * Terms highlights.
+const TERMS_HIGHLIGHTS = [
+  {
+    icon: ShoppingBag,
+    title: "By using Nriju",
+    desc: "You accept these terms and our privacy policy.",
+  },
+  {
+    icon: Truck,
+    title: "Orders",
+    desc: "All sales are final except where our returns policy applies.",
+  },
+  {
+    icon: Shield,
+    title: "Account",
+    desc: "You're responsible for keeping your account details secure.",
+  },
+];
+
+// * Terms section numbers.
+const TERMS_SECTION_NUMBERS = [1, 2, 3, 4, 5, 6];
+
 const TermsPage = () => {
   // * Public business settings.
   const { data: s, isPending } = usePublicSettings();
@@ -19,23 +41,7 @@ const TermsPage = () => {
       <section className="mx-auto max-w-4xl">
         {/* Terms overview */}
         <div className="grid sm:grid-cols-3 gap-6 mb-12">
-          {[
-            {
-              icon: ShoppingBag,
-              title: "By using Nriju",
-              desc: "You accept these terms and our privacy policy.",
-            },
-            {
-              icon: Truck,
-              title: "Orders",
-              desc: "All sales are final except where our returns policy applies.",
-            },
-            {
-              icon: Shield,
-              title: "Account",
-              desc: "You're responsible for keeping your account details secure.",
-            },
-          ].map((c) => {
+          {TERMS_HIGHLIGHTS.map((c) => {
             const Icon = c.icon;
             return (
               <div key={c.title} className="account-card text-center">
@@ -56,7 +62,7 @@ const TermsPage = () => {
           </h2>
           {isPending ? (
             <div className="space-y-3">
-              {[1, 2, 3, 4, 5, 6].map((i) => (
+              {TERMS_SECTION_NUMBERS.map((i) => (
                 <div key={i} className="h-4 nr-skeleton" />
               ))}
             </div>

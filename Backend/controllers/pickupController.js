@@ -27,6 +27,17 @@ import {
   serializePickupOrder,
 } from "../utils/pickupPolicy.js";
 
+// * Pickup search fields.
+const PICKUP_SEARCH_FIELDS = [
+  "orderNumber",
+  "shippingAddress.name",
+  "shippingAddress.phone",
+  "guestName",
+];
+
+// * Pickup queue statuses.
+const PICKUP_QUEUE_STATUSES = ["ready", "attention", "incoming"];
+
 const fail = (message, status = 400) => {
   throw Object.assign(new Error(message), { status, statusCode: status });
 };
@@ -114,9 +125,7 @@ const listOrders = asyncHandler(async (req, res) => {
   if (search.trim()) {
     const pattern = search.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
     query.$and.push({
-      $or: ["orderNumber", "shippingAddress.name", "shippingAddress.phone", "guestName"].map(
-        (key) => ({ [key]: { $regex: pattern, $options: "i" } }),
-      ),
+      $or: PICKUP_SEARCH_FIELDS.map((key) => ({ [key]: { $regex: pattern, $options: "i" } })),
     });
   }
   const limit = 20;
@@ -135,7 +144,7 @@ const listOrders = asyncHandler(async (req, res) => {
       .limit(limit)
       .lean(),
     Order.countDocuments(query),
-    ...["ready", "attention", "incoming"].map((t) =>
+    ...PICKUP_QUEUE_STATUSES.map((t) =>
       Order.countDocuments({ $and: [scope, statusFilter(t, now)] }),
     ),
     Order.countDocuments({ ...scope, status: "picked_up", completedAt: { $gte: day } }),

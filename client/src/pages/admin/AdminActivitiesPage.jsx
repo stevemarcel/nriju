@@ -107,14 +107,18 @@ const ROLE_ICON_MAP = {
 };
 
 const AdminActivitiesPage = () => {
+  // * Refresh administrative data when relevant events arrive.
   useAdminRealtimeRefresh();
+  // * Query cache.
   const queryClient = useQueryClient();
+  // * Search, page, filter action, filter entity, selected activity state.
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [filterAction, setFilterAction] = useState("");
   const [filterEntity, setFilterEntity] = useState("");
   const [selectedActivity, setSelectedActivity] = useState(null);
 
+  // * Data.
   const { data, isPending } = useQuery({
     queryKey: ["admin", "activities", page, search, filterAction, filterEntity],
     queryFn: async () => {
@@ -130,7 +134,7 @@ const AdminActivitiesPage = () => {
     refetchOnWindowFocus: true,
   });
 
-  // Auto-invalidate activities when users are updated
+  // ! Refresh the audit list when related mutations occur.
   useEffect(() => {
     const unsubscribe = queryClient.getMutationCache().subscribe((event) => {
       if (event?.data?.queryKey?.[1] === "users" || event?.data?.type === "mutation") {
@@ -140,11 +144,13 @@ const AdminActivitiesPage = () => {
     return unsubscribe;
   }, [queryClient]);
 
+  // * Activities, meta.
   const activities = data?.data ?? [];
   const meta = data?.meta ?? { total: 0, limit: 20 };
 
   return (
     <div className="space-y-6">
+      {/* Activity log heading */}
       <AdminPageHeader
         title="Activity Log"
         subtitle="Review important customer, payment, fulfilment and administrative changes."
@@ -239,6 +245,7 @@ const AdminActivitiesPage = () => {
         </div>
       </AdminFilterBar>
 
+      {/* Activity records */}
       <div className="admin-panel overflow-hidden">
         <AdminTableHeader
           title="Recent activity"
@@ -256,6 +263,7 @@ const AdminActivitiesPage = () => {
             />
           ) : (
             <table className="w-full text-sm min-w-max">
+              {/* Activity table columns */}
               <thead>
                 <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
                   <th className="text-left py-4 px-4">Date</th>
@@ -265,6 +273,7 @@ const AdminActivitiesPage = () => {
                   <th className="text-center py-4 px-4">View</th>
                 </tr>
               </thead>
+              {/* Activity rows */}
               <tbody className="divide-y divide-border admin-table">
                 {activities.map((a) => (
                   <tr key={a._id} className="nr-hover-tint">

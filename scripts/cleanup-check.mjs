@@ -3,6 +3,16 @@ import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
+// * Root-level authored files included in the punctuation check.
+const ROOT_FILES = [
+  "AGENTS.md",
+  "README.md",
+  ".env.example",
+  "package.json",
+  "client/index.html",
+  "client/package.json",
+];
+
 const root = fileURLToPath(new URL("../", import.meta.url));
 const backend = path.join(root, "Backend");
 const args = process.argv.slice(2);
@@ -23,14 +33,7 @@ function checkPunctuation() {
     ...["Backend", "client/src", "scripts", "docs"].flatMap((folder) =>
       collect(path.join(root, folder), pattern),
     ),
-    ...[
-      "AGENTS.md",
-      "README.md",
-      ".env.example",
-      "package.json",
-      "client/index.html",
-      "client/package.json",
-    ].map((file) => path.join(root, file)),
+    ...ROOT_FILES.map((file) => path.join(root, file)),
   ].filter(existsSync);
   const prohibited = [
     String.fromCodePoint(0x2014),

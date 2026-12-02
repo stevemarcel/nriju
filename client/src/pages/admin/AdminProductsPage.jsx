@@ -67,8 +67,11 @@ const PRODUCT_SORT_OPTIONS = [
 ];
 
 const AdminProductsPage = () => {
+  // * Refresh administrative data when relevant events arrive.
   useAdminRealtimeRefresh();
+  // * Query cache.
   const queryClient = useQueryClient();
+  // * Search, status filter, category filter, sort by, page and related form state.
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
@@ -80,8 +83,12 @@ const AdminProductsPage = () => {
   const [confirmTarget, setConfirmTarget] = useState(null);
   const [selectedIds, setSelectedIds] = useState(new Set());
   const [processingIds, setProcessingIds] = useState(new Set());
+  // ---
+
+  // ? Check whether a product action is already in progress.
   const isProcessing = (id) => processingIds.has(id);
 
+  // * Status labels.
   const statusLabels = {
     all: { label: "All Products", Icon: Package, color: "text-text-muted" },
     active: { label: "Active", Icon: Check, color: "text-emerald-500" },
@@ -98,7 +105,7 @@ const AdminProductsPage = () => {
     },
   };
 
-  // --- Query helpers ---
+  // ? Build catalogue query parameters from the active filters.
   const buildParams = (extra = {}) => {
     const params = new URLSearchParams();
     if (statusFilter === "archived") params.set("isActive", "false");
@@ -110,7 +117,7 @@ const AdminProductsPage = () => {
     return params;
   };
 
-  // --- Stats card helper ---
+  // ? Render a percentage change with its direction indicator.
   const trendPct = (s) => {
     if (s.pct === 0 || s.pct === null) return "0%";
     return (
@@ -141,6 +148,7 @@ const AdminProductsPage = () => {
     );
   };
 
+  // * Categories, data, stats data, stats pending.
   const { data: categories = [] } = useQuery({
     queryKey: ["categories"],
     queryFn: async () => (await api.get("/categories")).data.data,
@@ -169,6 +177,7 @@ const AdminProductsPage = () => {
     },
   });
 
+  // * Stats, products, meta.
   const stats = statsData?.data ?? {
     total: 0,
     active: 0,
@@ -178,6 +187,7 @@ const AdminProductsPage = () => {
   const products = data?.data ?? [];
   const meta = data?.meta ?? { total: 0, limit: 20 };
 
+  // * Stats cards.
   const statsCards = useMemo(
     () => [
       {
@@ -216,8 +226,12 @@ const AdminProductsPage = () => {
     [stats.total, stats.active, stats.lowStock, stats.outOfStock],
   );
 
+  // ---
+
+  // ? Refresh cached catalogue queries.
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["admin", "products"] });
 
+  // ? Toggle selection for one product.
   const toggleSelect = (id) =>
     setSelectedIds((prev) => {
       const next = new Set(prev);
@@ -225,33 +239,41 @@ const AdminProductsPage = () => {
       return next;
     });
 
+  // ? Select or clear all products on the current page.
   const toggleAll = () =>
     setSelectedIds((prev) =>
       prev.size === products.length ? new Set() : new Set(products.map((p) => p._id)),
     );
 
+  // ? Handle bulk archive.
   const handleBulkArchive = () => {
     if (selectedIds.size === 0) return;
     setConfirmTarget({ action: "bulk-archive", ids: [...selectedIds] });
   };
 
+  // ? Handle bulk restore.
   const handleBulkRestore = () => {
     if (selectedIds.size === 0) return;
     setConfirmTarget({ action: "bulk-restore", ids: [...selectedIds] });
   };
 
+  // ? Handle bulk delete.
   const handleBulkDelete = () => {
     if (selectedIds.size === 0) return;
     setConfirmTarget({ action: "bulk-delete", ids: [...selectedIds] });
   };
 
+  // * Selected products, has archived, has active.
   const selectedProducts = products.filter((p) => selectedIds.has(p._id));
   const hasArchived = selectedProducts.some((p) => !p.isActive);
   const hasActive = selectedProducts.some((p) => p.isActive);
 
+  // ---
+
+  // ? Optimistic update.
   const optimisticUpdate = (ids, isActive, { remove = false } = {}) => {
     queryClient.setQueriesData(["admin", "products"], (old) => {
-      // The prefix also matches the stats query, whose data is an object.
+      // ! The prefix also matches the stats query, whose data is an object.
       if (!old || !Array.isArray(old.data)) return old;
       return {
         ...old,
@@ -262,6 +284,7 @@ const AdminProductsPage = () => {
     });
   };
 
+  // * Archive mutation, soft delete mutation, permanent delete mutation, bulk archive mutation, bulk delete mutation, bulk restore mutation.
   const archiveMutation = useMutation({
     mutationFn: async (p) => {
       optimisticUpdate([p._id], !p.isActive);
@@ -391,22 +414,29 @@ const AdminProductsPage = () => {
       }),
   });
 
+  // ---
+
+  // ? Handle archive.
   const handleArchive = (p) => {
     archiveMutation.mutate(p);
   };
 
+  // ? Handle soft delete.
   const handleSoftDelete = (p) => {
     setConfirmTarget({ product: p, action: "archive" });
   };
 
+  // ? Handle permanent delete.
   const handlePermanentDelete = (p) => {
     setConfirmTarget({ product: p, action: "delete" });
   };
 
+  // ? Toggle modal.
   const toggleModal = (v) => setModal(v);
 
   return (
     <div className="space-y-6">
+      {/* Product management heading */}
       <AdminPageHeader
         title="Products"
         subtitle="Manage product details, pricing, availability and visibility."
@@ -616,6 +646,7 @@ const AdminProductsPage = () => {
           </Dropdown>
         </div>
       </AdminFilterBar>
+      {/* Product catalogue */}
       <div className="admin-panel overflow-hidden">
         <AdminTableHeader
           title="Product catalogue"
@@ -627,6 +658,7 @@ const AdminProductsPage = () => {
         {selectedIds.size > 0 && (
           <div className="flex items-center justify-between border-b border-border/60 bg-background-soft/30 p-4">
             <span className="text-sm font-medium">{selectedIds.size} selected</span>
+            {/* Bulk actions */}
             <div className="flex gap-2">
               {hasActive && (
                 <button
@@ -664,6 +696,7 @@ const AdminProductsPage = () => {
             />
           ) : (
             <table className="w-full text-sm min-w-max">
+              {/* Product table columns */}
               <thead>
                 <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
                   <th className="py-4 px-4 w-10">
@@ -694,6 +727,7 @@ const AdminProductsPage = () => {
                   <th className="py-4 px-4">Actions</th>
                 </tr>
               </thead>
+              {/* Product rows */}
               <tbody className="divide-y divide-border admin-table">
                 {products.map((p) => (
                   <tr

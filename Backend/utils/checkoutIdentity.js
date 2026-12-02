@@ -30,7 +30,9 @@ export const normalizeCheckoutItems = (items) => {
     }
     merged.set(productId, total);
   }
-  return [...merged.entries()].map(([productId, quantity]) => ({ productId, quantity }));
+  // * Merged entries.
+  const mergedEntries = [...merged.entries()];
+  return mergedEntries.map(([productId, quantity]) => ({ productId, quantity }));
 };
 
 export const checkoutIntent = (body) => {

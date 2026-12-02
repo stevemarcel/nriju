@@ -20,6 +20,9 @@ import usePageScrollLock from "../../hooks/usePageScrollLock";
 import { AdminModalHeader } from "./AdminModalPrimitives";
 import { formatNaira, toKobo } from "../../utils/formatMoney";
 
+// * Pickup collection methods.
+const PICKUP_COLLECTION_METHODS = ["cash", "pos", "transfer"];
+
 const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
   // * Lock page scroll when modal is open
   usePageScrollLock(Boolean(order));
@@ -31,16 +34,20 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
   const [trackingCode, setTrackingCode] = useState(order.trackingCode || "");
   const [logisticsProvider, setLogisticsProvider] = useState(order.logisticsProvider || "");
   const [deliveryEvidence, setDeliveryEvidence] = useState(order.deliveryEvidence || "");
+  // * External, external editable.
   const external = order.deliveryMethod === "thirdparty";
   const externalEditable =
     external && !["delivered", "picked_up", "cancelled", "refunded"].includes(order.status);
+  // * Courier id state.
   const [courierId, setCourierId] = useState(order.assignedCourier?._id || "");
+  // * Actions, can assign, delivery label.
   const actions = order.fulfilmentActions || {};
   const canAssign = actions.canAssignCourier === true;
   const deliveryLabel =
     { own: "Nriju own fleet", thirdparty: "Third-party delivery", pickup: "Store pickup" }[
       order.deliveryMethod
     ] || "Unknown fulfilment method";
+  // * Pickup payment state.
   const [pickupPayment, setPickupPayment] = useState({
     otp: "",
     method: "cash",
@@ -110,6 +117,19 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
     onError: (error) => toast.error(error?.response?.data?.message || "Could not confirm pickup."),
   });
 
+  // * Accessible title ID for modal dialog
+  const titleId = "order-details-title";
+  const availableStatusOptions = statusOptions.filter(
+    (option) =>
+      option.value === order.status || actions.allowedStatusTransitions?.includes(option.value),
+  );
+  const busy =
+    updateMutation.isPending ||
+    assignMutation.isPending ||
+    pickupMutation.isPending ||
+    reconcileMutation.isPending ||
+    reissuePickupMutation.isPending;
+
   // ? Triggers confirmation modal before saving status changes
   const handleSave = () => setConfirmOpen(true);
 
@@ -128,19 +148,6 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
     });
   };
 
-  // * Accessible title ID for modal dialog
-  const titleId = "order-details-title";
-  const availableStatusOptions = statusOptions.filter(
-    (option) =>
-      option.value === order.status || actions.allowedStatusTransitions?.includes(option.value),
-  );
-  const busy =
-    updateMutation.isPending ||
-    assignMutation.isPending ||
-    pickupMutation.isPending ||
-    reconcileMutation.isPending ||
-    reissuePickupMutation.isPending;
-
   return (
     <>
       <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden overscroll-none bg-black/60 p-4 backdrop-blur-sm">
@@ -153,6 +160,7 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
           }}
           className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-[20px] border border-border/60 bg-background text-text shadow-soft"
         >
+          {/* Order dialog heading */}
           <AdminModalHeader
             icon={ClipboardList}
             eyebrow="Order details"
@@ -486,7 +494,7 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
                         className="admin-field"
                       />
                       <div className="flex gap-2 sm:col-span-2">
-                        {["cash", "pos", "transfer"].map((method) => (
+                        {PICKUP_COLLECTION_METHODS.map((method) => (
                           <button
                             key={method}
                             type="button"
@@ -539,6 +547,7 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
               </div>
             ) : null}
 
+            {/* Purchased items */}
             <div className="admin-section">
               <div className="flex items-center gap-2 mb-4">
                 <Package className="w-4 h-4 text-text-muted" />
@@ -610,6 +619,7 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
               </div>
             </div>
           </div>
+          {/* Dialog actions */}
           <div className="p-5 border-t border-border/60 flex justify-end gap-3">
             {order.reconciliationStatus === "pending" &&
             order.paymentStatus === "collected" &&
@@ -651,6 +661,7 @@ const OrderDetailsModal = ({ order, statusOptions, onClose, onUpdated }) => {
         </div>
       </div>
 
+      {/* Status confirmation */}
       <ConfirmModal
         open={confirmOpen}
         title="Update order status?"

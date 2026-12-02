@@ -42,6 +42,7 @@ const formFromCategory = (category) => ({
 
 // ? Maps HTTP status codes onto human-readable user messages for category operations.
 const getCategoryErrorMessage = (error, action) => {
+  // * Status.
   const status = error?.response?.status;
 
   if (error?.code === "ERR_NETWORK") {
@@ -145,6 +146,10 @@ const CategoryManagerModal = ({ categories, onClose, onCategoryRemoved }) => {
   // * Derived state: true if any background network or file-upload operation is active.
   const isBusy = uploading || saveMutation.isPending || removeMutation.isPending;
 
+  // * Derived state: sorted view of the categories list.
+  const titleId = "category-manager-title";
+  const sortedCategories = sortCategories(categories);
+
   // ? Switches the modal to create or edit mode, re-populating form state.
   const openEditor = (category = null) => {
     setEditor(category ? { mode: "edit", category } : { mode: "create" });
@@ -230,10 +235,6 @@ const CategoryManagerModal = ({ categories, onClose, onCategoryRemoved }) => {
     }
   };
 
-  // * Derived state: sorted view of the categories list.
-  const titleId = "category-manager-title";
-  const sortedCategories = sortCategories(categories);
-
   return (
     // * Outer overlay - catches clicks on backdrop to dismiss when idle.
     <div
@@ -266,6 +267,7 @@ const CategoryManagerModal = ({ categories, onClose, onCategoryRemoved }) => {
         {!editor && !removeTarget ? (
           // * Main view: lists all categories with action buttons per item.
           <div className="flex min-h-0 flex-1 flex-col">
+            {/* Category list controls */}
             <div className="flex flex-col gap-3 border-b border-border/60 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-6">
               <div>
                 <p className="font-semibold text-text">
@@ -367,6 +369,7 @@ const CategoryManagerModal = ({ categories, onClose, onCategoryRemoved }) => {
         ) : editor ? (
           // * Editor view: creates or updates a single category via form submission.
           <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
+            {/* Category editor */}
             <div className="flex-1 overflow-y-auto overscroll-contain px-5 py-6 sm:px-6">
               {/* Back-button to return to main list */}
               <button
@@ -521,6 +524,7 @@ const CategoryManagerModal = ({ categories, onClose, onCategoryRemoved }) => {
         ) : (
           // * Remove confirmation view: asks before permanently deleting the target category.
           <div className="flex min-h-0 flex-1 flex-col">
+            {/* Deletion warning */}
             <div className="flex flex-1 flex-col items-center justify-center overflow-y-auto px-6 py-10 text-center">
               <span className="flex h-16 w-16 items-center justify-center rounded-2xl bg-error-soft text-destructive">
                 <AlertTriangle className="h-8 w-8" aria-hidden="true" />

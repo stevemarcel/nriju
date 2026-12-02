@@ -12,6 +12,12 @@ import {
   useUnreadNotificationCount,
 } from "../../hooks/useNotifications";
 
+// * Notification preference fields.
+const NOTIFICATION_PREFERENCE_FIELDS = [
+  ["reviewRemindersEnabled", "Review reminders"],
+  ["promotionalNotificationsEnabled", "Promotional notifications"],
+];
+
 const NOTIFICATION_SKELETON_ITEMS = [0, 1, 2, 3];
 
 const NotificationsPage = () => {
@@ -134,10 +140,7 @@ const NotificationsPage = () => {
           </button>
         ) : preferences.data ? (
           <div className="mt-3 space-y-3">
-            {[
-              ["reviewRemindersEnabled", "Review reminders"],
-              ["promotionalNotificationsEnabled", "Promotional notifications"],
-            ].map(([key, label]) => (
+            {NOTIFICATION_PREFERENCE_FIELDS.map(([key, label]) => (
               <label key={key} className="flex items-center gap-2 text-sm text-text">
                 <input
                   type="checkbox"

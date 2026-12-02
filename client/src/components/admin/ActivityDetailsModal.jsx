@@ -56,6 +56,7 @@ const formatTimestamp = (isoString) => {
 const formatChangeValue = (field, value) => {
   if (value === null || value === undefined || value === "") return "N/A";
 
+  // * Text.
   const text = String(value);
   return String(field).toLowerCase().includes("status") ? text.replaceAll("_", " ") : text;
 };
@@ -88,6 +89,7 @@ const ActivityDetailsModal = ({ activity, onClose }) => {
           closeLabel="Close activity details"
         />
 
+        {/* Activity evidence and changes */}
         <div className="flex-1 space-y-5 overflow-y-auto overscroll-contain p-6">
           {/* Info grid - date/time, performer, action type, entity */}
           <div className="grid grid-cols-1 gap-4 md:grid-cols-2">

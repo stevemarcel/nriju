@@ -40,14 +40,19 @@ const LocationForm = ({
   pending,
   onCancel,
 }) => {
+  // * Value, geocoding state.
   const [value, setValue] = useState(initialValue);
   const [geocoding, setGeocoding] = useState(false);
 
+  // ---
+
+  // ? Handle submit.
   const handleSubmit = (event) => {
     event.preventDefault();
     onSubmit({ ...value, sortOrder: Number(value.sortOrder) || 0 });
   };
 
+  // ? Geocode address.
   const geocodeAddress = async () => {
     const { addressLine, city, state } = value;
     if (!addressLine || !city || !state) {
@@ -212,6 +217,7 @@ const LocationForm = ({
           </span>
         </button>
       </div>
+      {/* Location form actions */}
       <div className="flex flex-wrap justify-end gap-3 sm:col-span-2">
         {onCancel ? (
           <button type="button" onClick={onCancel} className="btn-neutral">
@@ -227,10 +233,14 @@ const LocationForm = ({
 };
 
 const AdminPickupLocationsPage = () => {
+  // * Refresh administrative data when relevant events arrive.
   useAdminRealtimeRefresh();
+  // * Query cache.
   const queryClient = useQueryClient();
+  // * Adding, editing id state.
   const [adding, setAdding] = useState(false);
   const [editingId, setEditingId] = useState(null);
+  // * Locations query, save mutation.
   const locationsQuery = useQuery({
     queryKey: ["admin", "pickup-locations"],
     queryFn: async () => (await api.get("/pickup-locations/all")).data.data || [],
@@ -253,6 +263,7 @@ const AdminPickupLocationsPage = () => {
 
   return (
     <div className="space-y-6">
+      {/* Pickup location heading */}
       <AdminPageHeader
         title="Pickup locations"
         subtitle="Manage the collection points customers can choose during checkout."
@@ -271,6 +282,7 @@ const AdminPickupLocationsPage = () => {
       {adding ? (
         <section className="admin-panel p-5">
           <h2 className="mb-5 font-heading text-lg font-bold text-text">New pickup location</h2>
+          {/* New location form */}
           <LocationForm
             submitLabel="Create location"
             onSubmit={(payload) => saveMutation.mutate({ payload })}
@@ -289,6 +301,7 @@ const AdminPickupLocationsPage = () => {
         />
       ) : null}
 
+      {/* Pickup locations */}
       <div className="space-y-4">
         {locationsQuery.data?.map((location) => (
           <section key={location._id} className="admin-panel p-5">
@@ -302,6 +315,7 @@ const AdminPickupLocationsPage = () => {
               />
             ) : (
               <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+                {/* Location details */}
                 <div className="flex items-start gap-3">
                   <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-accent-soft text-primary">
                     <MapPin className="h-5 w-5" />
@@ -323,6 +337,7 @@ const AdminPickupLocationsPage = () => {
                     </p>
                   </div>
                 </div>
+                {/* Location actions */}
                 <div className="mt-4 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
                   <Link
                     to={`/admin/pickup?locationId=${location._id}`}

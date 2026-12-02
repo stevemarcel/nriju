@@ -44,6 +44,23 @@ const Example = () => {
 };
 ```
 
+## Named arrays before mapping
+
+Do not write inline array literals followed directly by `.map()`, including JSX expressions, primitive arrays and spread arrays. Use named constants for static configuration at module scope and named local arrays for dynamic values. Place the declaration after its dependencies and retain any necessary conditional guard. Preserve mapping callbacks, keys, element order and execution behavior. Apply the rule to all first-party JavaScript and JSX, including controllers, services, tests and maintenance scripts; previously cleaned files are not exempt.
+
+```jsx
+// * Static filter options.
+const STATUS_OPTIONS = ["active", "archived"];
+
+const StatusOptions = () => (
+  <>
+    {STATUS_OPTIONS.map((status) => (
+      <option key={status}>{status}</option>
+    ))}
+  </>
+);
+```
+
 ## Backend controller rules
 
 Use `// @DESCRIPTION`, `// @ROUTE`, then `// @ACCESS` directly above every HTTP handler, including handlers used by more than one route. Verify the method, full mounted API path and access requirements against the actual registrations and middleware. Preserve existing access details and document all aliases. Private helpers use the ordinary Better Comments function and rationale labels; do not give them fabricated routes.

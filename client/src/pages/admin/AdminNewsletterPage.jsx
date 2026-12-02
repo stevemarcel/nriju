@@ -18,12 +18,16 @@ import { Trash2, Download, Mail } from "lucide-react";
 import { toast } from "sonner";
 
 const AdminNewsletterPage = () => {
+  // * Refresh administrative data when relevant events arrive.
   useAdminRealtimeRefresh();
+  // * Query cache.
   const queryClient = useQueryClient();
+  // * Search, page, delete target state.
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
+  // * Paginated subscriber query.
   const { data, isPending } = useQuery({
     queryKey: ["admin", "newsletter", page, search],
     queryFn: async () => {
@@ -34,11 +38,16 @@ const AdminNewsletterPage = () => {
     },
   });
 
+  // * Subscribers, meta.
   const subscribers = data?.data ?? [];
   const meta = data?.meta ?? { total: 0, limit: 20 };
 
+  // ---
+
+  // ? Refresh the subscriber list after removal.
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["admin", "newsletter"] });
 
+  // * Delete mutation.
   const deleteMutation = useMutation({
     mutationFn: (id) => api.delete(`/newsletter/${id}`),
     onSuccess: () => {
@@ -50,6 +59,9 @@ const AdminNewsletterPage = () => {
     },
   });
 
+  // ---
+
+  // ? Handle export.
   const handleExport = async () => {
     try {
       const res = await api.get("/newsletter/export", { responseType: "blob" });
@@ -69,6 +81,7 @@ const AdminNewsletterPage = () => {
 
   return (
     <div className="space-y-6">
+      {/* Newsletter heading */}
       <AdminPageHeader
         title="Newsletter Subscribers"
         subtitle="View and manage audience email subscriptions."
@@ -82,6 +95,7 @@ const AdminNewsletterPage = () => {
         }
       />
 
+      {/* Subscriber search */}
       <AdminFilterBar
         filterCount={0}
         ariaLabel="Subscriber search"
@@ -98,6 +112,7 @@ const AdminNewsletterPage = () => {
         }
       />
 
+      {/* Subscriber list */}
       <div className="admin-panel overflow-hidden">
         <AdminTableHeader
           title="Subscribers"
@@ -120,6 +135,7 @@ const AdminNewsletterPage = () => {
             />
           ) : (
             <table className="w-full text-sm min-w-max">
+              {/* Subscriber table columns */}
               <thead>
                 <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
                   <th className="text-left py-4 px-4">Email Address</th>
@@ -127,6 +143,7 @@ const AdminNewsletterPage = () => {
                   <th className="text-center py-4 px-4">Actions</th>
                 </tr>
               </thead>
+              {/* Subscriber rows */}
               <tbody className="divide-y divide-border admin-table">
                 {subscribers.map((s) => (
                   <tr key={s._id} className="nr-hover-tint">

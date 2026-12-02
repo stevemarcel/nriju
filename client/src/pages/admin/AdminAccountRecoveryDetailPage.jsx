@@ -40,8 +40,10 @@ const STEP_UP = ["recommend", "approve", "reject"];
 const CONFIRM_ACTIONS = [...STEP_UP, "release_review"];
 const NO_NOTE_ACTIONS = ["claim", "release_review"];
 export default function AdminAccountRecoveryDetailPage() {
+  // * Recovery request ID and query cache.
   const { id } = useParams();
   const client = useQueryClient();
+  // * Recovery action draft, scoped verification grant and confirmation state.
   const [action, setAction] = useState(""),
     [note, setNote] = useState(""),
     [grant, setGrant] = useState(""),
@@ -49,14 +51,19 @@ export default function AdminAccountRecoveryDetailPage() {
     [busy, setBusy] = useState(false),
     [error, setError] = useState(""),
     [confirmOpen, setConfirmOpen] = useState(false);
+  // * Query.
   const query = useQuery({
     queryKey: ["admin", "account-recovery", "detail", id],
     queryFn: async () =>
       (await api.get(`/recovery/admin/${id}`, { skipGlobalErrorToast: true })).data.data,
     retry: false,
   });
+  // * Recovery record and server-authorized actions.
   const record = query.data?.record;
   const available = query.data?.allowedActions ?? [];
+  // ---
+
+  // ? Select action.
   const selectAction = (value) => {
     setAction(value);
     setNote("");
@@ -64,6 +71,7 @@ export default function AdminAccountRecoveryDetailPage() {
     setVerifyKey((k) => k + 1);
     setError("");
   };
+  // ? Submit the selected recovery action using its required verification grant.
   const perform = async () => {
     setConfirmOpen(false);
     if (STEP_UP.includes(action) && !grant) {
@@ -91,6 +99,7 @@ export default function AdminAccountRecoveryDetailPage() {
   };
   return (
     <div className="space-y-5">
+      {/* Recovery navigation and refresh */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link to="/admin/account-recovery" className="btn-outline">
           <ChevronLeft className="h-4 w-4" /> Recovery requests
@@ -111,6 +120,7 @@ export default function AdminAccountRecoveryDetailPage() {
       ) : (
         record && (
           <>
+            {/* Request status */}
             <header className="admin-panel p-4 sm:p-6">
               <p className="text-xs font-bold uppercase tracking-widest text-primary">
                 Account security
@@ -124,7 +134,9 @@ export default function AdminAccountRecoveryDetailPage() {
                 {recoveryDate(record.expiresAt)}
               </p>
             </header>
+            {/* Account and evidence details */}
             <div className="grid gap-4 xl:grid-cols-2">
+              {/* Customer identity */}
               <section className="admin-panel p-4 sm:p-6">
                 <h2 className="mb-4 flex items-center gap-2 font-heading text-lg font-bold">
                   <UserRound className="h-5 w-5 text-primary" /> Submitted details
@@ -148,6 +160,7 @@ export default function AdminAccountRecoveryDetailPage() {
                   </div>
                 </dl>
               </section>
+              {/* Verification information */}
               <section className="admin-panel p-4 sm:p-6">
                 <h2 className="mb-4 flex items-center gap-2 font-heading text-lg font-bold">
                   <ShieldCheck className="h-5 w-5 text-primary" /> Identity & approvals
@@ -206,6 +219,7 @@ export default function AdminAccountRecoveryDetailPage() {
                 </dl>
               </section>
             </div>
+            {/* Customer conversation */}
             <section className="admin-panel p-4 sm:p-6">
               <h2 className="mb-3 font-heading text-lg font-bold">Customer conversation</h2>
               <p className="mb-4 text-xs text-text-secondary">
@@ -229,6 +243,7 @@ export default function AdminAccountRecoveryDetailPage() {
                 </div>
               )}
             </section>
+            {/* Review actions */}
             <section className="admin-panel p-4 sm:p-6">
               <h2 className="mb-2 font-heading text-lg font-bold">Review actions</h2>
               <p className="mb-4 text-sm text-text-secondary">
@@ -321,6 +336,7 @@ export default function AdminAccountRecoveryDetailPage() {
                 </form>
               )}
             </section>
+            {/* Security audit trail */}
             <section className="admin-panel p-4 sm:p-6">
               <h2 className="mb-4 font-heading text-lg font-bold">Security audit trail</h2>
               <ol className="space-y-3">
@@ -343,6 +359,7 @@ export default function AdminAccountRecoveryDetailPage() {
           </>
         )
       )}
+      {/* Action confirmation */}
       <ConfirmModal
         open={confirmOpen}
         adminStyle

@@ -40,12 +40,16 @@ const isCouponActive = (c) => {
 };
 
 const AdminCouponsPage = () => {
+  // * Refresh administrative data when relevant events arrive.
   useAdminRealtimeRefresh();
+  // * Query cache.
   const queryClient = useQueryClient();
+  // * Search, page, modal state.
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
   const [modal, setModal] = useState(null); // null | "create" | {edit}
 
+  // * Data.
   const { data, isPending } = useQuery({
     queryKey: ["admin", "coupons", page],
     queryFn: async () => {
@@ -55,6 +59,7 @@ const AdminCouponsPage = () => {
     },
   });
 
+  // * Coupons, meta.
   const coupons = search
     ? (data?.data ?? []).filter(
         (c) =>
@@ -64,8 +69,12 @@ const AdminCouponsPage = () => {
     : (data?.data ?? []);
   const meta = data?.meta ?? { total: 0, limit: 20 };
 
+  // ---
+
+  // ? Invalidate the affected admin list queries.
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["admin", "coupons"] });
 
+  // * Delete target state.
   const [deleteTarget, setDeleteTarget] = useState(null);
 
   // The old delete handler called api.delete without awaiting, then
@@ -78,6 +87,7 @@ const AdminCouponsPage = () => {
 
   return (
     <div className="space-y-6">
+      {/* Coupon management heading */}
       <AdminPageHeader
         title="Coupons"
         subtitle="Create and manage discount codes, usage limits and expiry dates."
@@ -108,6 +118,7 @@ const AdminCouponsPage = () => {
         }
       />
 
+      {/* Coupon list */}
       <div className="admin-panel overflow-hidden">
         <AdminTableHeader
           title="Discount codes"
@@ -125,6 +136,7 @@ const AdminCouponsPage = () => {
             />
           ) : (
             <table className="w-full text-sm min-w-max">
+              {/* Coupon table columns */}
               <thead>
                 <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
                   <th className="text-left py-4 px-4">Code</th>
@@ -136,6 +148,7 @@ const AdminCouponsPage = () => {
                   <th className="text-center py-4 px-4">Actions</th>
                 </tr>
               </thead>
+              {/* Coupon rows */}
               <tbody className="divide-y divide-border admin-table">
                 {coupons.map((c) => (
                   <tr key={c._id} className="nr-hover-tint">
@@ -192,6 +205,7 @@ const AdminCouponsPage = () => {
         ) : null}
       </div>
 
+      {/* Coupon editor */}
       <CouponFormModal
         key={modal ? (modal === "create" ? "create" : "edit-" + modal.edit._id) : "closed"}
         mode={modal === "create" ? "create" : modal?.edit ? "edit" : null}

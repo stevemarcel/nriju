@@ -26,6 +26,9 @@ import formatTimeAgo from "../../utils/formatTimeAgo";
 import { phoneHref, whatsappHref } from "../../utils/contactLinks";
 import { ConfirmModal } from "../../components/ui/ConfirmModal";
 
+// * Delivery skeleton rows.
+const DELIVERY_SKELETON_ROWS = [...Array(3)];
+
 // ? Status visual config: left-border colour strip + chip classes.
 const STATUS_CONFIG = {
   confirmed: {
@@ -72,8 +75,10 @@ const handoffCodeHasExpired = (order) =>
 
 // ? Human-readable queue duration since the order was assigned to this courier.
 const queueAge = (order) => {
+  // * Ref.
   const ref = order.courierAssignedAt || order.createdAt;
   if (!ref) return null;
+  // * Mins.
   const mins = Math.floor((Date.now() - new Date(ref).getTime()) / 60_000);
   if (mins < 60) return `${mins} min in queue`;
   return `${Math.floor(mins / 60)}h ${mins % 60}m in queue`;
@@ -81,8 +86,10 @@ const queueAge = (order) => {
 
 // ? Builds a Google Maps search URL from a shipping address.
 const mapsUrl = (order) => {
+  // * Addr.
   const addr = order.shippingAddress;
   if (!addr) return null;
+  // * Q.
   const q = encodeURIComponent([addr.line1, addr.city, addr.state].filter(Boolean).join(", "));
   return q ? `https://maps.google.com/?q=${q}` : null;
 };
@@ -96,6 +103,7 @@ const itemImages = (order) =>
     .slice(0, 3);
 
 const CourierOrdersPage = () => {
+  // * Page navigation, Query cache.
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -160,10 +168,12 @@ const CourierOrdersPage = () => {
   // * Derived data
   // ! The empty array must retain its identity for the filtering memo.
   const activeOrders = useMemo(() => ordersQuery.data?.active ?? [], [ordersQuery.data?.active]);
+  // * Completed orders.
   const completedOrders = ordersQuery.data?.completed ?? [];
 
-  // ? Client-side filter: match order number, customer name, or phone.
+  // * Client-side filter: match order number, customer name, or phone.
   const searchQuery = search.trim().toLowerCase();
+  // * Filtered orders.
   const filteredOrders = useMemo(() => {
     let result = activeOrders;
     if (searchQuery) {
@@ -199,6 +209,7 @@ const CourierOrdersPage = () => {
     });
   };
 
+  // ? Submit collection.
   const submitCollection = (event, order) => {
     event.preventDefault();
     collectMutation.mutate({
@@ -293,6 +304,7 @@ const CourierOrdersPage = () => {
           />
         </div>
 
+        {/* Delivery status tabs */}
         <div
           className="flex gap-2 overflow-x-auto pb-1"
           role="tablist"
@@ -325,7 +337,7 @@ const CourierOrdersPage = () => {
         {/* Skeleton */}
         {ordersQuery.isPending ? (
           <div className="space-y-4">
-            {[...Array(3)].map((_, i) => (
+            {DELIVERY_SKELETON_ROWS.map((_, i) => (
               <div key={i} className="admin-panel p-5 sm:p-6">
                 <div className="flex items-start justify-between gap-4 border-b border-border-soft pb-4">
                   <div className="space-y-2">
@@ -759,6 +771,7 @@ const CourierOrdersPage = () => {
         </section>
       ) : null}
 
+      {/* Handoff code confirmation */}
       <ConfirmModal
         open={Boolean(reissueOrderId)}
         title="Issue a new handoff code?"

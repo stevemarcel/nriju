@@ -32,6 +32,9 @@ import {
   Users,
 } from "lucide-react";
 
+// * Sales grid steps.
+const SALES_GRID_STEPS = [0, 1, 2, 3, 4];
+
 const ORDER_STATUS_MAP = {
   pending: { label: "Pending", cls: "bg-amber-100 text-amber-700" },
   confirmed: { label: "Confirmed", cls: "bg-blue-100 text-blue-700" },
@@ -82,6 +85,7 @@ const QUICK_ACTIONS = [
 ];
 
 const buildSalesSeries = (points = []) => {
+  // * Daily sales points indexed by date and chart range endpoint.
   const pointMap = new Map(points.map((point) => [point.date, point]));
   const today = new Date();
 
@@ -104,6 +108,7 @@ const buildSalesSeries = (points = []) => {
 };
 
 const TrendBadge = ({ value }) => {
+  // * Trend direction and presentation.
   const change = Number(value || 0);
   const isPositive = change > 0;
   const isUnchanged = change === 0;
@@ -136,6 +141,7 @@ const TrendBadge = ({ value }) => {
 };
 
 const SalesChart = ({ data }) => {
+  // * Chart geometry, axis scales and paid-order line points.
   const width = 720;
   const height = 280;
   const left = 72;
@@ -169,7 +175,7 @@ const SalesChart = ({ data }) => {
           Daily collection bars and paid-order-count line for the last 30 days.
         </desc>
 
-        {[0, 1, 2, 3, 4].map((step) => {
+        {SALES_GRID_STEPS.map((step) => {
           const y = top + (plotHeight / 4) * step;
           const value = maxRevenue * (1 - step / 4);
 
@@ -247,6 +253,7 @@ const SalesChart = ({ data }) => {
         })}
       </svg>
 
+      {/* Chart legend */}
       <div className="flex items-center justify-center gap-5 text-xs text-text-secondary">
         <span className="inline-flex items-center gap-2">
           <span className="h-2.5 w-2.5 rounded-sm bg-primary/15" aria-hidden="true" />
@@ -303,14 +310,18 @@ const SummaryCard = ({ title, description, to, linkLabel, icon: Icon, tone, chil
 );
 
 const AdminDashboardPage = () => {
+  // * Refresh administrative data when relevant events arrive.
   useAdminRealtimeRefresh();
+  // * Stats.
   const { data: stats, isPending } = useQuery({
     queryKey: ["admin", "stats"],
     queryFn: async () => (await api.get("/admin/stats")).data.data,
   });
 
+  // * Sales series.
   const salesSeries = useMemo(() => buildSalesSeries(stats?.salesOverview), [stats?.salesOverview]);
 
+  // * User total, stat cards.
   const userTotal =
     Number(stats?.usersByRole?.customers || 0) +
     Number(stats?.usersByRole?.admins || 0) +
@@ -363,13 +374,31 @@ const AdminDashboardPage = () => {
     },
   ];
 
+  // * User overview metrics.
+  const userOverviewMetrics = [
+    [userTotal, "Total"],
+    [stats?.usersByRole?.superAdmins || 0, "Super admin"],
+    [stats?.usersByRole?.admins || 0, "Admins"],
+    [stats?.usersByRole?.customers || 0, "Customers"],
+    [stats?.usersByRole?.couriers || 0, "Couriers"],
+    [stats?.usersByRole?.pickupStaff || 0, "Pickup staff"],
+  ];
+
+  // * Coupon overview metrics.
+  const couponOverviewMetrics = [
+    [stats?.coupons?.active || 0, "Active"],
+    [stats?.coupons?.total || 0, "Total coupons"],
+  ];
+
   return (
     <div className="space-y-6">
+      {/* Dashboard heading */}
       <AdminPageHeader
         title="Dashboard"
         subtitle="Monitor store performance, inventory health, customer activity and admin operations."
       />
 
+      {/* Store metrics */}
       <section
         aria-label="Store overview"
         className="grid grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3"
@@ -379,7 +408,9 @@ const AdminDashboardPage = () => {
         ))}
       </section>
 
+      {/* Sales and orders */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        {/* Sales trend */}
         <DashboardPanel
           title="Sales overview"
           description="Verified collections before refunds, including test payments."
@@ -405,6 +436,7 @@ const AdminDashboardPage = () => {
           </div>
         </DashboardPanel>
 
+        {/* Recent orders */}
         <DashboardPanel
           title="Recent orders"
           description="Latest customer orders and fulfilment status."
@@ -456,7 +488,9 @@ const AdminDashboardPage = () => {
         </DashboardPanel>
       </div>
 
+      {/* Inventory and activity */}
       <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+        {/* Low stock */}
         <DashboardPanel
           title="Low stock alerts"
           description="Products that need replenishment soon."
@@ -521,6 +555,7 @@ const AdminDashboardPage = () => {
           </div>
         </DashboardPanel>
 
+        {/* Recent activity */}
         <DashboardPanel
           title="Recent activity"
           description="Important admin actions and changes across the store."
@@ -570,7 +605,9 @@ const AdminDashboardPage = () => {
         </DashboardPanel>
       </div>
 
+      {/* Operational summaries */}
       <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+        {/* User overview */}
         <SummaryCard
           title="User overview"
           description="Store staff and customers."
@@ -580,14 +617,7 @@ const AdminDashboardPage = () => {
           tone="bg-emerald-50 text-emerald-600"
         >
           <div className="grid grid-cols-3 gap-y-3 text-center">
-            {[
-              [userTotal, "Total"],
-              [stats?.usersByRole?.superAdmins || 0, "Super admin"],
-              [stats?.usersByRole?.admins || 0, "Admins"],
-              [stats?.usersByRole?.customers || 0, "Customers"],
-              [stats?.usersByRole?.couriers || 0, "Couriers"],
-              [stats?.usersByRole?.pickupStaff || 0, "Pickup staff"],
-            ].map(([value, label]) => (
+            {userOverviewMetrics.map(([value, label]) => (
               <div key={label} className="px-1">
                 <strong className="block font-heading text-lg text-text">{value}</strong>
                 <span className="text-[11px] text-text-muted">{label}</span>
@@ -596,6 +626,7 @@ const AdminDashboardPage = () => {
           </div>
         </SummaryCard>
 
+        {/* Coupons overview */}
         <SummaryCard
           title="Coupons and promotions"
           description="Available customer discounts."
@@ -605,10 +636,7 @@ const AdminDashboardPage = () => {
           tone="bg-rose-50 text-rose-600"
         >
           <div className="grid grid-cols-2 divide-x divide-border text-center">
-            {[
-              [stats?.coupons?.active || 0, "Active"],
-              [stats?.coupons?.total || 0, "Total coupons"],
-            ].map(([value, label]) => (
+            {couponOverviewMetrics.map(([value, label]) => (
               <div key={label}>
                 <strong className="block font-heading text-xl text-text">{value}</strong>
                 <span className="text-xs text-text-secondary">{label}</span>
@@ -617,6 +645,7 @@ const AdminDashboardPage = () => {
           </div>
         </SummaryCard>
 
+        {/* Review overview */}
         <SummaryCard
           title="Reviews"
           description="Customer feedback and store rating."
@@ -642,6 +671,7 @@ const AdminDashboardPage = () => {
         </SummaryCard>
       </div>
 
+      {/* Quick actions */}
       <DashboardPanel
         title="Quick actions"
         description="Common admin tasks for managing the store."

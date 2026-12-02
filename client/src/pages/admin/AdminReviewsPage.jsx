@@ -130,6 +130,7 @@ const AdminReviewsPage = () => {
         </div>
       </AdminFilterBar>
 
+      {/* Customer reviews list */}
       <div className="admin-panel overflow-hidden">
         <AdminTableHeader
           title="Customer reviews"
@@ -147,6 +148,7 @@ const AdminReviewsPage = () => {
             />
           ) : (
             <table className="w-full text-sm min-w-max">
+              {/* Review table columns */}
               <thead>
                 <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
                   <th className="text-left py-4 px-4">Product</th>
@@ -157,6 +159,7 @@ const AdminReviewsPage = () => {
                   <th className="text-center py-4 px-4">Actions</th>
                 </tr>
               </thead>
+              {/* Review rows */}
               <tbody className="divide-y divide-border admin-table">
                 {reviews.map((r) => (
                   <tr key={r._id} className="nr-hover-tint">

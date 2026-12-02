@@ -2,6 +2,25 @@ import { PublicPageShell } from "../../components/public/PublicPageShell";
 import { Shield, Eye, Lock, UserX, Mail } from "lucide-react";
 import { usePublicSettings } from "../../hooks/usePublicSettings";
 
+// * Privacy principles.
+const PRIVACY_PRINCIPLES = [
+  {
+    icon: Shield,
+    title: "No selling data",
+    desc: "We never sell your personal information to third parties.",
+  },
+  {
+    icon: Lock,
+    title: "Encrypted",
+    desc: "Passwords are hashed; payments are tokenised. Your data is protected in transit and at rest.",
+  },
+  {
+    icon: UserX,
+    title: "You control it",
+    desc: "Update or delete your account and data at any time from your profile.",
+  },
+];
+
 const PrivacyPage = () => {
   // * Public business settings.
   const { data: s, isPending } = usePublicSettings();
@@ -19,23 +38,7 @@ const PrivacyPage = () => {
       <section className="mx-auto max-w-4xl">
         {/* Privacy principles */}
         <div className="grid sm:grid-cols-3 gap-6 mb-12">
-          {[
-            {
-              icon: Shield,
-              title: "No selling data",
-              desc: "We never sell your personal information to third parties.",
-            },
-            {
-              icon: Lock,
-              title: "Encrypted",
-              desc: "Passwords are hashed; payments are tokenised. Your data is protected in transit and at rest.",
-            },
-            {
-              icon: UserX,
-              title: "You control it",
-              desc: "Update or delete your account and data at any time from your profile.",
-            },
-          ].map((c) => {
+          {PRIVACY_PRINCIPLES.map((c) => {
             const Icon = c.icon;
             return (
               <div key={c.title} className="account-card text-center">

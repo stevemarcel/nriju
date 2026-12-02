@@ -7,6 +7,7 @@ Follow these rules whenever editing this repository. For an explicit cleanup tas
 1. Remove stale code: unused imports, dead branches, commented-out code and leftover debug logging. Preserve operational, audit, error and security logging. Verify dependencies and side effects before removal.
 2. In functional components, put declarations (hooks, state, refs, derived values) first, then named functions/handlers/render helpers, then `return`. Preserve hook order, dependency availability, guard semantics and execution order. If an effect needs a callback, or a guard protects a derived value, keep the required dependency order rather than forcing a risky move. Do not move hooks behind conditional returns. Module configuration arrays remain named module-scope `const` values.
 3. Prefer legible, understandable and optimal code. Keep the existing file architecture; no speculative abstractions.
+4. Never call `.map()` directly on an inline array literal, including arrays of objects, primitive values and spread entries. Declare a named array first. Keep static configuration at module scope and dynamic arrays in the component or function scope where their dependencies are available. Preserve conditional evaluation, callback scope and element order. This rule applies to all first-party JavaScript and JSX, including backend code, tests and scripts.
 
 ## Better Comments convention
 

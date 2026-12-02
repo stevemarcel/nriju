@@ -41,6 +41,9 @@ import {
   withCheckoutLock,
 } from "../../utils/checkoutAttempt";
 
+// * Checkout steps.
+const CHECKOUT_STEPS = [1, 2, 3];
+
 const DELIVERY_OPTIONS = [
   {
     value: "thirdparty",
@@ -1042,7 +1045,7 @@ const CheckoutPage = () => {
                             role="status"
                             aria-label="Loading pickup locations"
                           >
-                            {[1, 2, 3].map((n) => (
+                            {CHECKOUT_STEPS.map((n) => (
                               <div key={n} className="nr-skeleton h-20 w-full" />
                             ))}
                           </div>

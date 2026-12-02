@@ -87,6 +87,7 @@ export default function AdminAccountRecoveryPage() {
 
   return (
     <div className="space-y-5">
+      {/* Recovery management heading */}
       <AdminPageHeader
         title="Account recovery"
         subtitle="Investigate and resolve customer account recovery requests securely."
@@ -109,6 +110,7 @@ export default function AdminAccountRecoveryPage() {
           Recovery mutations and automatic completion are disabled by configuration.
         </div>
       )}
+      {/* Recovery status metrics */}
       <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         {STATS.map((stat) => (
           <button
@@ -199,6 +201,7 @@ export default function AdminAccountRecoveryPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[64rem] text-sm">
+              {/* Request table columns */}
               <thead>
                 <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
                   <th scope="col" className="px-4 py-4 text-left">
@@ -221,6 +224,7 @@ export default function AdminAccountRecoveryPage() {
                   </th>
                 </tr>
               </thead>
+              {/* Request rows */}
               <tbody className="admin-table divide-y divide-border">
                 {data.rows.map((record) => (
                   <tr key={record._id} className="nr-hover-tint">

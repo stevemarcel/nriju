@@ -53,9 +53,11 @@ const PaymentRow = ({ payment, onRefresh }) => {
   const [expanded, setExpanded] = useState(false);
   // * Only the Super Admin may authorize a new refund or resume an uncertain submission.
   const isSuperAdmin = useAppSelector((state) => state.auth.user?.role === "superAdmin");
+  // * Intent, grant, acknowledged state.
   const [intent, setIntent] = useState(null);
   const [grant, setGrant] = useState("");
   const [acknowledged, setAcknowledged] = useState(false);
+  // * Refund identity, amount, environment and authorization eligibility.
   const refund = payment.refund;
   const kind = refund?.kind || payment.refundKind;
   const refundAmount = refund?.amount ?? payment.chargedAmount;
@@ -114,6 +116,40 @@ const PaymentRow = ({ payment, onRefresh }) => {
   const order = payment.order;
   const status = payment.reviewReason ? "review" : payment.status;
   const detailId = `payment-details-${payment._id}`;
+  // * Display fields for gateway verification evidence.
+  const paymentDetails = [
+    ["Expected", money(payment.amount)],
+    ["Requested", money(payment.requestedAmount)],
+    ["Charged", money(payment.chargedAmount)],
+    ["Gateway fee", money(payment.gatewayFee)],
+    ["Customer fee", money(payment.customerFee)],
+    ["Gateway status", readable(payment.gatewayStatus)],
+    ["Environment", readable(payment.gatewayDomain)],
+    ["Order status", readable(order?.status)],
+    ["Order payment", readable(order?.paymentStatus)],
+    [
+      "Last checked",
+      payment.checkedAt ? new Date(payment.checkedAt).toLocaleString("en-NG") : "Not checked",
+    ],
+  ];
+
+  // * Optional provider-verified refund record.
+  const refundDetails = refund
+    ? [
+        ["Reference", refund.reference],
+        ["Amount", money(refund.amount)],
+        ["Status", readable(refund.state)],
+        ["Type", readable(refund.kind)],
+        ["Environment", refund.domain],
+        [
+          "Completion verified",
+          refund.processedAt
+            ? new Date(refund.processedAt).toLocaleString("en-NG")
+            : "Not yet verified",
+        ],
+      ]
+    : [];
+
   // ? Close the authorization panel and discard its local confirmation.
   const closeRefund = () => {
     setIntent(null);
@@ -163,24 +199,9 @@ const PaymentRow = ({ payment, onRefresh }) => {
       <tr id={detailId} hidden={!expanded}>
         <td colSpan={6} className="bg-background p-4 sm:p-5">
           <div className="space-y-4">
+            {/* Gateway evidence fields */}
             <dl className="grid gap-3 text-sm sm:grid-cols-3 lg:grid-cols-5">
-              {[
-                ["Expected", money(payment.amount)],
-                ["Requested", money(payment.requestedAmount)],
-                ["Charged", money(payment.chargedAmount)],
-                ["Gateway fee", money(payment.gatewayFee)],
-                ["Customer fee", money(payment.customerFee)],
-                ["Gateway status", readable(payment.gatewayStatus)],
-                ["Environment", readable(payment.gatewayDomain)],
-                ["Order status", readable(order?.status)],
-                ["Order payment", readable(order?.paymentStatus)],
-                [
-                  "Last checked",
-                  payment.checkedAt
-                    ? new Date(payment.checkedAt).toLocaleString("en-NG")
-                    : "Not checked",
-                ],
-              ].map(([k, v]) => (
+              {paymentDetails.map(([k, v]) => (
                 <div key={k} className="rounded-xl bg-background-soft p-3">
                   <dt className="text-xs text-text-secondary">{k}</dt>
                   <dd className="mt-1 font-semibold capitalize text-text wrap-break-word">{v}</dd>
@@ -192,19 +213,7 @@ const PaymentRow = ({ payment, onRefresh }) => {
               <section className="admin-panel p-4 space-y-2" aria-label="Refund record">
                 <h3 className="font-heading font-bold">Refund record</h3>
                 <dl className="grid gap-3 text-sm sm:grid-cols-3">
-                  {[
-                    ["Reference", refund.reference],
-                    ["Amount", money(refund.amount)],
-                    ["Status", readable(refund.state)],
-                    ["Type", readable(refund.kind)],
-                    ["Environment", refund.domain],
-                    [
-                      "Completion verified",
-                      refund.processedAt
-                        ? new Date(refund.processedAt).toLocaleString("en-NG")
-                        : "Not yet verified",
-                    ],
-                  ].map(([label, value]) => (
+                  {refundDetails.map(([label, value]) => (
                     <div key={label}>
                       <dt className="text-xs text-text-secondary">{label}</dt>
                       <dd className="font-semibold wrap-break-word">{value}</dd>
@@ -378,6 +387,7 @@ export default function AdminPaymentsPage() {
   };
   return (
     <div className="space-y-4">
+      {/* Payments heading */}
       <AdminPageHeader
         title="Payments"
         subtitle="Verify online transactions and investigate payment discrepancies."
@@ -485,6 +495,7 @@ export default function AdminPaymentsPage() {
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[56rem] text-sm">
+              {/* Payment table columns */}
               <thead>
                 <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
                   <th scope="col" className="px-4 py-4 text-left">
@@ -507,6 +518,7 @@ export default function AdminPaymentsPage() {
                   </th>
                 </tr>
               </thead>
+              {/* Transaction rows */}
               <tbody className="admin-table divide-y divide-border">
                 {payments.map((payment) => (
                   <PaymentRow
@@ -519,6 +531,7 @@ export default function AdminPaymentsPage() {
             </table>
           </div>
         )}
+        {/* Pagination */}
         <AdminTablePagination page={page} total={total} limit={limit} onChange={setPage} />
       </section>
     </div>

@@ -36,21 +36,21 @@ test(
     process.env.STAFF_AUTHENTICATOR_ENCRYPTION_KEY = randomBytes(32).toString("hex");
     await mongoose.connect(uri, { dbName });
     try {
-      await Promise.all(
-        [
-          User,
-          Recovery,
-          Audit,
-          Limit,
-          Outbox,
-          ResetToken,
-          VerifyToken,
-          EmailChange,
-          Challenge,
-          StaffAudit,
-          ActivityLog,
-        ].map((model) => model.init()),
-      );
+      // * Models to initialize.
+      const modelsToInitialize = [
+        User,
+        Recovery,
+        Audit,
+        Limit,
+        Outbox,
+        ResetToken,
+        VerifyToken,
+        EmailChange,
+        Challenge,
+        StaffAudit,
+        ActivityLog,
+      ];
+      await Promise.all(modelsToInitialize.map((model) => model.init()));
       const password = "integration-test-password";
       const makeUser = (email, role = "customer", extra = {}) =>
         User.create({ email, role, name: email, password, isVerified: true, ...extra });

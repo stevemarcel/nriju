@@ -7,6 +7,9 @@ import usePageScrollLock from "../../hooks/usePageScrollLock";
 import { formatDate } from "../../utils/formatDate";
 import { AdminModalHeader } from "./AdminModalPrimitives";
 
+// * Rating values.
+const RATING_VALUES = [1, 2, 3, 4, 5];
+
 const STATUS_BADGE = {
   pending: { label: "Pending", cls: "bg-amber-100 text-amber-700" },
   approved: { label: "Approved", cls: "bg-emerald-100 text-emerald-700" },
@@ -14,12 +17,16 @@ const STATUS_BADGE = {
 };
 
 const ReviewDetailsModal = ({ review, onClose }) => {
+  // * Lock page scrolling while the dialog is open.
   usePageScrollLock(Boolean(review));
+  // * Query cache.
   const queryClient = useQueryClient();
 
+  // * Rejection editor visibility and moderation note.
   const [rejecting, setRejecting] = useState(false);
   const [rejectReason, setRejectReason] = useState("");
 
+  // * Submit version-checked review moderation and refresh dependent lists.
   const moderateMutation = useMutation({
     meta: {
       skipAdminRefresh: true,
@@ -65,8 +72,16 @@ const ReviewDetailsModal = ({ review, onClose }) => {
     },
   });
 
+  // * Review status display and moderation eligibility.
+  const statusBadge = STATUS_BADGE[review.status];
+  const isPending = review.status === "pending";
+
+  // ---
+
+  // ? Approve the current review.
   const handleAccept = () => moderateMutation.mutate({ status: "approved" });
 
+  // ? Open the rejection editor or submit its moderation note.
   const handleReject = () => {
     if (!rejecting) {
       setRejecting(true);
@@ -75,9 +90,6 @@ const ReviewDetailsModal = ({ review, onClose }) => {
     if (!rejectReason.trim()) return;
     moderateMutation.mutate({ status: "rejected", moderationNote: rejectReason.trim() });
   };
-
-  const statusBadge = STATUS_BADGE[review.status];
-  const isPending = review.status === "pending";
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden overscroll-none bg-black/60 p-4 backdrop-blur-sm">
@@ -90,6 +102,7 @@ const ReviewDetailsModal = ({ review, onClose }) => {
         }}
         className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-[20px] border border-border/60 bg-background text-text shadow-soft"
       >
+        {/* Review dialog heading */}
         <AdminModalHeader
           icon={Star}
           eyebrow="Review details"
@@ -158,7 +171,7 @@ const ReviewDetailsModal = ({ review, onClose }) => {
               <div className="flex-1 min-w-0">
                 <p className="font-medium text-text">{review.product?.name || "Unknown product"}</p>
                 <div className="mt-1.5 flex items-center gap-1">
-                  {[1, 2, 3, 4, 5].map((value) => (
+                  {RATING_VALUES.map((value) => (
                     <Star
                       key={value}
                       className={`w-4 h-4 ${

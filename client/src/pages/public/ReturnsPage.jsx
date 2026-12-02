@@ -16,6 +16,9 @@ import { FaInstagram, FaFacebookF, FaWhatsapp } from "react-icons/fa";
 import { usePublicSettings } from "../../hooks/usePublicSettings";
 import { phoneHref, socialProfileHref, whatsappHref } from "../../utils/contactLinks";
 
+// * Return steps.
+const RETURN_STEPS = [1, 2, 3, 4];
+
 // * Declarations
 const HERO_IMAGE = "/assets/returns/returns-hero.webp";
 
@@ -114,7 +117,7 @@ const ReturnsPage = () => {
             <h2 className="font-heading text-2xl font-bold mb-4">Return Policy</h2>
             {isPending ? (
               <div className="space-y-3">
-                {[1, 2, 3, 4].map((i) => (
+                {RETURN_STEPS.map((i) => (
                   <div key={i} className="nr-skeleton h-4 w-full" />
                 ))}
               </div>

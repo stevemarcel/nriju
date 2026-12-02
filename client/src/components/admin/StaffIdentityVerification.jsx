@@ -19,6 +19,7 @@ export default function StaffIdentityVerification({
   onVerified,
   disabled = false,
 }) {
+  // * Identity challenge, credentials, method selection and request feedback.
   const [step, setStep] = useState(null),
     [password, setPassword] = useState(""),
     [code, setCode] = useState(""),
@@ -26,7 +27,13 @@ export default function StaffIdentityVerification({
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
+  // * Password id.
   const passwordId = useId();
+  // * Disable verification controls while busy or externally disabled.
+  const locked = busy || disabled;
+  // ---
+
+  // ? Execute the verification request and maintain loading/error state.
   const run = async (fn) => {
     setBusy(true);
     setError("");
@@ -38,11 +45,13 @@ export default function StaffIdentityVerification({
       setBusy(false);
     }
   };
+  // ? Update.
   const update = (data) => {
     const next = { ...step, ...data };
     setStep(next);
     onVerified(next.primaryVerified && next.factorVerified ? next.id : "");
   };
+  // ? Reset.
   const reset = () => {
     setStep(null);
     setShowPassword(false);
@@ -51,6 +60,7 @@ export default function StaffIdentityVerification({
     setError("");
     onVerified("");
   };
+  // ? Start.
   const start = () =>
     run(async () => {
       const { data } = await api.post(`${BASE}/step`, { purpose, resource }, options);
@@ -58,6 +68,7 @@ export default function StaffIdentityVerification({
       setMethod(data.data.methods.google ? "google" : "password");
       onVerified("");
     });
+  // ? Verify password.
   const verifyPassword = () =>
     run(async () => {
       const value = password;
@@ -70,6 +81,7 @@ export default function StaffIdentityVerification({
       );
       update(data.data);
     });
+  // ? Verify factor.
   const verifyFactor = () =>
     run(async () => {
       const value = code.trim();
@@ -77,14 +89,15 @@ export default function StaffIdentityVerification({
       const { data } = await api.post(`${BASE}/step/${step.id}/factor`, { code: value }, options);
       update(data.data);
     });
+  // ? Refresh the current staff identity verification challenge.
   const refresh = () =>
     run(async () => {
       const { data } = await api.get(`${BASE}/step/${step.id}`, options);
       update(data.data);
     });
-  const locked = busy || disabled;
   return (
     <div className="space-y-4 rounded-card border border-border-soft bg-background-soft p-4">
+      {/* Verification heading */}
       <div className="flex items-center gap-3">
         <ShieldCheck className="h-6 w-6 shrink-0 text-primary" />
         <div>
@@ -94,6 +107,7 @@ export default function StaffIdentityVerification({
           </p>
         </div>
       </div>
+      {/* Verification feedback */}
       <RecoveryError message={error} />
       {!step ? (
         <button
@@ -116,6 +130,7 @@ export default function StaffIdentityVerification({
               {!step.methods.password && !step.methods.google && (
                 <RecoveryError message="No configured sign-in method available. Set a password through Password & security first." />
               )}
+              {/* Available verification methods */}
               <div className="flex flex-wrap gap-2">
                 {step.methods.password && (
                   <button
@@ -146,6 +161,7 @@ export default function StaffIdentityVerification({
               </div>
               {method === "password" && step.methods.password ? (
                 <>
+                  {/* Identity proof fields */}
                   <div className="space-y-2">
                     <label htmlFor={passwordId} className="block text-sm font-semibold text-text">
                       Current Nriju password <span className="text-destructive">*</span>
@@ -189,6 +205,7 @@ export default function StaffIdentityVerification({
                     confirm a recent sign-in, sign into Google again or use a configured Nriju
                     password.
                   </p>
+                  {/* Verification actions */}
                   <div className="flex flex-wrap gap-2">
                     {step.googleOrigin && window.location.origin !== step.googleOrigin ? (
                       <>
@@ -236,6 +253,7 @@ export default function StaffIdentityVerification({
           )}
           {step.primaryVerified && !step.factorVerified && (
             <>
+              {/* Authenticator verification */}
               <RecoveryField
                 label={
                   step.allowRecovery
@@ -273,6 +291,7 @@ export default function StaffIdentityVerification({
               minutes.
             </p>
           )}
+          {/* Restart verification */}
           <div className="pt-1">
             <button type="button" className="btn-ghost text-sm" onClick={reset} disabled={locked}>
               <RefreshCw className="size-4" /> Start verification again

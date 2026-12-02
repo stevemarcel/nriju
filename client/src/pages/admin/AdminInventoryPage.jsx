@@ -119,13 +119,18 @@ const STOCK_ACTIONS = [
 ];
 
 const AdminInventoryPage = () => {
+  // * Refresh administrative data when relevant events arrive.
   useAdminRealtimeRefresh();
+  // * Search, stock filter, category filter, page, stock action state.
   const [search, setSearch] = useState("");
   const [stockFilter, setStockFilter] = useState("all");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [page, setPage] = useState(1);
   const [stockAction, setStockAction] = useState(null);
 
+  // ---
+
+  // ? Build catalogue query parameters from the active filters.
   const buildParams = () => {
     const params = new URLSearchParams({ page: String(page), limit: "10" });
 
@@ -144,6 +149,7 @@ const AdminInventoryPage = () => {
     return params;
   };
 
+  // * Categories, inventory data, error, stats response, stats pending.
   const { data: categories = [] } = useQuery({
     queryKey: ["categories"],
     queryFn: async () => (await api.get("/categories")).data.data,
@@ -168,6 +174,7 @@ const AdminInventoryPage = () => {
     queryFn: async () => (await api.get("/inventory/stats")).data,
   });
 
+  // * Products, meta, stats, selected filter, selected filter icon, selected category, selected category icon.
   const products = inventoryData?.data ?? [];
   const meta = inventoryData?.meta ?? { page, limit: 10, total: 0 };
   const stats = statsResponse?.data ?? {
@@ -185,17 +192,22 @@ const AdminInventoryPage = () => {
     ? getCategoryIcon(selectedCategory.name).Icon
     : FolderOpen;
 
+  // ---
+
+  // ? Change filter.
   const changeFilter = (setter, value) => {
     setter(value);
     setPage(1);
   };
 
+  // ? Open the selected inventory adjustment dialog.
   const openStockAction = (product, action) => {
     setStockAction({ product, action });
   };
 
   return (
     <div className="space-y-6">
+      {/* Inventory heading */}
       <AdminPageHeader
         title="Inventory"
         subtitle="Monitor available stock, inventory value and stock movements."
@@ -272,6 +284,7 @@ const AdminInventoryPage = () => {
           />
         }
       >
+        {/* Availability filter */}
         <div className="relative min-w-0">
           <Dropdown
             trigger={
@@ -303,6 +316,7 @@ const AdminInventoryPage = () => {
           </Dropdown>
         </div>
 
+        {/* Category filter */}
         <div className="relative min-w-0">
           <Dropdown
             trigger={
@@ -377,6 +391,7 @@ const AdminInventoryPage = () => {
             />
           ) : (
             <table className="w-full min-w-5xl text-sm">
+              {/* Stock table columns */}
               <thead>
                 <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
                   <th className="min-w-60 px-4 py-4 text-left">Product</th>
@@ -388,6 +403,7 @@ const AdminInventoryPage = () => {
                   <th className="w-44 px-4 py-4 text-right">Actions</th>
                 </tr>
               </thead>
+              {/* Stock rows */}
               <tbody className="divide-y divide-border admin-table">
                 {products.map((product) => {
                   const hasCost =

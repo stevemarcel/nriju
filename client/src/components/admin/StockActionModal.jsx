@@ -172,6 +172,7 @@ const StockActionModal = ({ product, action, onClose }) => {
           }}
           className="flex max-h-[90vh] w-full max-w-md flex-col overflow-hidden rounded-[20px] border border-border/60 bg-background text-text shadow-soft"
         >
+          {/* Stock action heading */}
           <AdminModalHeader
             icon={Icon}
             eyebrow="Inventory action"
@@ -182,6 +183,7 @@ const StockActionModal = ({ product, action, onClose }) => {
             closeDisabled={saveMutation.isPending}
           />
 
+          {/* Stock adjustment fields */}
           <div className="min-h-0 flex-1 space-y-4 overflow-y-auto overscroll-contain p-5">
             {/* Current stock */}
             <div className="bg-background-soft/70 rounded-xl p-4 border border-border/60">
@@ -280,6 +282,7 @@ const StockActionModal = ({ product, action, onClose }) => {
             </div>
           </div>
 
+          {/* Stock action controls */}
           <div className="p-5 border-t border-border/60 flex justify-end gap-3">
             <button onClick={onClose} disabled={saveMutation.isPending} className="btn-neutral">
               Cancel
@@ -303,6 +306,7 @@ const StockActionModal = ({ product, action, onClose }) => {
         </div>
       </div>
 
+      {/* Stock change confirmation */}
       <ConfirmModal
         open={confirmOpen}
         title={`${cfg.label}?`}

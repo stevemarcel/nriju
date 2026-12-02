@@ -232,6 +232,7 @@ const valuesMatch = (field, draftValue, savedValue) => {
 };
 
 const normalizeSettings = (payload) => {
+  // * Settings payload in its supported response shapes.
   const data = payload?.data?.data ?? payload?.data ?? payload;
 
   if (Array.isArray(data)) {
@@ -254,8 +255,11 @@ const fetchSettings = async () => {
 };
 
 const AdminSettingsPage = () => {
+  // * Refresh administrative data when relevant events arrive.
   useAdminRealtimeRefresh();
+  // * Query cache.
   const queryClient = useQueryClient();
+  // * Settings by key.
   const {
     data: settingsByKey = {},
     isPending,
@@ -270,14 +274,17 @@ const AdminSettingsPage = () => {
     refetchOnWindowFocus: true,
   });
 
+  // * Values, confirm reset state.
   const [values, setValues] = useState({});
   const [confirmReset, setConfirmReset] = useState(false);
 
+  // * Detect unsaved changes using each field’s comparison rules.
   const isDirty = Object.entries(values).some(([key, draftValue]) => {
     const field = FIELDS_BY_KEY.get(key);
     return field && !valuesMatch(field, draftValue, settingsByKey[key]);
   });
 
+  // * Update mutation.
   const updateMutation = useMutation({
     mutationFn: (payload) => api.put("/settings", payload),
     onSuccess: (response) => {
@@ -296,6 +303,9 @@ const AdminSettingsPage = () => {
     },
   });
 
+  // ---
+
+  // ? Handle change.
   const handleChange = (key, value) => {
     const field = FIELDS_BY_KEY.get(key);
 
@@ -310,6 +320,7 @@ const AdminSettingsPage = () => {
     });
   };
 
+  // ? Handle save.
   const handleSave = (event) => {
     event.preventDefault();
 
@@ -338,16 +349,19 @@ const AdminSettingsPage = () => {
     updateMutation.mutate(payload);
   };
 
+  // ? Handle reset.
   const handleReset = () => {
     if (!isDirty) return;
     setConfirmReset(true);
   };
 
+  // ? Confirm reset action.
   const confirmResetAction = () => {
     setValues({});
     setConfirmReset(false);
   };
 
+  // ? Current value.
   const currentValue = (k) => {
     if (values[k.key] !== undefined) return values[k.key];
 
@@ -366,6 +380,7 @@ const AdminSettingsPage = () => {
     return savedValue;
   };
 
+  // ? Render field.
   const renderField = (k) => {
     const id = `setting-${k.key}`;
     const current = currentValue(k);
@@ -494,6 +509,7 @@ const AdminSettingsPage = () => {
 
   return (
     <div className="space-y-6">
+      {/* Settings heading and actions */}
       <AdminPageHeader
         title="Settings"
         subtitle="Manage business details, delivery fees and store policies."
@@ -524,12 +540,14 @@ const AdminSettingsPage = () => {
         }
       />
 
+      {/* Settings editor */}
       <form id="settings-form" onSubmit={handleSave} className="space-y-6">
         {SECTIONS.map((section) => {
           const Icon = section.icon;
 
           return (
             <section key={section.id} className="overflow-hidden admin-panel">
+              {/* Settings section heading */}
               <div className="flex items-start gap-3 border-b border-border/60 px-5 py-4">
                 <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
                   <Icon className="h-5 w-5" />
@@ -543,6 +561,7 @@ const AdminSettingsPage = () => {
                 </div>
               </div>
 
+              {/* Settings fields */}
               <div className="divide-y divide-border/60">
                 {section.keys.map((k) => {
                   const id = `setting-${k.key}`;
@@ -568,6 +587,7 @@ const AdminSettingsPage = () => {
         })}
       </form>
 
+      {/* Discard confirmation */}
       <ConfirmModal
         open={confirmReset}
         onCancel={() => setConfirmReset(false)}

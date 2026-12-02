@@ -37,6 +37,19 @@ export default [
       "local/mark-components": "error",
       "no-unused-vars": ["warn", { args: "none", ignoreRestSiblings: true }],
       "no-unreachable": "error",
+      "no-restricted-syntax": [
+        "error",
+        {
+          selector:
+            "CallExpression[callee.type='MemberExpression'][callee.object.type='ArrayExpression'][callee.property.name='map']",
+          message: "Declare a named array before calling map().",
+        },
+        {
+          selector:
+            "CallExpression[callee.type='MemberExpression'][callee.object.type='ArrayExpression'][callee.property.value='map']",
+          message: "Declare a named array before calling map().",
+        },
+      ],
       "no-debugger": "error",
       "react-hooks/rules-of-hooks": "error",
       "react-hooks/exhaustive-deps": "warn",

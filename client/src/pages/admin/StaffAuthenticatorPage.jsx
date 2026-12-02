@@ -26,6 +26,7 @@ import api from "../../services/api";
 const BASE = "/staff-authenticator";
 const opts = { skipGlobalErrorToast: true };
 const QR = ({ matrix }) => {
+  // * QR dimensions and SVG path with quiet-zone padding.
   const n = matrix.length + 8;
   const path = matrix
     .flatMap((row, y) => row.map((dark, x) => (dark ? `M${x + 4} ${y + 4}h1v1h-1z` : "")))
@@ -44,10 +45,12 @@ const QR = ({ matrix }) => {
   );
 };
 export default function StaffAuthenticatorPage() {
+  // * Session actions, navigation, query cache and current staff account.
   const dispatch = useAppDispatch(),
     navigate = useNavigate(),
     client = useQueryClient();
   const { user } = useAppSelector((s) => s.auth);
+  // * Authenticator enrollment, scoped grant and emergency code state.
   const [verificationKey, setVerificationKey] = useState(0);
   const [purpose, setPurpose] = useState(""),
     [grant, setGrant] = useState(""),
@@ -57,14 +60,19 @@ export default function StaffAuthenticatorPage() {
     [saved, setSaved] = useState(false),
     [busy, setBusy] = useState(false),
     [error, setError] = useState("");
+  // * Query.
   const query = useQuery({
     queryKey: ["staff-authenticator", user?._id],
     queryFn: async () => (await api.get(`${BASE}/status`, opts)).data.data,
     retry: false,
     staleTime: 0,
   });
+  // * Current authenticator status and required workflow.
   const data = query.data;
   const activePurpose = purpose || (!data?.ready ? "enroll" : "");
+  // ---
+
+  // ? Execute the verification request and maintain loading/error state.
   const run = async (fn) => {
     setBusy(true);
     setError("");
@@ -76,6 +84,7 @@ export default function StaffAuthenticatorPage() {
       setBusy(false);
     }
   };
+  // ? Choose.
   const choose = (value) => {
     setPurpose(value);
     setVerificationKey((k) => k + 1);
@@ -84,6 +93,7 @@ export default function StaffAuthenticatorPage() {
     setCode("");
     setError("");
   };
+  // ? Begin the selected authenticator workflow.
   const begin = () =>
     run(async () => {
       const result = (
@@ -101,6 +111,7 @@ export default function StaffAuthenticatorPage() {
         await query.refetch();
       } else setEnrollment(result);
     });
+  // ? Confirm authenticator enrollment with the supplied code.
   const confirm = () =>
     run(async () => {
       const result = (
@@ -115,6 +126,7 @@ export default function StaffAuthenticatorPage() {
       await query.refetch();
       await client.invalidateQueries({ queryKey: ["admin"] });
     });
+  // ? Logout.
   const logout = async () => {
     try {
       await api.post("/auth/logout");
@@ -127,6 +139,7 @@ export default function StaffAuthenticatorPage() {
   return (
     <main className="min-h-screen bg-background-soft px-4 py-8 sm:py-12">
       <div className="mx-auto max-w-2xl space-y-5">
+        {/* Navigation and logout */}
         <div className="flex flex-wrap justify-between gap-3">
           <Link to={data?.ready ? "/admin" : "/account"} className="btn-outline">
             <ChevronLeft className="h-4 w-4" /> {data?.ready ? "Admin portal" : "My account"}
@@ -135,6 +148,7 @@ export default function StaffAuthenticatorPage() {
             <LogOut className="h-4 w-4" /> Sign out
           </button>
         </div>
+        {/* Authenticator status */}
         <header className="admin-panel p-4 sm:p-6">
           <div className="flex items-center gap-4">
             <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl bg-accent-soft text-primary">
@@ -174,6 +188,7 @@ export default function StaffAuthenticatorPage() {
                   customer recovery requests. Store them securely offline. They will not be shown
                   again.
                 </p>
+                {/* Recovery code guidance */}
                 <div className="grid gap-2 rounded-xl border border-border-soft bg-background-soft p-3 sm:grid-cols-2">
                   {codes.map((value) => (
                     <code
@@ -221,9 +236,11 @@ export default function StaffAuthenticatorPage() {
                   Open Google Authenticator, Microsoft Authenticator or another TOTP app. Add a new
                   account and scan this QR code.
                 </p>
+                {/* Authenticator QR code */}
                 <div className="mx-auto flex max-w-64 justify-center rounded-xl border border-border-soft bg-white p-3">
                   <QR matrix={enrollment.matrix} />
                 </div>
+                {/* Manual setup details */}
                 <details className="rounded-xl border border-border-soft p-3">
                   <summary className="cursor-pointer text-sm font-semibold text-primary">
                     Enter a setup key manually
@@ -233,6 +250,7 @@ export default function StaffAuthenticatorPage() {
                     Time based · SHA-1 · 6 digits · 30 seconds
                   </p>
                 </details>
+                {/* New authenticator code */}
                 <RecoveryField label="Code from your new authenticator" required>
                   <input
                     className="admin-field"
@@ -243,6 +261,7 @@ export default function StaffAuthenticatorPage() {
                     onChange={(e) => setCode(e.target.value.replace(/\D/g, ""))}
                   />
                 </RecoveryField>
+                {/* Enrollment actions */}
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"

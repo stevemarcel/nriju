@@ -29,6 +29,18 @@ import {
   RotateCcw,
 } from "lucide-react";
 
+// * Payment status options.
+const PAYMENT_STATUS_OPTIONS = [
+  "review",
+  "unpaid",
+  "pending",
+  "paid",
+  "failed",
+  "collected",
+  "reconciled",
+  "refunded",
+];
+
 const STATUS_OPTIONS = [
   {
     value: "",
@@ -137,8 +149,11 @@ const STATUS_MAP = {
 };
 
 const AdminOrdersPage = () => {
+  // * Refresh administrative data when relevant events arrive.
   useAdminRealtimeRefresh();
+  // * Query cache.
   const queryClient = useQueryClient();
+  // * Search, status filter, delivery method, payment status, courier assignment, page, detail order state.
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [deliveryMethod, setDeliveryMethod] = useState("");
@@ -147,6 +162,7 @@ const AdminOrdersPage = () => {
   const [page, setPage] = useState(1);
   const [detailOrder, setDetailOrder] = useState(null);
 
+  // * Data.
   const { data, isPending } = useQuery({
     queryKey: [
       "admin",
@@ -170,13 +186,18 @@ const AdminOrdersPage = () => {
     },
   });
 
+  // * Orders, meta.
   const orders = data?.data ?? [];
   const meta = data?.meta ?? { total: 0, limit: 10 };
 
+  // ---
+
+  // ? Invalidate the affected admin list queries.
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["admin", "orders"] });
 
   return (
     <div className="space-y-6">
+      {/* Orders heading */}
       <AdminPageHeader
         title="Orders"
         subtitle="Track orders, update statuses and review customer purchases."
@@ -237,6 +258,7 @@ const AdminOrdersPage = () => {
             ))}
           </Dropdown>
         </div>
+        {/* Fulfilment method filter */}
         <select
           aria-label="Fulfilment method"
           className="admin-field"
@@ -252,6 +274,7 @@ const AdminOrdersPage = () => {
           <option value="thirdparty">Third-party delivery</option>
           <option value="pickup">Store pickup</option>
         </select>
+        {/* Payment status filter */}
         <select
           aria-label="Payment status"
           className="admin-field"
@@ -262,21 +285,13 @@ const AdminOrdersPage = () => {
           }}
         >
           <option value="">All payment statuses</option>
-          {[
-            "review",
-            "unpaid",
-            "pending",
-            "paid",
-            "failed",
-            "collected",
-            "reconciled",
-            "refunded",
-          ].map((s) => (
+          {PAYMENT_STATUS_OPTIONS.map((s) => (
             <option key={s} value={s}>
               {s === "review" ? "Under review" : s.charAt(0).toUpperCase() + s.slice(1)}
             </option>
           ))}
         </select>
+        {/* Courier assignment filter */}
         <select
           aria-label="Courier assignment"
           className="admin-field"
@@ -293,6 +308,7 @@ const AdminOrdersPage = () => {
         </select>
       </AdminFilterBar>
 
+      {/* Order list */}
       <div className="admin-panel overflow-hidden">
         <AdminTableHeader
           title="Order list"
@@ -310,6 +326,7 @@ const AdminOrdersPage = () => {
             />
           ) : (
             <table className="w-full text-sm min-w-max">
+              {/* Order table columns */}
               <thead>
                 <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
                   <th className="text-left py-4 px-4">Order</th>
@@ -321,6 +338,7 @@ const AdminOrdersPage = () => {
                   <th className="text-center py-4 px-4">Actions</th>
                 </tr>
               </thead>
+              {/* Order rows */}
               <tbody className="divide-y divide-border admin-table">
                 {orders.map((o) => (
                   <tr key={o._id} className="nr-hover-tint">

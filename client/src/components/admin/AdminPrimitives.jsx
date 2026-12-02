@@ -10,6 +10,7 @@ const ADMIN_TABLE_HEAD_ROW_CLASS =
 // Keeps all list-page titles visually consistent.
 const AdminPageHeader = ({ title, subtitle, action }) => (
   <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+    {/* Page heading */}
     <div>
       <h1 className="font-heading text-2xl md:text-3xl font-bold text-text">{title}</h1>
       {subtitle && <p className="text-text-secondary text-sm mt-1">{subtitle}</p>}
@@ -109,20 +110,26 @@ const StatusPill = ({ status, map, dot = false }) => {
 
 // ? Placeholder grid that mirrors a table's shape while real data loads.
 // `rows` and `cols` default to 6×4 to match the common admin-table layout.
-const TableSkeleton = ({ rows = 6, cols = 4 }) => (
-  <div className="bg-surface rounded-xl border border-border overflow-hidden">
-    <div className="divide-y divide-border">
-      {/* Each row is a fake table row with `cols` pulse placeholders */}
-      {[...Array(rows)].map((_, r) => (
-        <div key={r} className="flex items-center gap-4 p-4">
-          {[...Array(cols)].map((_, c) => (
-            <div key={c} className="nr-skeleton h-4 flex-1" />
-          ))}
-        </div>
-      ))}
+const TableSkeleton = ({ rows = 6, cols = 4 }) => {
+  // * Placeholder rows and columns follow the requested table dimensions.
+  const skeletonRows = [...Array(rows)];
+  const skeletonColumns = [...Array(cols)];
+
+  return (
+    <div className="bg-surface rounded-xl border border-border overflow-hidden">
+      <div className="divide-y divide-border">
+        {/* Each row mirrors the requested number of loading cells */}
+        {skeletonRows.map((_, r) => (
+          <div key={r} className="flex items-center gap-4 p-4">
+            {skeletonColumns.map((_, c) => (
+              <div key={c} className="nr-skeleton h-4 flex-1" />
+            ))}
+          </div>
+        ))}
+      </div>
     </div>
-  </div>
-);
+  );
+};
 
 // ? Shown in place of a table when a filtered list returns zero rows.
 // Calls pass their own icon/title/description/action so the message stays contextual.
@@ -183,7 +190,7 @@ const Pagination = ({ page, total, limit, onChange }) => {
   const pages = Math.max(1, Math.ceil(total / limit));
   if (pages <= 1) return null;
 
-  // * Clamped navigation handler - prevents going below 1 or above the final page.
+  // ? Clamped navigation handler - prevents going below 1 or above the final page.
   const go = (p) => onChange(Math.min(Math.max(1, p), pages));
 
   // * Computes which page numbers and gaps to render for the current window.

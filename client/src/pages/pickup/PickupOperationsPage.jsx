@@ -27,6 +27,14 @@ import { ConfirmModal } from "../../components/ui/ConfirmModal";
 import Dropdown from "../../components/ui/Dropdown";
 import usePageScrollLock from "../../hooks/usePageScrollLock";
 
+// * Pickup overview cards.
+const PICKUP_OVERVIEW_CARDS = [
+  ["Ready with valid code", "ready", PackageCheck],
+  ["Needs attention", "attention", ClockAlert],
+  ["Collected today", "collectedToday", CheckCircle],
+  ["Incoming", "incoming", Package],
+];
+
 const tabs = [
   ["ready", "Ready"],
   ["attention", "Needs attention"],
@@ -61,12 +69,15 @@ const PAYMENT_METHOD_OPTIONS = [
 ];
 
 function PickupDialog({ order, mode, pending, error, onClose, onConfirm }) {
+  // * Handoff code, payment details and physical collection confirmation.
   const [otp, setOtp] = useState("");
   const [method, setMethod] = useState("cash");
   const [amount, setAmount] = useState(String(toNaira(order.total)));
   const [reference, setReference] = useState("");
   const [handover, setHandover] = useState(false);
+  // * Dialog element for native modal focus containment.
   const dialogRef = useRef(null);
+  // * Handoff mode, dialog accessibility and collection eligibility.
   const offline = order.paymentMethod === "pay_at_pickup";
   const verifying = mode === "verify";
   const titleId = "pickup-dialog-title";
@@ -74,15 +85,22 @@ function PickupDialog({ order, mode, pending, error, onClose, onConfirm }) {
     offline && (toKobo(amount) !== order.total || (method !== "cash" && !reference.trim()));
   const submitDisabled = pending || !handover || otp.length !== 6 || invalidPayment;
 
+  // * Lock page scrolling while the dialog is open.
   usePageScrollLock(true);
 
-  // Keep native focus containment, Escape handling and the inert background.
+  // ! Keep native focus containment, Escape handling and the inert background.
   useEffect(() => {
     const dialog = dialogRef.current;
     dialog?.showModal();
     return () => dialog?.close();
   }, []);
 
+  // * Shared pickup dialog card classes.
+  const card = "rounded-[20px] border border-border/60 bg-background-soft/70 p-4 sm:p-5";
+
+  // ---
+
+  // ? Submit form.
   const submit = (event) => {
     event.preventDefault();
     if (!verifying || submitDisabled) return;
@@ -91,8 +109,6 @@ function PickupDialog({ order, mode, pending, error, onClose, onConfirm }) {
       ...(offline ? { method, amount: toKobo(amount), reference: reference.trim() } : {}),
     });
   };
-
-  const card = "rounded-[20px] border border-border/60 bg-background-soft/70 p-4 sm:p-5";
 
   return (
     <dialog
@@ -108,6 +124,7 @@ function PickupDialog({ order, mode, pending, error, onClose, onConfirm }) {
         onSubmit={submit}
         className="flex max-h-[calc(90dvh-2px)] min-h-0 flex-col overflow-clip"
       >
+        {/* Pickup dialog heading */}
         <div className="shrink-0">
           <AdminModalHeader
             icon={verifying ? ScanLine : ClipboardList}
@@ -120,7 +137,9 @@ function PickupDialog({ order, mode, pending, error, onClose, onConfirm }) {
           />
         </div>
 
+        {/* Pickup order details */}
         <div className="min-h-0 flex-1 space-y-5 overflow-y-auto overscroll-contain p-5">
+          {/* Order metadata */}
           <div className="grid gap-3 md:grid-cols-2">
             <section className={card}>
               <h3 className="mb-3 flex items-center gap-2 font-heading font-semibold">
@@ -162,6 +181,7 @@ function PickupDialog({ order, mode, pending, error, onClose, onConfirm }) {
             </section>
           </div>
 
+          {/* Purchased items */}
           <section className={card}>
             <h3 className="mb-3 flex items-center gap-2 font-heading font-semibold">
               <Package className="h-4 w-4 text-text-muted" /> Order items
@@ -339,6 +359,7 @@ function PickupDialog({ order, mode, pending, error, onClose, onConfirm }) {
           )}
         </div>
 
+        {/* Pickup confirmation actions */}
         <div className="flex shrink-0 flex-wrap justify-end gap-3 border-t border-border/60 p-5">
           <button type="button" className="btn-neutral" disabled={pending} onClick={onClose}>
             {verifying ? "Cancel" : "Close"}
@@ -356,23 +377,30 @@ function PickupDialog({ order, mode, pending, error, onClose, onConfirm }) {
 }
 
 export default function PickupOperationsPage({ admin = false }) {
+  // * Route, signed-in staff member and query cache.
   const { pathname, search: urlSearch } = useLocation();
   const user = useAppSelector((state) => state.auth.user);
   const client = useQueryClient();
+  // * URL parameters, initial location, requested tab, initial tab.
   const params = new URLSearchParams(urlSearch);
   const initialLocation = params.get("locationId");
   const requestedTab = params.get("tab");
   const initialTab = tabs.some(([value]) => value === requestedTab) ? requestedTab : "ready";
+  // * Selected location, queue tab and search filters.
   const [selected, setSelected] = useState(initialLocation);
   const [tab, setTab] = useState(initialTab);
   const [search, setSearch] = useState("");
+  // * Search input reference for restoring focus.
   const searchRef = useRef(null);
+  // * Page, dialog, reissue, action error, show staff state.
   const [page, setPage] = useState(1);
   const [dialog, setDialog] = useState(null);
   const [reissue, setReissue] = useState(null);
   const [actionError, setActionError] = useState("");
   const [showStaff, setShowStaff] = useState(false);
+  // * Account- and role-scoped pickup query key.
   const scopeKey = ["pickup", user?._id, admin ? "admin" : "staff"];
+  // * Locations query.
   const locationsQuery = useQuery({
     queryKey: [...scopeKey, "locations"],
     queryFn: async () => (await api.get("/pickup/locations")).data.data,
@@ -380,8 +408,9 @@ export default function PickupOperationsPage({ admin = false }) {
     refetchInterval: 30000,
     refetchOnWindowFocus: true,
   });
+  // * Locations.
   const locations = locationsQuery.data || [];
-  // null = default location; empty string = explicitly selected all authorized locations.
+  // ! Null selects the default location; an empty string selects all authorized locations.
   const locationId =
     selected === "" && (admin || locations.length > 1)
       ? ""
@@ -400,11 +429,13 @@ export default function PickupOperationsPage({ admin = false }) {
       label: `${l.name} · ${l.code}${l.isActive ? "" : " (Inactive)"}`,
     })),
   ];
+  // ! Reset queue state when the pickup location changes.
   useEffect(() => {
     setDialog(null);
     setReissue(null);
     setPage(1);
   }, [locationId]);
+  // ! Reset filters and dialogs when navigation changes.
   useEffect(() => {
     setTab(initialTab);
     setPage(1);
@@ -412,10 +443,12 @@ export default function PickupOperationsPage({ admin = false }) {
     setDialog(null);
     setReissue(null);
   }, [pathname, initialTab]);
+  // ! Synchronize the selected pickup location with the URL.
   useEffect(() => {
     setSelected(initialLocation);
     setPage(1);
   }, [initialLocation]);
+  // * Orders query.
   const ordersQuery = useQuery({
     queryKey: [...scopeKey, "orders", locationId, tab, page, search],
     queryFn: async () =>
@@ -429,10 +462,14 @@ export default function PickupOperationsPage({ admin = false }) {
     refetchInterval: 15000,
     refetchOnWindowFocus: true,
   });
+  // ---
+
+  // ? Refresh pickup and admin order queries after a queue operation.
   const refresh = () => {
     client.invalidateQueries({ queryKey: scopeKey });
     client.invalidateQueries({ queryKey: ["admin", "orders"] });
   };
+  // * Confirm mutation, reissue mutation.
   const confirmMutation = useMutation({
     mutationFn: ({ id, payload }) =>
       api.post(`/pickup/orders/${id}/confirm`, payload, { skipGlobalErrorToast: true }),
@@ -455,11 +492,16 @@ export default function PickupOperationsPage({ admin = false }) {
     onError: (e) => toast.error(errorText(e)),
     onSettled: refresh,
   });
+  // * Request progress.
   const busy = confirmMutation.isPending || reissueMutation.isPending;
+  // ---
+
+  // ? Choose tab.
   const chooseTab = (value) => {
     setTab(value);
     setPage(1);
   };
+  // ? Handle stat click.
   const handleStatClick = (key) => {
     if (busy) return;
     if (!admin && locations.length > 1) setSelected("");
@@ -470,17 +512,23 @@ export default function PickupOperationsPage({ admin = false }) {
     setReissue(null);
     setActionError("");
   };
+  // * Orders, stats, pages.
   const orders = ordersQuery.data?.data || [];
   const stats = ordersQuery.data?.stats;
   const pages = Math.max(1, Math.ceil((ordersQuery.data?.meta?.total || 0) / 20));
+  // ---
+
+  // ? Open.
   const open = (order, mode) => {
     setActionError("");
     setDialog({ order, mode });
   };
+  // * Has access.
   const hasAccess =
     locationsQuery.isSuccess && !locationsQuery.isError && (admin || locations.length > 0);
   return (
     <div className="space-y-6 text-text">
+      {/* Pickup workspace heading */}
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <p className="text-xs font-semibold uppercase tracking-widest text-primary">
@@ -523,6 +571,7 @@ export default function PickupOperationsPage({ admin = false }) {
         </div>
       ) : (
         <>
+          {/* Location selection */}
           <div
             className={`admin-panel p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3`}
           >
@@ -591,6 +640,7 @@ export default function PickupOperationsPage({ admin = false }) {
               </div>
             )}
           </div>
+          {/* Pickup overview */}
           <section className="space-y-3" aria-label="Pickup overview">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-heading text-lg font-bold">Pickup overview</h2>
@@ -601,12 +651,7 @@ export default function PickupOperationsPage({ admin = false }) {
               </span>
             </div>
             <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
-              {[
-                ["Ready with valid code", "ready", PackageCheck],
-                ["Needs attention", "attention", ClockAlert],
-                ["Collected today", "collectedToday", CheckCircle],
-                ["Incoming", "incoming", Package],
-              ].map(([label, key, Icon]) => {
+              {PICKUP_OVERVIEW_CARDS.map(([label, key, Icon]) => {
                 const isActive =
                   tab === key && !search.trim() && (admin || !locationId || locations.length === 1);
 
@@ -633,6 +678,7 @@ export default function PickupOperationsPage({ admin = false }) {
           </section>
           {admin && (
             <section className="admin-panel p-4 sm:p-5">
+              {/* Queue search controls */}
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <button
                   type="button"
@@ -683,6 +729,7 @@ export default function PickupOperationsPage({ admin = false }) {
               )}
             </section>
           )}
+          {/* Pickup order queue */}
           <section className={`admin-panel p-4 sm:p-5 space-y-4`}>
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex flex-wrap items-center gap-2">
@@ -714,6 +761,7 @@ export default function PickupOperationsPage({ admin = false }) {
                 />
               </label>
             </div>
+            {/* Queue filters */}
             <div
               className="flex flex-wrap gap-2 border-b border-border pb-3"
               aria-label="Filter pickup orders"
@@ -867,6 +915,7 @@ export default function PickupOperationsPage({ admin = false }) {
           onConfirm={(payload) => confirmMutation.mutate({ id: dialog.order._id, payload })}
         />
       )}
+      {/* Code reissue confirmation */}
       <ConfirmModal
         open={Boolean(reissue && hasAccess)}
         title="Reissue pickup code?"

@@ -21,15 +21,15 @@ export function normalizeClientOrigin(value, production = false) {
 export function trustedClientOrigins(env = process.env) {
   if (!env.CLIENT_URL) throw new Error("Set CLIENT_URL to the public storefront origin.");
   const production = env.NODE_ENV === "production";
-  return new Set(
-    [
-      env.CLIENT_URL,
-      ...(env.TRUSTED_CLIENT_ORIGINS || "")
-        .split(",")
-        .map((value) => value.trim())
-        .filter(Boolean),
-    ].map((value) => normalizeClientOrigin(value, production)),
-  );
+  // * Configured origins.
+  const configuredOrigins = [
+    env.CLIENT_URL,
+    ...(env.TRUSTED_CLIENT_ORIGINS || "")
+      .split(",")
+      .map((value) => value.trim())
+      .filter(Boolean),
+  ];
+  return new Set(configuredOrigins.map((value) => normalizeClientOrigin(value, production)));
 }
 export function isTrustedBrowserRequest({ origin, fetchSite }, origins) {
   // No Origin is normal for same-origin GETs and server-to-server requests.

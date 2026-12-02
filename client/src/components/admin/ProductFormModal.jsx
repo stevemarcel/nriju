@@ -36,6 +36,7 @@ const PRODUCT_TYPES = [
 
 // ? Generates user-friendly error messages based on API error status and mode
 const getProductSaveErrorMessage = (error, mode) => {
+  // * Request status, API error and create/edit action wording.
   const status = error?.response?.status;
   const rawMessage = error?.response?.data?.message;
   const action = mode === "create" ? "add" : "update";
@@ -304,6 +305,7 @@ const ProductFormModal = ({ mode, product, categories, onClose, onSaved }) => {
         }}
         className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-[20px] border border-border/60 bg-background text-text shadow-soft"
       >
+        {/* Product editor heading */}
         <AdminModalHeader
           icon={Package}
           eyebrow="Product details"
@@ -314,8 +316,10 @@ const ProductFormModal = ({ mode, product, categories, onClose, onSaved }) => {
           closeDisabled={isBusy}
         />
 
+        {/* Product form */}
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
           <div className="flex-1 space-y-8 overflow-y-auto overscroll-contain px-5 py-6 sm:px-6">
+            {/* Basic information */}
             <FormSection title="Basic information">
               <div className="grid gap-4">
                 <FormField id="product-name" label="Product name">
@@ -347,6 +351,7 @@ const ProductFormModal = ({ mode, product, categories, onClose, onSaved }) => {
               </div>
             </FormSection>
 
+            {/* Pricing and stock */}
             <FormSection title="Pricing and stock">
               <div className="grid items-start gap-4 sm:grid-cols-2">
                 <FormField id="product-price" label="Selling price (₦)" hint="What customers pay.">
@@ -422,6 +427,7 @@ const ProductFormModal = ({ mode, product, categories, onClose, onSaved }) => {
               </div>
             </FormSection>
 
+            {/* Classification */}
             <FormSection title="Classification">
               <FormField id="product-category" label="Category" hint="Where this product appears.">
                 <Dropdown
@@ -543,6 +549,7 @@ const ProductFormModal = ({ mode, product, categories, onClose, onSaved }) => {
               </div>
             </FormSection>
 
+            {/* Product images and search */}
             <FormSection title="Media and search">
               <FormField
                 id="product-images"
@@ -575,6 +582,7 @@ const ProductFormModal = ({ mode, product, categories, onClose, onSaved }) => {
               </FormField>
             </FormSection>
 
+            {/* Publishing controls */}
             <FormSection title="Publishing" last>
               <div className="space-y-1 rounded-xl border border-border/60 bg-background-soft/60 p-4">
                 <AdminCircleCheckbox
@@ -619,6 +627,7 @@ const ProductFormModal = ({ mode, product, categories, onClose, onSaved }) => {
             </FormSection>
           </div>
 
+          {/* Form actions */}
           <div className="flex shrink-0 justify-end gap-3 border-t border-border/60 bg-background px-5 py-4 sm:px-6">
             <button type="button" onClick={onClose} disabled={isBusy} className="btn-neutral">
               Cancel

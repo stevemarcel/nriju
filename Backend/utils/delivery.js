@@ -64,10 +64,16 @@ export const DELIVERY_RULES = {
 };
 
 // Intersect the allowed delivery methods across every type present in one cart.
-export const allowedMethods = (productTypes) =>
-  [...new Set(productTypes)]
-    .map((t) => DELIVERY_RULES[t]?.methods || ["own", "pickup"]) // unknown type → safest (no third-party)
-    .reduce((acc, methods) => acc.filter((m) => methods.includes(m)), ALL_METHODS);
+export const allowedMethods = (productTypes) => {
+  // * Unique product types in the cart.
+  const types = [...new Set(productTypes)];
+  return (
+    types
+      // ! Unknown product types use the conservative delivery rule.
+      .map((t) => DELIVERY_RULES[t]?.methods || ["own", "pickup"])
+      .reduce((acc, methods) => acc.filter((m) => methods.includes(m)), ALL_METHODS)
+  );
+};
 
 // Cart ETA is dictated by the most perishable item; cooked overrides packaged.
 export const cartEta = (productTypes) => {

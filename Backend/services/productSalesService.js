@@ -19,7 +19,9 @@ const applySalesDelta = async (items, direction, session) => {
   const quantities = getItemQuantities(items);
   if (!quantities.size) return;
 
-  const operations = [...quantities.entries()].map(([productId, quantity]) => {
+  // * Quantity entries.
+  const quantityEntries = [...quantities.entries()];
+  const operations = quantityEntries.map(([productId, quantity]) => {
     const delta = quantity * direction;
 
     return {

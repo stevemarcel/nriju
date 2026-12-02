@@ -128,16 +128,20 @@ const ACTIVE_STATUS_MAP = {
 };
 
 const AdminUsersPage = () => {
+  // * Refresh administrative data when relevant events arrive.
   useAdminRealtimeRefresh();
+  // * Page navigation.
   const navigate = useNavigate();
   // * Only the Super Admin can grant or revoke Admin privileges.
   const isSuperAdmin = useAppSelector((state) => state.auth.user?.role === "superAdmin");
   const queryClient = useQueryClient();
+  // * Search, role filter, page, processing actions state.
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
   const [page, setPage] = useState(1);
   const [processingActions, setProcessingActions] = useState({});
 
+  // * Data.
   const { data, isPending } = useQuery({
     queryKey: ["admin", "users", page, search, roleFilter],
     queryFn: async () => {
@@ -156,9 +160,11 @@ const AdminUsersPage = () => {
     },
   });
 
+  // * Users, meta.
   const users = data?.data ?? [];
   const meta = data?.meta ?? { total: 0, limit: 20 };
 
+  // * Update mutation.
   const updateMutation = useMutation({
     mutationFn: ({ id, patch }) => api.patch(`/admin/users/${id}`, patch),
 
@@ -199,30 +205,10 @@ const AdminUsersPage = () => {
     },
   });
 
-  const isProcessingAction = (id, action) => Boolean(processingActions[`${id}:${action}`]);
-
+  // * Confirm target state.
   const [confirmTarget, setConfirmTarget] = useState(null);
 
-  // ? Match the server permissions while retaining staff detail navigation.
-  const canChangeRole = (u) =>
-    u.role !== "superAdmin" && (isSuperAdmin || ["courier", "pickupStaff"].includes(u.role));
-  const canChangeStatus = (u) => u.role !== "superAdmin" && (u.role !== "admin" || isSuperAdmin);
-
-  const toggleRole = (u) => {
-    if (!canChangeRole(u)) return;
-    if (u.role === "pickupStaff" || u.role === "courier") {
-      navigate(`/admin/users/${u._id}`);
-      return;
-    }
-    const next = u.role === "admin" ? "customer" : "admin";
-    setConfirmTarget({ target: u, action: "role", next });
-  };
-
-  const toggleActive = (u) => {
-    if (!canChangeStatus(u)) return;
-    setConfirmTarget({ target: u, action: "active", nextState: !u.isActive });
-  };
-
+  // * Confirm details.
   const confirmDetails = (() => {
     if (!confirmTarget) return null;
 
@@ -254,8 +240,37 @@ const AdminUsersPage = () => {
     };
   })();
 
+  // ---
+
+  // ? Is processing action.
+  const isProcessingAction = (id, action) => Boolean(processingActions[`${id}:${action}`]);
+
+  // ? Match the server permissions while retaining staff detail navigation.
+  const canChangeRole = (u) =>
+    u.role !== "superAdmin" && (isSuperAdmin || ["courier", "pickupStaff"].includes(u.role));
+  // ? Can change status.
+  const canChangeStatus = (u) => u.role !== "superAdmin" && (u.role !== "admin" || isSuperAdmin);
+
+  // ? Toggle role.
+  const toggleRole = (u) => {
+    if (!canChangeRole(u)) return;
+    if (u.role === "pickupStaff" || u.role === "courier") {
+      navigate(`/admin/users/${u._id}`);
+      return;
+    }
+    const next = u.role === "admin" ? "customer" : "admin";
+    setConfirmTarget({ target: u, action: "role", next });
+  };
+
+  // ? Toggle active.
+  const toggleActive = (u) => {
+    if (!canChangeStatus(u)) return;
+    setConfirmTarget({ target: u, action: "active", nextState: !u.isActive });
+  };
+
   return (
     <div className="space-y-6">
+      {/* User management heading */}
       <AdminPageHeader
         title="Staff & Users"
         subtitle="Manage staff access, customer accounts and account status."
@@ -321,6 +336,7 @@ const AdminUsersPage = () => {
         </div>
       </AdminFilterBar>
 
+      {/* User accounts */}
       <div className="admin-panel overflow-hidden">
         <AdminTableHeader
           title="User accounts"
@@ -338,6 +354,7 @@ const AdminUsersPage = () => {
             />
           ) : (
             <table className="w-full text-sm min-w-max">
+              {/* User table columns */}
               <thead>
                 <tr className={ADMIN_TABLE_HEAD_ROW_CLASS}>
                   <th className="text-left py-4 px-4">User</th>
@@ -349,6 +366,7 @@ const AdminUsersPage = () => {
                   <th className="text-right py-4 px-4">Actions</th>
                 </tr>
               </thead>
+              {/* User rows */}
               <tbody className="divide-y divide-border admin-table">
                 {users.map((u) => (
                   <tr key={u._id} className="nr-hover-tint">
