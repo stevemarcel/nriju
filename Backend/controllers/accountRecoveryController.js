@@ -83,9 +83,6 @@ const GENERIC =
 // A syntactically valid bcrypt digest for timing equalization on unknown accounts.
 const DUMMY_PASSWORD_HASH = "$2a$10$N9qo8uLOickgx2ZMRZoMyeIjZAgcfl7p92ldGxad68LJZdL17lhWy";
 
-// @DESCRIPTION: Account recovery request submission, status tracking, and staff review actions.
-// @ROUTE: POST /api/account-recovery/submit
-// @ACCESS: Public
 export const submitRecovery = asyncHandler(async (req, res) => {
   requireRecoveryEnabled();
   const oldEmail = normalizeEmail(req.body.oldEmail),
