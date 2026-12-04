@@ -1,56 +1,62 @@
 # Nriju release acceptance report
 
-Last updated: 2026-12-02
+Last updated: 2026-12-04
 
 ## Status definitions
 
 - `PASS`: Executed successfully with recorded evidence.
-- `FAIL`: Executed and did not satisfy the acceptance criteria.
-- `BLOCKED`: Cannot be executed safely or completely until a prerequisite is resolved.
-- `NOT RUN`: Defined but not executed in the current acceptance batch.
+- `PARTIAL`: The executed scope passed, but listed scenarios remain outstanding.
+- `BLOCKED`: Cannot be executed safely or completely until an operator or external prerequisite is available.
 
 ## Automated and infrastructure gates
 
-| Gate                                           | Status  | Evidence or blocker                                                                                                                                |
-| ---------------------------------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| QA.0 isolated MongoDB replica-set lifecycle    | NOT RUN | Implemented by `npm run test:browser`; validation pending.                                                                                         |
-| QA.0 backend and Vite lifecycle                | NOT RUN | Port, readiness, timeout, log and owned-process handling implemented; validation pending.                                                          |
-| QA.0 deterministic synthetic fixtures          | NOT RUN | Customer, staff, catalog, inventory, pickup, settings, coupon, order and payment fixtures implemented; validation pending.                         |
-| QA.0 desktop, tablet and mobile Chromium smoke | NOT RUN | Validation pending.                                                                                                                                |
-| QA.0 browser diagnostic collectors             | NOT RUN | Controlled console, page, request and HTTP probes implemented; validation pending.                                                                 |
-| Public tunnel isolation                        | PASS    | QA.0 uses dynamic localhost-only ports and refuses external base URLs while privileged fixtures exist. Existing tunnel configuration is untouched. |
-| External tunnel access restrictions            | BLOCKED | The tunnel CLI is unavailable and the supplied URL could not be inspected by the available web tool. External acceptance remains disabled.         |
-| Formatting                                     | NOT RUN | Run `npm run format` during QA.0 validation.                                                                                                       |
-| Cleanup, syntax and lint gate                  | NOT RUN | Run `npm run cleanup:check` during QA.0 validation.                                                                                                |
-| Unit suite                                     | NOT RUN | Expected baseline: 97 passed and 2 PDF tests skipped.                                                                                              |
-| Integration suite                              | NOT RUN | Expected baseline: six suites and 52 reported tests passed.                                                                                        |
-| Client production build                        | NOT RUN | Run `npm run build --prefix client`.                                                                                                               |
-| Receipt Chromium PDF generation                | PASS    | Genuine Chromium PDF smoke test passed during the accepted environment diagnostic.                                                                 |
-| Refund confirmation Chromium PDF generation    | PASS    | Genuine Chromium PDF smoke test passed during the accepted environment diagnostic.                                                                 |
+| Gate                                          | Status  | Evidence or blocker                                                                                                                               |
+| --------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Isolated MongoDB 8.2.6 replica-set lifecycle  | PASS    | Final browser result confirms loopback replica startup, exact database deletion and replica shutdown.                                             |
+| Backend, Vite and Chromium lifecycle          | PASS    | Dynamic ports 50406/50407 were released; owned browser and child processes closed without cleanup errors.                                         |
+| Deterministic synthetic fixtures              | PASS    | Five users, two products, inventory, pickup, settings, coupon, order, payment and immutable receipt were created only in the disposable database. |
+| Desktop, tablet and mobile browser acceptance | PASS    | `npm run test:browser` passed 15/15 cases in `artifacts/browser-acceptance/2026-12-04T07-37-43-279Z-0c2a8452/`.                                   |
+| Browser diagnostic collectors                 | PASS    | Controlled console, page, request and HTTP probes were detected; ordinary cases had no unexpected diagnostic failures or external requests.       |
+| Public tunnel isolation                       | PASS    | The final run used ephemeral localhost only and reports `publicTunnelUsed: false`; the existing port 5173 tunnel was not changed.                 |
+| External tunnel access restrictions           | BLOCKED | Tunnel access controls could not be independently verified. Synthetic privileged accounts remain prohibited from external exposure.               |
+| Formatting                                    | PASS    | `npm run format` completed with no outstanding changes reported by Prettier.                                                                      |
+| Cleanup, syntax and structural lint           | PASS    | `npm run cleanup:check` passed 185 backend syntax checks, 334 punctuation checks and structural lint.                                             |
+| Unit suite                                    | PASS    | 97 passed, 2 expected opt-in PDF tests skipped, 0 failed.                                                                                         |
+| Integration suite                             | PASS    | Six suites passed with 52 reported tests and disposable replica-set cleanup.                                                                      |
+| Client production build                       | PASS    | Vite 8.3.4 built 1,815 transformed modules successfully.                                                                                          |
+| Receipt and refund Chromium PDF generation    | PASS    | Opt-in command passed 7/7 tests, including genuine Chromium receipt and refund-confirmation PDFs.                                                 |
+| Root and client dependency audits             | PASS    | Read-only registry audits reported 0 known vulnerabilities in both locked dependency trees.                                                       |
 
 ## Browser and workflow acceptance matrix
 
-| Area                | Status  | Acceptance scope                                                                                                                  | Current note                                                                                    |
-| ------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| Shared UI           | NOT RUN | Desktop/mobile navigation, focus, keyboard behavior, dropdowns, modal dismissal, loading, empty and error states                  | QA.0 covers only startup, basic navigation and error collection.                                |
-| Accounts            | NOT RUN | Registration, verification, resend, password reset, Google OAuth, email change, session revocation, profile, avatar and addresses | QA.0 covers only synthetic login, protected account access and anonymous rejection.             |
-| Storefront          | NOT RUN | Product filters, public cost redaction, cart/wishlist isolation, guest merge, unavailable products and coupon validity            | QA.0 covers only homepage and shop navigation.                                                  |
-| Checkout            | NOT RUN | Five supported payment/fulfilment combinations, service areas, stock, capacity, interruption and idempotent recovery              | Reserved for QA.1 or QA.2 review.                                                               |
-| Payments            | NOT RUN | Paystack test success, failure, pending, late and duplicate cases, signed webhooks, receipts and refunds                          | External provider work remains separate for QA.4.                                               |
-| Inventory           | NOT RUN | FIFO reservation, restoration, counts, movement history and stale-update rejection                                                | Integration coverage is not a browser acceptance pass.                                          |
-| Staff               | NOT RUN | Admin and Super Admin boundaries, authenticator flows, recovery separation, courier and pickup scope                              | QA.0 covers regular Admin dashboard access only.                                                |
-| Handoff             | NOT RUN | Readiness, dispatch, invalid/expired codes, reissue, offline collection, reconciliation and completion                            | Reserved for later acceptance batches.                                                          |
-| Customer follow-up  | NOT RUN | Reviews, reminders, dismissal, preferences and newsletter lifecycle                                                               | Reserved for later acceptance batches.                                                          |
-| Email and media     | BLOCKED | Verified sender, controlled-inbox delivery, links, Cloudinary upload/crop/delete and asset paths                                  | Ordinary browser acceptance blocks external side effects; execute only with QA.4 test accounts. |
-| Financial documents | NOT RUN | Owner-only receipt/refund HTML and PDF, labels, amounts, references and cross-account denial                                      | Renderer smoke tests passed separately; complete browser acceptance remains outstanding.        |
+| Area                | Status  | Executed evidence                                                                                                                               | Outstanding scope                                                                                                    |
+| ------------------- | ------- | ----------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
+| Shared UI           | PASS    | Desktop/tablet/mobile storefront navigation, anonymous redirect, keyboard Escape modal dismissal, empty state and diagnostic collectors passed. | Broader manual assistive-technology and visual-state review remains a production-host check.                         |
+| Accounts            | PARTIAL | Customer login, anonymous rejection, logout/session boundary, profile persistence and address creation/reload passed.                           | Registration, verification/resend, password reset, email change and avatar provider flows need controlled inboxes.   |
+| Storefront          | PARTIAL | Product filtering, public cost redaction, guest cart merge, owner-scoped wishlist, cross-account isolation and valid coupon application passed. | A manual unavailable-product presentation check remains outstanding.                                                 |
+| Checkout            | PASS    | All five supported fulfilment/payment combinations created valid orders; quote redaction and same-key recovery passed without duplicate orders. | Paystack-hosted continuation is covered under the external payment blocker.                                          |
+| Payments            | BLOCKED | Unit and integration policy coverage passed for success, pending, failure, late, duplicate, webhook and refund states.                          | A real Paystack test transaction, signed callback and provider refund require operator-controlled test credentials.  |
+| Inventory           | PARTIAL | Browser checkout reserved stock; integration coverage passed FIFO, cancellation restoration, capacity, movement and stale-update checks.        | Manual Admin Inventory UI history inspection remains outstanding.                                                    |
+| Staff               | PARTIAL | Admin/Super Admin role boundaries, enrolled authenticator gate, courier/pickup workspaces and cross-role route rejection passed.                | Fresh authenticator enrollment and account-recovery separation need controlled operator accounts.                    |
+| Handoff             | PARTIAL | Admin readiness, courier dispatch, invalid-code rejection, valid prepaid delivery and offline pickup completion passed.                         | Expiry, reissue and reconciliation UI paths were not completed in the browser batch.                                 |
+| Customer follow-up  | PARTIAL | Review eligibility modal, keyboard dismissal, notification-preference persistence and synthetic newsletter signup passed.                       | Review moderation/resubmission and reminder dismissal were not completed through the browser UI.                     |
+| Email and media     | BLOCKED | Network isolation prevented accidental provider calls.                                                                                          | Brevo controlled-inbox delivery, link expiry, Cloudinary upload/crop/delete and Google OAuth require operator setup. |
+| Financial documents | PARTIAL | Owner-only receipt HTML, real Chromium PDF signature, test label, reference and cross-account denial passed; both renderer smoke tests passed.  | A provider-verified processed refund confirmation still needs an end-to-end Paystack test refund.                    |
 
-## Production gate
+## Confirmed defect fixed
 
-| Gate                                                        | Status  | Blocker                                                                         |
-| ----------------------------------------------------------- | ------- | ------------------------------------------------------------------------------- |
-| Hosting runtime, HTTPS, reverse proxy and Chromium sandbox  | BLOCKED | Deployment target has not been selected and tested.                             |
-| Production replica-set permissions and indexes              | BLOCKED | Must be verified on the selected production database without destructive seeds. |
-| Backup and rollback                                         | BLOCKED | Operator-approved procedures and evidence are outstanding.                      |
-| Unique Super Admin and staff enrollment                     | BLOCKED | Must be verified in the target environment.                                     |
-| Provider callbacks, webhooks and controlled test acceptance | BLOCKED | Reserved for QA.4 with isolated provider credentials.                           |
-| Operator approval to open production checkout               | BLOCKED | Requires completion and approval of all release gates.                          |
+The browser batch demonstrated that the client stored wishlist contents in one browser-wide local key, allowing a customer item to appear after signing in as a courier. The client now uses the existing owner-scoped wishlist API, merges guest items only into the signing-in account and resets to guest state on logout or session rejection. The release case now proves the customer item does not appear in the courier account.
+
+## External and production blockers
+
+| Gate                                                         | Status  | Blocker                                                                                                                     |
+| ------------------------------------------------------------ | ------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Paystack provider acceptance and refund                      | BLOCKED | Requires isolated provider test credentials, webhook/callback configuration and an operator-approved transaction.           |
+| Brevo controlled-inbox delivery                              | BLOCKED | Requires a verified sender and controlled recipient inbox.                                                                  |
+| Cloudinary media lifecycle                                   | BLOCKED | Requires isolated Cloudinary test assets and operator approval for upload/delete operations.                                |
+| Google OAuth callback                                        | BLOCKED | Requires a configured test client, callback origin and operator-controlled Google account.                                  |
+| HTTPS tunnel external acceptance                             | BLOCKED | Access restrictions have not been verified; privileged synthetic fixtures must remain localhost-only.                       |
+| Hosting runtime, reverse proxy and Chromium sandbox          | BLOCKED | Deployment target has not been selected and tested.                                                                         |
+| Production replica permissions, indexes, backup and rollback | BLOCKED | Must be verified against the selected production environment without destructive seeds.                                     |
+| Production account and business-data approval                | BLOCKED | Unique Super Admin, staff enrollment, prices, delivery areas, pickup agreements and support details need operator approval. |
+| Approval to open production checkout                         | BLOCKED | Requires operator acceptance of every outstanding provider and production gate.                                             |

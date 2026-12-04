@@ -17,6 +17,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 import mongoose from "mongoose";
 import { chromium } from "playwright-core";
 import { createBrowserAcceptanceFixtures } from "./fixtures.mjs";
+import { runReleaseSuite } from "./release.mjs";
 import { VIEWPORTS, runSmokeSuite } from "./smoke.mjs";
 
 // * Repository and acceptance runtime paths.
@@ -24,7 +25,7 @@ const root = fileURLToPath(new URL("../../", import.meta.url));
 const networkGuard = fileURLToPath(new URL("./network-guard.mjs", import.meta.url));
 const mongoVersion = "8.2.6";
 const replicaName = "nriju-browser-acceptance";
-const supportedGroups = ["smoke"];
+const supportedGroups = ["release", "smoke"];
 const systemEnvironmentKeys = [
   "APPDATA",
   "COMSPEC",
@@ -56,6 +57,7 @@ const runtime = {
   fixtures: null,
   frontend: null,
   frontendPort: null,
+  frontendUrl: null,
   mongoUri: null,
   replica: null,
   temporaryDirectory: null,
@@ -70,7 +72,7 @@ const parseArguments = () => {
   const options = {
     externalBaseUrl: process.env.NRIJU_ACCEPTANCE_EXTERNAL_BASE_URL || "",
     externalAccessVerified: process.env.NRIJU_ACCEPTANCE_EXTERNAL_ACCESS_VERIFIED === "1",
-    group: "smoke",
+    group: "release",
     headed: false,
     viewportNames: Object.keys(VIEWPORTS),
   };
@@ -95,11 +97,9 @@ const parseArguments = () => {
         "External acceptance requires an explicit access-restriction verification flag.",
       );
     }
-    if (options.group === "smoke") {
-      throw new Error(
-        "QA.0 smoke refuses external URLs because it creates synthetic privileged accounts.",
-      );
-    }
+    throw new Error(
+      "Browser acceptance refuses external URLs because it creates synthetic privileged accounts.",
+    );
   }
   for (const viewportName of options.viewportNames) {
     if (!VIEWPORTS[viewportName]) {
@@ -211,6 +211,7 @@ const stopChild = async (child) => {
 // ? Poll a local readiness endpoint while ensuring its child remains alive.
 const waitForReadiness = async ({ child, url, validate, label, timeoutMs = 30_000 }) => {
   const deadline = Date.now() + timeoutMs;
+  let lastFailure = "No response received.";
   while (Date.now() < deadline) {
     if (child.exitCode !== null || child.signalCode !== null) {
       throw new Error(`${label} exited before readiness.`);
@@ -219,12 +220,13 @@ const waitForReadiness = async ({ child, url, validate, label, timeoutMs = 30_00
       const response = await fetch(url, { signal: AbortSignal.timeout(1_500) });
       const body = await response.text();
       if (response.ok && validate(body)) return;
-    } catch {
-      // The service may still be starting.
+      lastFailure = `HTTP ${response.status} or readiness content mismatch.`;
+    } catch (error) {
+      lastFailure = error.message;
     }
     await new Promise((resolve) => setTimeout(resolve, 250));
   }
-  throw new Error(`${label} did not become ready within ${timeoutMs}ms.`);
+  throw new Error(`${label} did not become ready within ${timeoutMs}ms: ${lastFailure}`);
 };
 
 // ? Return the exact cached MongoDB binary required by the acceptance policy.
@@ -436,7 +438,7 @@ const logTail = (logPath) => {
   }
 };
 
-// ? Execute QA.0 browser infrastructure and write a credential-free result artifact.
+// ? Execute isolated browser acceptance and write a credential-free result artifact.
 const main = async () => {
   const options = parseArguments();
   const runId = `${new Date().toISOString().replace(/[:.]/g, "-")}-${randomBytes(4).toString("hex")}`;
@@ -473,6 +475,7 @@ const main = async () => {
     await assertPortsAvailable([runtime.backendPort, runtime.frontendPort]);
     runtime.backendUrl = `http://127.0.0.1:${runtime.backendPort}`;
     runtime.baseUrl = `http://localhost:${runtime.frontendPort}`;
+    runtime.frontendUrl = `http://127.0.0.1:${runtime.frontendPort}`;
     result.isolation.applicationOrigin = "localhost-ephemeral";
     result.isolation.publicTunnelUsed = false;
     result.isolation.backendPort = runtime.backendPort;
@@ -487,7 +490,14 @@ const main = async () => {
       dbName: runtime.databaseName,
       serverSelectionTimeoutMS: 5_000,
     });
-    runtime.fixtures = await createBrowserAcceptanceFixtures({ encryptionKey });
+    const previousClientUrl = process.env.CLIENT_URL;
+    process.env.CLIENT_URL = runtime.baseUrl;
+    try {
+      runtime.fixtures = await createBrowserAcceptanceFixtures({ encryptionKey });
+    } finally {
+      if (previousClientUrl === undefined) delete process.env.CLIENT_URL;
+      else process.env.CLIENT_URL = previousClientUrl;
+    }
     result.fixtureSummary = runtime.fixtures.summary;
     await mongoose.disconnect();
 
@@ -528,6 +538,7 @@ const main = async () => {
         "--import",
         guardImport,
         vitePath,
+        "client",
         "--host",
         "127.0.0.1",
         "--port",
@@ -539,8 +550,8 @@ const main = async () => {
     });
     await waitForReadiness({
       child: runtime.frontend,
-      url: runtime.baseUrl,
-      validate: (body) => body.includes("Nriju - Nigerian Food, Cooked Fresh"),
+      url: runtime.frontendUrl,
+      validate: () => true,
       label: "Vite",
     });
 
@@ -549,14 +560,26 @@ const main = async () => {
       timeout: 15_000,
       executablePath: chromium.executablePath(),
     });
-    result.cases = await runSmokeSuite({
+    const smokeCases = await runSmokeSuite({
       browser: runtime.browser,
       baseUrl: runtime.baseUrl,
       backendUrl: runtime.backendUrl,
+      frontendUrl: runtime.frontendUrl,
       artifactDirectory: runtime.artifactDirectory,
       credentials: runtime.fixtures.credentials,
       viewportNames: options.viewportNames,
     });
+    const releaseCases =
+      options.group === "release"
+        ? await runReleaseSuite({
+            browser: runtime.browser,
+            baseUrl: runtime.baseUrl,
+            artifactDirectory: runtime.artifactDirectory,
+            credentials: runtime.fixtures.credentials,
+            records: runtime.fixtures.records,
+          })
+        : [];
+    result.cases = [...smokeCases, ...releaseCases];
     result.status = result.cases.every(({ status }) => status === "PASS") ? "PASS" : "FAIL";
   } catch (error) {
     result.error = error.message;

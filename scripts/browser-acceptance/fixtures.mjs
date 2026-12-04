@@ -9,6 +9,7 @@ import Product from "../../Backend/models/Product.js";
 import Setting from "../../Backend/models/Setting.js";
 import User from "../../Backend/models/User.js";
 import { addStockBatch, deductStockFIFO } from "../../Backend/services/inventoryService.js";
+import { issuePaymentReceipt } from "../../Backend/services/paymentReceiptService.js";
 import {
   encryptSeed,
   newRecoveryCodes,
@@ -280,6 +281,7 @@ const createBrowserAcceptanceFixtures = async ({ encryptionKey }) => {
         { session },
       );
       payment = paymentRows[0];
+      await issuePaymentReceipt(order, payment, session);
     });
   } finally {
     await session.endSession();

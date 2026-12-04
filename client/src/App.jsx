@@ -3,6 +3,7 @@ import { Routes, Route, useLocation, useNavigate } from "react-router-dom";
 import { useAppDispatch, useAppSelector } from "./store/store";
 import { fetchMe, clearAuth } from "./slices/authSlice";
 import { mergeGuestCart } from "./slices/cartSlice";
+import { synchronizeWishlist } from "./slices/wishlistSlice";
 import MainLayout from "./components/layout/MainLayout";
 import ProtectedRoute from "./components/guards/ProtectedRoute";
 import AdminRoute from "./components/guards/AdminRoute";
@@ -96,6 +97,7 @@ const App = () => {
   useEffect(() => {
     if (!loading && user?.isVerified) {
       dispatch(mergeGuestCart());
+      dispatch(synchronizeWishlist());
     }
   }, [dispatch, user, loading]);
 

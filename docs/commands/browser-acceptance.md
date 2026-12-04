@@ -12,13 +12,13 @@ The runner disables MongoDB runtime downloads and allocates fresh ephemeral loop
 
 ## Commands
 
-Run every QA.0 browser smoke case at desktop, tablet and mobile sizes:
+Run the smoke checks at desktop, tablet and mobile sizes, followed by the isolated release workflows:
 
 ```powershell
 npm run test:browser
 ```
 
-Run the named smoke group explicitly:
+Run only the smaller smoke group:
 
 ```powershell
 npm run test:browser -- smoke
@@ -37,7 +37,7 @@ Launch a visible Chromium window for local debugging:
 npm run test:browser -- --headed --viewport=desktop
 ```
 
-Supported viewports are `desktop`, `tablet` and `mobile`. The only current group is `smoke`; QA.1 through QA.4 groups are intentionally not implemented by QA.0.
+Supported viewports are `desktop`, `tablet` and `mobile`. The default `release` group runs smoke coverage at every selected viewport, then exercises the account, storefront, checkout, staff, handoff, customer follow-up and financial-document workflows at desktop size. The `smoke` group remains available for faster lifecycle checks.
 
 ## Isolation guarantees
 
@@ -54,15 +54,15 @@ Supported viewports are `desktop`, `tablet` and `mobile`. The only current group
 
 ## HTTPS tunnel boundary
 
-QA.0 smoke always uses a dynamic localhost URL and refuses an external base URL because it creates synthetic Admin and Super Admin accounts. It does not delete, recreate or change an existing VS Code Dev Tunnel.
+Browser acceptance always uses a dynamic localhost URL and refuses an external base URL because it creates synthetic Admin and Super Admin accounts. It does not delete, recreate or change an existing VS Code Dev Tunnel.
 
-The future QA.4 provider runner may reuse this lifecycle with `NRIJU_ACCEPTANCE_EXTERNAL_BASE_URL` only after the tunnel's access restrictions have been verified and `NRIJU_ACCEPTANCE_EXTERNAL_ACCESS_VERIFIED=1` is supplied to the parent process. The current `smoke` group fails closed if either setting attempts to expose it externally. A QA.4 fixture profile must exclude synthetic privileged accounts before external access is implemented.
+The future external-provider runner may reuse this lifecycle with `NRIJU_ACCEPTANCE_EXTERNAL_BASE_URL` only after the tunnel's access restrictions have been verified and `NRIJU_ACCEPTANCE_EXTERNAL_ACCESS_VERIFIED=1` is supplied to the parent process. Current groups fail closed if either setting attempts to expose them externally. An external fixture profile must exclude synthetic privileged accounts before external access is implemented.
 
 Synthetic passwords and authenticator material remain in runner memory. Results, screenshots and backend/frontend logs are written beneath `artifacts/browser-acceptance/<run-id>/`, which is ignored by Git. `results.json` contains no credentials or database URI.
 
 ## Failure investigation
 
-Inspect the run's `results.json`, screenshots, `backend.log` and `frontend.log`. A failing case attempts a screenshot before its context closes. Browser diagnostics fail ordinary smoke cases on console errors, unhandled page errors, failed requests, unexpected HTTP errors or attempted external requests.
+Inspect the run's `results.json`, screenshots, `backend.log` and `frontend.log`. A failing case attempts a screenshot before its context closes. Browser diagnostics fail ordinary cases on console errors, unhandled page errors, failed requests, unexpected HTTP errors or attempted external requests. Chromium `net::ERR_ABORTED` events from intentionally superseded SPA requests are excluded; the affected workflows still assert their resulting UI and server state.
 
 The diagnostic probe case deliberately generates controlled failures and confirms that each detector records them. Those probe signals do not represent application failures.
 

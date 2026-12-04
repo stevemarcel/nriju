@@ -54,12 +54,34 @@ const attachDiagnostics = (page) => {
 
 // ? Fail a case when browser diagnostics contain an unexpected application error.
 const assertCleanDiagnostics = (diagnostics, expectedResponses = []) => {
+  const expectedHttpErrors = diagnostics.httpErrors.filter((entry) =>
+    expectedResponse(entry, expectedResponses),
+  );
   const httpErrors = diagnostics.httpErrors.filter(
     (entry) => !expectedResponse(entry, expectedResponses),
   );
-  assert.deepEqual(diagnostics.consoleErrors, [], "Unexpected browser console errors");
+  let expectedUnauthorizedConsoleErrors = expectedHttpErrors.filter(
+    ({ status }) => status === 401,
+  ).length;
+  const consoleErrors = diagnostics.consoleErrors.filter((message) => {
+    if (
+      expectedUnauthorizedConsoleErrors > 0 &&
+      /Failed to load resource: the server responded with a status of 401 \(Unauthorized\)/.test(
+        message,
+      )
+    ) {
+      expectedUnauthorizedConsoleErrors--;
+      return false;
+    }
+    return true;
+  });
+  // ! Chromium reports superseded SPA requests as aborted during an intentional route change.
+  const requestFailures = diagnostics.requestFailures.filter(
+    ({ error }) => error !== "net::ERR_ABORTED",
+  );
+  assert.deepEqual(consoleErrors, [], "Unexpected browser console errors");
   assert.deepEqual(diagnostics.pageErrors, [], "Unexpected unhandled page errors");
-  assert.deepEqual(diagnostics.requestFailures, [], "Unexpected failed browser requests");
+  assert.deepEqual(requestFailures, [], "Unexpected failed browser requests");
   assert.deepEqual(httpErrors, [], "Unexpected HTTP error responses");
   assert.deepEqual(diagnostics.externalRequests, [], "Unexpected external browser requests");
 };
@@ -89,12 +111,19 @@ const createContext = async (browser, viewport) => {
 };
 
 // ? Authenticate through the same visible form a user operates.
-const login = async (page, baseUrl, credential) => {
-  await page.goto(`${baseUrl}/login`, { waitUntil: "domcontentloaded" });
+const login = async (page, baseUrl, credential, destinationPath = "") => {
+  await page.goto(`${baseUrl}${destinationPath || "/login"}`, {
+    waitUntil: "domcontentloaded",
+  });
+  if (destinationPath) await page.waitForURL((url) => url.pathname === "/login");
   await page.getByLabel("Email address").fill(credential.email);
-  await page.getByLabel("Password").fill(credential.password);
+  await page.locator("#password").fill(credential.password);
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
-  await page.waitForURL((url) => url.pathname !== "/login", { timeout: 15_000 });
+  await page.waitForURL(
+    (url) => (destinationPath ? url.pathname === destinationPath : url.pathname !== "/login"),
+    { timeout: 15_000 },
+  );
+  await page.waitForLoadState("networkidle");
 };
 
 // ? Run one bounded smoke case and retain structured evidence.
@@ -111,7 +140,7 @@ const runCase = async ({ name, viewport, results, timeoutMs, task, failureScreen
     ]);
   } catch (error) {
     record.status = "FAIL";
-    record.error = error.message;
+    record.error = error.message.slice(0, 4_000);
     if (failureScreenshot) {
       try {
         await failureScreenshot();
@@ -131,6 +160,7 @@ const runSmokeSuite = async ({
   browser,
   baseUrl,
   backendUrl,
+  frontendUrl,
   artifactDirectory,
   credentials,
   viewportNames,
@@ -145,7 +175,7 @@ const runSmokeSuite = async ({
     timeoutMs,
     task: async (record) => {
       const backend = await fetch(backendUrl);
-      const frontend = await fetch(baseUrl);
+      const frontend = await fetch(frontendUrl);
       assert.equal(backend.status, 200);
       assert.match(await backend.text(), /Nriju server is ready/);
       assert.equal(frontend.status, 200);
@@ -230,10 +260,12 @@ const runSmokeSuite = async ({
       customerPage = await customerContext.newPage();
       const diagnostics = attachDiagnostics(customerPage);
       diagnostics.externalRequests = created.externalRequests;
-      await login(customerPage, baseUrl, credentials.customer);
-      await customerPage.goto(`${baseUrl}/account`, { waitUntil: "domcontentloaded" });
+      await login(customerPage, baseUrl, credentials.customer, "/account");
       await customerPage.getByRole("heading", { name: /Welcome, QA/i }).waitFor();
-      await customerPage.getByText(credentials.customer.email, { exact: true }).waitFor();
+      await customerPage
+        .locator("#account-content")
+        .getByText(credentials.customer.email, { exact: true })
+        .waitFor();
       await customerPage.screenshot({ path: customerScreenshot, fullPage: true });
       assertCleanDiagnostics(diagnostics, EXPECTED_ANONYMOUS_RESPONSES);
       record.evidence.push("Customer session reached the protected account dashboard.");
@@ -326,4 +358,13 @@ const runSmokeSuite = async ({
   return results;
 };
 
-export { VIEWPORTS, runSmokeSuite };
+export {
+  EXPECTED_ANONYMOUS_RESPONSES,
+  VIEWPORTS,
+  assertCleanDiagnostics,
+  attachDiagnostics,
+  createContext,
+  login,
+  runCase,
+  runSmokeSuite,
+};
