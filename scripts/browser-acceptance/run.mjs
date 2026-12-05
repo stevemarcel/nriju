@@ -287,6 +287,7 @@ const applicationEnvironment = ({
   mongoUri,
   databaseName,
   encryptionKey,
+  handoffSecret,
   runId,
   backendUrl,
   baseUrl,
@@ -304,7 +305,7 @@ const applicationEnvironment = ({
   EMAIL_FROM_NAME: "Nriju Browser QA",
   GOOGLE_CLIENT_ID: "browser-acceptance-disabled.apps.googleusercontent.com",
   GOOGLE_CLIENT_SECRET: "browser-acceptance-disabled",
-  HANDOFF_OTP_SECRET: randomBytes(32).toString("hex"),
+  HANDOFF_OTP_SECRET: handoffSecret,
   JWT_SECRET: randomBytes(32).toString("hex"),
   MONGO_DB_NAME: databaseName,
   MONGO_URI: mongoUri,
@@ -485,18 +486,23 @@ const main = async () => {
     runtime.mongoUri = database.uri;
     runtime.databaseName = `nriju_browser_${randomBytes(8).toString("hex")}`;
     const encryptionKey = randomBytes(32).toString("hex");
+    const handoffSecret = randomBytes(32).toString("hex");
 
     await mongoose.connect(runtime.mongoUri, {
       dbName: runtime.databaseName,
       serverSelectionTimeoutMS: 5_000,
     });
     const previousClientUrl = process.env.CLIENT_URL;
+    const previousHandoffSecret = process.env.HANDOFF_OTP_SECRET;
     process.env.CLIENT_URL = runtime.baseUrl;
+    process.env.HANDOFF_OTP_SECRET = handoffSecret;
     try {
       runtime.fixtures = await createBrowserAcceptanceFixtures({ encryptionKey });
     } finally {
       if (previousClientUrl === undefined) delete process.env.CLIENT_URL;
       else process.env.CLIENT_URL = previousClientUrl;
+      if (previousHandoffSecret === undefined) delete process.env.HANDOFF_OTP_SECRET;
+      else process.env.HANDOFF_OTP_SECRET = previousHandoffSecret;
     }
     result.fixtureSummary = runtime.fixtures.summary;
     await mongoose.disconnect();
@@ -505,6 +511,7 @@ const main = async () => {
       mongoUri: runtime.mongoUri,
       databaseName: runtime.databaseName,
       encryptionKey,
+      handoffSecret,
       runId,
       backendUrl: runtime.backendUrl,
       baseUrl: runtime.baseUrl,

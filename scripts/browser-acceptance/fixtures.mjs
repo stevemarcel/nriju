@@ -3,12 +3,14 @@ import mongoose from "mongoose";
 import Category from "../../Backend/models/Category.js";
 import Coupon from "../../Backend/models/Coupon.js";
 import Order from "../../Backend/models/Order.js";
+import Notification from "../../Backend/models/Notification.js";
 import Payment from "../../Backend/models/Payment.js";
 import PickupLocation from "../../Backend/models/PickupLocation.js";
 import Product from "../../Backend/models/Product.js";
 import Setting from "../../Backend/models/Setting.js";
 import User from "../../Backend/models/User.js";
 import { addStockBatch, deductStockFIFO } from "../../Backend/services/inventoryService.js";
+import { issueHandoffOtp } from "../../Backend/services/handoffOtpService.js";
 import { issuePaymentReceipt } from "../../Backend/services/paymentReceiptService.js";
 import {
   encryptSeed,
@@ -28,6 +30,12 @@ const FIXTURE_USERS = {
     name: "QA Administrator",
     email: "admin.browser-qa@example.test",
     role: "admin",
+  },
+  unenrolledAdmin: {
+    name: "QA Enrollment Administrator",
+    email: "enrollment-admin.browser-qa@example.test",
+    role: "admin",
+    authenticatorReady: false,
   },
   superAdmin: {
     name: "QA Super Administrator",
@@ -79,28 +87,29 @@ const staffAuthenticator = (userId, encryptionKey) => {
 
 // ? Create one verified synthetic user with the requested role and security state.
 const createUser = async ({ alias, definition, pickupLocation, encryptionKey }) => {
+  const { authenticatorReady = true, ...profile } = definition;
   const password = temporaryPassword(alias);
   const userId = new mongoose.Types.ObjectId();
-  const isAdministrator = ["admin", "superAdmin"].includes(definition.role);
+  const isAdministrator = ["admin", "superAdmin"].includes(profile.role);
   const user = await User.create({
     _id: userId,
-    ...definition,
+    ...profile,
     password,
     passwordConfigured: true,
     isVerified: true,
     isActive: true,
-    staffAuthenticatorReady: isAdministrator,
-    ...(isAdministrator
+    staffAuthenticatorReady: isAdministrator && authenticatorReady,
+    ...(isAdministrator && authenticatorReady
       ? { staffAuthenticator: staffAuthenticator(String(userId), encryptionKey) }
       : {}),
-    ...(definition.role === "pickupStaff" ? { pickupLocationIds: [pickupLocation._id] } : {}),
-    ...(definition.role === "customer"
+    ...(profile.role === "pickupStaff" ? { pickupLocationIds: [pickupLocation._id] } : {}),
+    ...(profile.role === "customer"
       ? {
           phone: "08000000001",
           addresses: [
             {
               label: "home",
-              name: definition.name,
+              name: profile.name,
               phone: "08000000001",
               line1: "1 Synthetic Acceptance Street",
               city: "Ikeja",
@@ -114,7 +123,7 @@ const createUser = async ({ alias, definition, pickupLocation, encryptionKey }) 
 
   return {
     user,
-    credential: { email: definition.email, password },
+    credential: { email: profile.email, password },
   };
 };
 
@@ -157,6 +166,7 @@ const createBrowserAcceptanceFixtures = async ({ encryptionKey }) => {
 
   const productDrafts = [
     {
+      openingStock: 25,
       name: "QA Jollof Bowl",
       description: "Synthetic prepared meal for browser acceptance.",
       price: 450000,
@@ -170,6 +180,7 @@ const createBrowserAcceptanceFixtures = async ({ encryptionKey }) => {
       createdBy: users.admin._id,
     },
     {
+      openingStock: 25,
       name: "QA Plantain Pack",
       description: "Synthetic packaged food for browser acceptance.",
       price: 175000,
@@ -182,20 +193,36 @@ const createBrowserAcceptanceFixtures = async ({ encryptionKey }) => {
       isFeatured: true,
       createdBy: users.admin._id,
     },
+    {
+      openingStock: 0,
+      name: "QA Unavailable Moi Moi",
+      description: "Synthetic unavailable product for browser acceptance.",
+      price: 225000,
+      costPrice: 90000,
+      unit: "pack",
+      productType: "cooked",
+      category: category._id,
+      tags: ["browser-qa", "unavailable"],
+      isActive: true,
+      isFeatured: false,
+      createdBy: users.admin._id,
+    },
   ];
   const products = [];
-  for (const productDraft of productDrafts) {
+  for (const { openingStock, ...productDraft } of productDrafts) {
     const product = await Product.create(productDraft);
-    await addStockBatch({
-      productId: product._id,
-      quantity: 25,
-      unitCost: product.costPrice,
-      batch: `QA-${product.slug.toUpperCase()}-OPENING`,
-      supplier: "Synthetic QA Supplier",
-      location: "QA Store",
-      reason: "Browser acceptance opening stock",
-      performedBy: users.admin._id,
-    });
+    if (openingStock > 0) {
+      await addStockBatch({
+        productId: product._id,
+        quantity: openingStock,
+        unitCost: product.costPrice,
+        batch: `QA-${product.slug.toUpperCase()}-OPENING`,
+        supplier: "Synthetic QA Supplier",
+        location: "QA Store",
+        reason: "Browser acceptance opening stock",
+        performedBy: users.admin._id,
+      });
+    }
     products.push(product);
   }
 
@@ -217,6 +244,7 @@ const createBrowserAcceptanceFixtures = async ({ encryptionKey }) => {
   const session = await mongoose.startSession();
   let order;
   let payment;
+  let expiredHandoffOrder;
   try {
     await session.withTransaction(async () => {
       const allocation = await deductStockFIFO(products[0]._id, 1, session, {
@@ -282,10 +310,69 @@ const createBrowserAcceptanceFixtures = async ({ encryptionKey }) => {
       );
       payment = paymentRows[0];
       await issuePaymentReceipt(order, payment, session);
+
+      const expiredOrderId = new mongoose.Types.ObjectId();
+      const expiredAllocation = await deductStockFIFO(products[0]._id, 1, session, {
+        reason: "Browser acceptance expired handoff fixture",
+        referenceType: "order",
+        referenceId: expiredOrderId,
+        referenceLabel: "NRJ-2099-01-0002",
+        performedBy: users.admin._id,
+      });
+      const expiredRows = await Order.create(
+        [
+          {
+            _id: expiredOrderId,
+            orderNumber: "NRJ-2099-01-0002",
+            user: users.customer._id,
+            items: [
+              {
+                product: products[0]._id,
+                name: products[0].name,
+                price: products[0].price,
+                quantity: 1,
+                stockAllocations: expiredAllocation.allocations,
+                costOfGoodsSold: products[0].costPrice,
+              },
+            ],
+            shippingAddress: users.customer.addresses[0].toObject(),
+            deliveryMethod: "own",
+            deliveryFee: 250000,
+            subtotal: products[0].price,
+            discount: 0,
+            vatRateBasisPoints: 750,
+            vatAmount: 33750,
+            total: 733750,
+            status: "on_the_way",
+            assignedCourier: users.courier._id,
+            courierAssignedAt: new Date(Date.now() - 10 * 60_000),
+            paymentMethod: "paystack",
+            paymentStatus: "paid",
+            paymentRef: "qa-browser-payment-expired-handoff",
+          },
+        ],
+        { session },
+      );
+      expiredHandoffOrder = expiredRows[0];
+      issueHandoffOtp(expiredHandoffOrder, 15);
+      expiredHandoffOrder.handoffOtpGeneratedAt = new Date(Date.now() - 2 * 60_000);
+      expiredHandoffOrder.handoffOtpExpiresAt = new Date(Date.now() - 60_000);
+      await expiredHandoffOrder.save({ session });
     });
   } finally {
     await session.endSession();
   }
+
+  await Notification.create({
+    user: users.customer._id,
+    type: "review",
+    eventKey: `review-reminder:${order._id}:browser-qa`,
+    title: "Tell us about your order",
+    message: "Review your completed browser acceptance order.",
+    link: `/account/orders?action=review&order=${order._id}`,
+    entityType: "order",
+    entityId: order._id,
+  });
 
   return {
     credentials,
@@ -296,6 +383,7 @@ const createBrowserAcceptanceFixtures = async ({ encryptionKey }) => {
       pickupLocation,
       coupon,
       order,
+      expiredHandoffOrder,
       payment,
     },
     summary: {
@@ -305,7 +393,7 @@ const createBrowserAcceptanceFixtures = async ({ encryptionKey }) => {
       pickupLocations: 1,
       settings: FIXTURE_SETTINGS.length,
       coupons: 1,
-      orders: 1,
+      orders: 2,
       payments: 1,
     },
   };

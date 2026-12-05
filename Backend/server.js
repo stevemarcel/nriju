@@ -60,7 +60,8 @@ import pickupRoutes from "./routes/pickupRoutes.js";
 import courierRoutes from "./routes/courierRoutes.js";
 
 const port = process.env.PORT || 5000;
-const browserAcceptance = process.env.NRIJU_BROWSER_ACCEPTANCE === "1";
+const browserAcceptance =
+  process.env.NODE_ENV === "test" && process.env.NRIJU_BROWSER_ACCEPTANCE === "1";
 const browserAcceptanceRunId = process.env.NRIJU_BROWSER_ACCEPTANCE_RUN_ID || "";
 
 if (browserAcceptance && !/^[a-zA-Z0-9_-]{8,120}$/.test(browserAcceptanceRunId)) {

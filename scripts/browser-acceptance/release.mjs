@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import path from "node:path";
 import {
   EXPECTED_ANONYMOUS_RESPONSES,
@@ -48,6 +48,40 @@ const successfulData = async (response, expectedStatuses = [200]) => {
 // ? Return an OTP value that is guaranteed not to equal the valid code.
 const incorrectCode = (code) => (code === "000000" ? "000001" : "000000");
 
+// ? Decode an authenticator setup key without adding a runtime dependency.
+const decodeBase32 = (value) => {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+  let bits = 0;
+  let current = 0;
+  const bytes = [];
+  for (const character of value.replaceAll("=", "").toUpperCase()) {
+    const index = alphabet.indexOf(character);
+    assert.notEqual(index, -1, "Authenticator setup key contains an invalid character.");
+    current = (current << 5) | index;
+    bits += 5;
+    if (bits >= 8) {
+      bytes.push((current >>> (bits - 8)) & 0xff);
+      bits -= 8;
+    }
+  }
+  return Buffer.from(bytes);
+};
+
+// ? Generate the current six-digit SHA-1 authenticator code.
+const authenticatorCode = (key, now = Date.now()) => {
+  const counter = Buffer.alloc(8);
+  counter.writeBigUInt64BE(BigInt(Math.floor(now / 30_000)));
+  const digest = createHmac("sha1", decodeBase32(key)).update(counter).digest();
+  const offset = digest[digest.length - 1] & 0x0f;
+  const value =
+    (((digest[offset] & 0x7f) << 24) |
+      ((digest[offset + 1] & 0xff) << 16) |
+      ((digest[offset + 2] & 0xff) << 8) |
+      (digest[offset + 3] & 0xff)) %
+    1_000_000;
+  return String(value).padStart(6, "0");
+};
+
 // ? Run release workflows against the already isolated browser environment.
 const runReleaseSuite = async ({
   browser,
@@ -63,6 +97,7 @@ const runReleaseSuite = async ({
   const packagedProductId = productIds[1];
   const pickupLocationId = String(records.pickupLocation._id);
   const fixtureOrderId = String(records.order._id);
+  const expiredHandoffOrderId = String(records.expiredHandoffOrder._id);
   const courierId = String(records.users.courier._id);
 
   let storefrontContext;
@@ -102,6 +137,18 @@ const runReleaseSuite = async ({
       await search.press("Enter");
       await jollofCard.waitFor();
 
+      await search.fill("Unavailable Moi Moi");
+      await search.press("Enter");
+      const unavailableCard = productResults.locator('a[href="/product/qa-unavailable-moi-moi"]');
+      await unavailableCard.waitFor();
+      await unavailableCard.getByText("Sold Out", { exact: true }).first().waitFor();
+      await assert.doesNotReject(() =>
+        unavailableCard.getByRole("button", { name: "Add to Cart" }).isDisabled().then(assert.ok),
+      );
+      await search.fill("");
+      await search.press("Enter");
+      await jollofCard.waitFor();
+
       await jollofCard.getByRole("button", { name: "Add to Cart" }).click();
       await jollofCard.getByRole("button", { name: "Add to wishlist" }).click();
       await storefrontPage.getByRole("button", { name: "Wishlist", exact: true }).click();
@@ -134,7 +181,7 @@ const runReleaseSuite = async ({
 
       assertCleanDiagnostics(diagnostics, EXPECTED_ANONYMOUS_RESPONSES);
       record.evidence.push(
-        "Filtered products, confirmed public cost redaction, merged a guest cart, applied the fixture coupon and prevented wishlist leakage to another account.",
+        "Filtered products, verified sold-out presentation and public cost redaction, merged a guest cart, applied the fixture coupon and prevented wishlist leakage to another account.",
       );
       await storefrontContext.close();
       storefrontContext = undefined;
@@ -334,6 +381,128 @@ const runReleaseSuite = async ({
   });
   await staffContext?.close();
 
+  let enrollmentContext;
+  let enrollmentPage;
+  await runCase({
+    name: "fresh administrator authenticator enrollment",
+    viewport: "desktop",
+    results,
+    timeoutMs,
+    task: async (record) => {
+      const created = await createContext(browser, VIEWPORTS.desktop);
+      enrollmentContext = created.context;
+      enrollmentPage = await enrollmentContext.newPage();
+      const diagnostics = attachDiagnostics(enrollmentPage);
+      diagnostics.externalRequests = created.externalRequests;
+      await login(enrollmentPage, baseUrl, credentials.unenrolledAdmin);
+      await enrollmentPage.waitForURL((url) => url.pathname === "/admin/staff-authenticator");
+      await enrollmentPage.getByRole("heading", { name: "Authenticator setup required" }).waitFor();
+      await enrollmentPage.getByRole("button", { name: "Start verification" }).click();
+      await enrollmentPage
+        .getByLabel("Current Nriju password")
+        .fill(credentials.unenrolledAdmin.password);
+      await enrollmentPage.getByRole("button", { name: "Verify password" }).click();
+      await enrollmentPage.getByText(/Verification complete/i).waitFor();
+      await enrollmentPage
+        .getByRole("button", { name: /Continue to authenticator setup/i })
+        .click();
+      await enrollmentPage.getByText("Enter a setup key manually", { exact: true }).click();
+      const setupKey = (await enrollmentPage.locator("details p.font-mono").innerText()).trim();
+      await enrollmentPage
+        .getByLabel("Code from your new authenticator")
+        .fill(authenticatorCode(setupKey));
+      await enrollmentPage.getByRole("button", { name: /Verify & connect/i }).click();
+      await enrollmentPage
+        .getByRole("heading", { name: "Save emergency recovery codes" })
+        .waitFor();
+      assert.equal(await enrollmentPage.locator("code").count(), 10);
+      await enrollmentPage.getByText("I have saved these codes securely.").click();
+      await enrollmentPage.getByRole("button", { name: /Continue to Admin Portal/i }).click();
+      await enrollmentPage.waitForURL((url) => url.pathname === "/admin");
+      assertCleanDiagnostics(diagnostics, EXPECTED_ANONYMOUS_RESPONSES);
+      record.evidence.push(
+        "Completed password verification, TOTP enrollment, recovery-code issuance and Admin Portal admission for a fresh synthetic administrator.",
+      );
+      await enrollmentContext.close();
+      enrollmentContext = undefined;
+    },
+  });
+  await enrollmentContext?.close();
+
+  let inventoryContext;
+  let inventoryPage;
+  await runCase({
+    name: "inventory UI adjustment, movement history and stale update rejection",
+    viewport: "desktop",
+    results,
+    timeoutMs,
+    task: async (record) => {
+      const created = await createContext(browser, VIEWPORTS.desktop);
+      inventoryContext = created.context;
+      inventoryPage = await inventoryContext.newPage();
+      const diagnostics = attachDiagnostics(inventoryPage);
+      diagnostics.externalRequests = created.externalRequests;
+      await login(inventoryPage, baseUrl, credentials.admin, "/admin/inventory");
+      await inventoryPage.getByRole("heading", { name: "Inventory" }).waitFor();
+
+      const unavailableRow = inventoryPage.locator("tbody tr").filter({
+        hasText: "QA Unavailable Moi Moi",
+      });
+      await unavailableRow.waitFor();
+      await unavailableRow.getByText("Out of stock", { exact: true }).waitFor();
+
+      const inventory = await successfulData(
+        await inventoryPage.request.get(`${baseUrl}/api/v1/inventory?limit=100`),
+      );
+      const jollof = inventory.find((product) => product.name === "QA Jollof Bowl");
+      assert.ok(jollof);
+      const originalStock = jollof.stock;
+      const jollofRow = inventoryPage.locator("tbody tr").filter({ hasText: "QA Jollof Bowl" });
+      await jollofRow.getByRole("button", { name: "Manage stock" }).click();
+      await inventoryPage.getByRole("button", { name: "Add stock", exact: true }).click();
+      const stockDialog = inventoryPage.getByRole("dialog", { name: "Add Stock" });
+      await stockDialog.locator('input[type="number"]').first().fill("2");
+      await stockDialog.locator("textarea").fill("Browser acceptance movement");
+      await stockDialog.getByRole("button", { name: "Add Stock", exact: true }).click();
+      const confirmDialog = inventoryPage.getByRole("alertdialog", { name: "Add Stock?" });
+      const [addResponse] = await Promise.all([
+        inventoryPage.waitForResponse(
+          (response) =>
+            response.url().includes(`/api/v1/inventory/${jollof._id}/add`) &&
+            response.request().method() === "POST",
+        ),
+        confirmDialog.getByRole("button", { name: "Add Stock", exact: true }).click(),
+      ]);
+      assert.equal(addResponse.status(), 201);
+      await inventoryPage.getByText("Add Stock saved successfully.").waitFor();
+      await jollofRow.getByText(String(originalStock + 2), { exact: true }).waitFor();
+
+      const movements = await successfulData(
+        await inventoryPage.request.get(
+          `${baseUrl}/api/v1/inventory/movements?productId=${jollof._id}&limit=100`,
+        ),
+      );
+      assert.ok(movements.some((movement) => movement.reason === "Browser acceptance movement"));
+      const stale = await responseJson(
+        await inventoryPage.request.post(`${baseUrl}/api/v1/inventory/${jollof._id}/adjust`, {
+          data: {
+            quantity: originalStock,
+            expectedStock: originalStock,
+            reason: "Rejected stale browser adjustment",
+          },
+        }),
+      );
+      assert.equal(stale.status, 409);
+      assertCleanDiagnostics(diagnostics, EXPECTED_ANONYMOUS_RESPONSES);
+      record.evidence.push(
+        "Confirmed the out-of-stock Admin presentation, performed a UI stock addition, found its movement record and rejected a stale expected-count adjustment.",
+      );
+      await inventoryContext.close();
+      inventoryContext = undefined;
+    },
+  });
+  await inventoryContext?.close();
+
   let handoffContext;
   let handoffPage;
   await runCase({
@@ -398,6 +567,103 @@ const runReleaseSuite = async ({
         ),
       );
       assert.equal(completedDelivery.status, "delivered");
+
+      const expiredCode = await responseJson(
+        await customerPage.request.get(
+          `${baseUrl}/api/v1/orders/${expiredHandoffOrderId}/handoff-code`,
+        ),
+      );
+      assert.equal(expiredCode.status, 409);
+      await successfulData(
+        await handoffPage.request.post(
+          `${baseUrl}/api/v1/courier/orders/${expiredHandoffOrderId}/handoff-code/reissue`,
+        ),
+      );
+      const reissuedCode = await successfulData(
+        await customerPage.request.get(
+          `${baseUrl}/api/v1/orders/${expiredHandoffOrderId}/handoff-code`,
+        ),
+      );
+      const completedExpiredDelivery = await successfulData(
+        await handoffPage.request.post(
+          `${baseUrl}/api/v1/courier/orders/${expiredHandoffOrderId}/handoff`,
+          { data: { otp: reissuedCode.code } },
+        ),
+      );
+      assert.equal(completedExpiredDelivery.status, "delivered");
+
+      const collectionOrder = workflow.orders["own:pay_on_delivery"];
+      assert.ok(
+        collectionOrder?._id,
+        "Collection checkout result is required by the handoff case.",
+      );
+      await handoffContext.close();
+      handoffContext = undefined;
+
+      const collectionAdminCreated = await createContext(browser, VIEWPORTS.desktop);
+      handoffContext = collectionAdminCreated.context;
+      handoffPage = await handoffContext.newPage();
+      await login(handoffPage, baseUrl, credentials.admin);
+      const collectionAdminPatch = (url, data) =>
+        handoffPage.request.patch(`${baseUrl}/api/v1${url}`, { data });
+      await successfulData(
+        await collectionAdminPatch(`/orders/${collectionOrder._id}/status`, {
+          status: "preparing",
+        }),
+      );
+      await successfulData(
+        await collectionAdminPatch(`/orders/${collectionOrder._id}/assign-courier`, {
+          courierId,
+        }),
+      );
+      await successfulData(
+        await collectionAdminPatch(`/orders/${collectionOrder._id}/status`, {
+          status: "ready_for_delivery",
+        }),
+      );
+      await handoffContext.close();
+      handoffContext = undefined;
+
+      const collectionCourierCreated = await createContext(browser, VIEWPORTS.desktop);
+      handoffContext = collectionCourierCreated.context;
+      handoffPage = await handoffContext.newPage();
+      await login(handoffPage, baseUrl, credentials.courier);
+      await successfulData(
+        await handoffPage.request.post(
+          `${baseUrl}/api/v1/courier/orders/${collectionOrder._id}/start`,
+        ),
+      );
+      const collectionCode = await successfulData(
+        await customerPage.request.get(
+          `${baseUrl}/api/v1/orders/${collectionOrder._id}/handoff-code`,
+        ),
+      );
+      const collected = await successfulData(
+        await handoffPage.request.post(
+          `${baseUrl}/api/v1/courier/orders/${collectionOrder._id}/collect`,
+          {
+            data: {
+              otp: collectionCode.code,
+              method: "cash",
+              amount: collectionOrder.total,
+            },
+          },
+        ),
+      );
+      assert.equal(collected.paymentStatus, "collected");
+      await handoffContext.close();
+      handoffContext = undefined;
+
+      const reconcileCreated = await createContext(browser, VIEWPORTS.desktop);
+      handoffContext = reconcileCreated.context;
+      handoffPage = await handoffContext.newPage();
+      await login(handoffPage, baseUrl, credentials.admin);
+      const reconciled = await successfulData(
+        await handoffPage.request.patch(
+          `${baseUrl}/api/v1/orders/${collectionOrder._id}/reconcile`,
+        ),
+      );
+      assert.equal(reconciled.paymentStatus, "reconciled");
       await handoffContext.close();
       handoffContext = undefined;
 
@@ -433,7 +699,7 @@ const runReleaseSuite = async ({
       assert.equal(completedPickup.status, "picked_up");
       await customerCreated.context.close();
       record.evidence.push(
-        "Rejected invalid courier and pickup codes, then completed prepaid delivery and offline pickup with the valid owner codes.",
+        "Rejected invalid and expired codes, reissued an expired delivery code, completed prepaid delivery and offline pickup, and reconciled an offline courier collection.",
       );
       await handoffContext.close();
       handoffContext = undefined;
@@ -522,6 +788,16 @@ const runReleaseSuite = async ({
         preference.isChecked().then((checked) => assert.equal(checked, !initialPreference)),
       );
 
+      const dismissalResponse = followupPage.waitForResponse(
+        (response) =>
+          response.url().includes("/dismiss-review") && response.request().method() === "PATCH",
+      );
+      await followupPage.getByRole("button", { name: "Stop reminders for this order" }).click();
+      assert.equal((await dismissalResponse).status(), 200);
+      await followupPage
+        .getByRole("button", { name: "Stop reminders for this order" })
+        .waitFor({ state: "hidden" });
+
       await followupPage.goto(`${baseUrl}/account/orders`, { waitUntil: "domcontentloaded" });
       const fixtureOrder = followupPage.locator(`#order-${fixtureOrderId}`);
       await fixtureOrder.getByRole("button", { name: "Review products" }).click();
@@ -529,6 +805,70 @@ const runReleaseSuite = async ({
       await dialog.waitFor();
       await followupPage.keyboard.press("Escape");
       await dialog.waitFor({ state: "hidden" });
+
+      await fixtureOrder.getByRole("button", { name: "Review products" }).click();
+      await dialog.waitFor();
+      await dialog.getByRole("radio", { name: "4 stars" }).click();
+      await dialog
+        .getByPlaceholder("What did you like? What could be better?")
+        .fill("Initial browser acceptance review.");
+      const submittedReviewResponse = followupPage.waitForResponse(
+        (response) =>
+          response.url().endsWith("/api/v1/reviews") && response.request().method() === "POST",
+      );
+      await dialog.getByRole("button", { name: "Submit review" }).click();
+      assert.equal((await submittedReviewResponse).status(), 201);
+      await dialog.getByRole("heading", { name: "All products reviewed" }).waitFor();
+      await followupPage.keyboard.press("Escape");
+      await dialog.waitFor({ state: "hidden" });
+
+      const adminCreated = await createContext(browser, VIEWPORTS.desktop);
+      const adminContext = adminCreated.context;
+      const adminPage = await adminContext.newPage();
+      await login(adminPage, baseUrl, credentials.admin, "/admin/reviews");
+      const reviewRow = adminPage.locator("tbody tr").filter({ hasText: "QA Jollof Bowl review" });
+      await reviewRow.getByRole("button", { name: "View" }).click();
+      const reviewDialog = adminPage.getByRole("dialog", { name: "QA Jollof Bowl review" });
+      await reviewDialog.getByRole("button", { name: "Reject" }).click();
+      await reviewDialog.getByLabel("Reason for rejection *").fill("Add more useful detail.");
+      const rejectedReviewResponse = adminPage.waitForResponse(
+        (response) =>
+          response.url().includes("/moderate") && response.request().method() === "PATCH",
+      );
+      await reviewDialog.getByRole("button", { name: "Confirm reject" }).click();
+      assert.equal((await rejectedReviewResponse).status(), 200);
+
+      await followupPage.reload({ waitUntil: "domcontentloaded" });
+      const refreshedFixtureOrder = followupPage.locator(`#order-${fixtureOrderId}`);
+      await refreshedFixtureOrder.getByRole("button", { name: "Review products" }).click();
+      const resubmitDialog = followupPage.getByRole("dialog", { name: "Review your products" });
+      await resubmitDialog.getByText(/Add more useful detail\./).waitFor();
+      await resubmitDialog.getByRole("radio", { name: "5 stars" }).click();
+      await resubmitDialog
+        .getByPlaceholder("What did you like? What could be better?")
+        .fill("Revised browser acceptance review with useful detail.");
+      const resubmittedReviewResponse = followupPage.waitForResponse(
+        (response) =>
+          response.url().includes("/api/v1/reviews/") &&
+          response.request().method() === "PATCH" &&
+          !response.url().includes("/moderate"),
+      );
+      await resubmitDialog.getByRole("button", { name: "Resubmit review" }).click();
+      assert.equal((await resubmittedReviewResponse).status(), 200);
+      await resubmitDialog.getByRole("heading", { name: "All products reviewed" }).waitFor();
+
+      await adminPage.reload({ waitUntil: "domcontentloaded" });
+      const resubmittedRow = adminPage
+        .locator("tbody tr")
+        .filter({ hasText: "QA Jollof Bowl review" });
+      await resubmittedRow.getByRole("button", { name: "View" }).click();
+      const approvalResponse = adminPage.waitForResponse(
+        (response) =>
+          response.url().includes("/moderate") && response.request().method() === "PATCH",
+      );
+      await adminPage.getByRole("dialog").getByRole("button", { name: "Accept" }).click();
+      assert.equal((await approvalResponse).status(), 200);
+      await adminContext.close();
 
       await followupPage.goto(baseUrl, { waitUntil: "domcontentloaded" });
       await followupPage.locator("#newsletter-email").fill("newsletter.browser-qa@example.test");
@@ -542,7 +882,7 @@ const runReleaseSuite = async ({
 
       assertCleanDiagnostics(diagnostics, EXPECTED_ANONYMOUS_RESPONSES);
       record.evidence.push(
-        "Updated an optional preference, opened and dismissed the eligible review dialog by keyboard, and completed synthetic newsletter signup.",
+        "Updated a preference, dismissed review reminders, exercised keyboard dismissal, review submission, rejection, resubmission and approval, and completed synthetic newsletter signup.",
       );
       await followupContext.close();
       followupContext = undefined;
