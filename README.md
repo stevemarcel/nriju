@@ -1,8 +1,6 @@
 <p align="center">
   <img src="client/public/assets/logos/nriju-logo-full-colour.png" alt="Nriju" width="260" />
 </p>
-
-<h1 align="center">Nriju</h1>
 <p align="center"><strong>A full-stack Nigerian food commerce platform</strong></p>
 <p align="center">Customer storefront · Commerce administration · Courier and pickup operations</p>
 
