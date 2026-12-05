@@ -15,7 +15,7 @@ npm run test:integration
 npm run build --prefix client
 ```
 
-- Expected baseline: 97 passing unit tests, 2 opt-in PDF tests skipped, six integration suites with 52 passing reported tests, and a successful production build. Investigate warnings or test-count changes; do not suppress failing tests.
+- Expected baseline: 106 passing unit tests, 2 opt-in PDF tests skipped, six integration suites with 52 passing reported tests, and a successful production build. Investigate warnings or test-count changes; do not suppress failing tests.
 - Perform the opt-in Chromium receipt and refund PDF tests in [phase-2-validation.md](phase-2-validation.md). Record results for the target hosting environment too.
 - Review dependency audit results separately with registry access (`npm audit` at root and `npm audit --prefix client`). Do not blindly apply `npm audit fix --force`.
 

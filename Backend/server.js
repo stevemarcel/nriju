@@ -60,6 +60,13 @@ import pickupRoutes from "./routes/pickupRoutes.js";
 import courierRoutes from "./routes/courierRoutes.js";
 
 const port = process.env.PORT || 5000;
+const browserAcceptance =
+  process.env.NODE_ENV === "test" && process.env.NRIJU_BROWSER_ACCEPTANCE === "1";
+const browserAcceptanceRunId = process.env.NRIJU_BROWSER_ACCEPTANCE_RUN_ID || "";
+
+if (browserAcceptance && !/^[a-zA-Z0-9_-]{8,120}$/.test(browserAcceptanceRunId)) {
+  throw new Error("Browser acceptance requires a valid isolated run identifier.");
+}
 
 const app = express();
 trustedClientOrigins(); // Fail fast on invalid origin configuration.
@@ -133,6 +140,14 @@ app.use("/api/v1/pickup-locations", pickupLocationRoutes);
 app.use("/api/v1/courier", courierRoutes);
 app.use("/api/v1/pickup", pickupRoutes);
 
+// ! The unguessable run identifier prevents a harness from accepting an unrelated local server.
+if (browserAcceptance) {
+  app.get("/__qa/readiness", (_req, res) => {
+    res.set("Cache-Control", "no-store");
+    res.json({ success: true, runId: browserAcceptanceRunId });
+  });
+}
+
 // Serve frontend in production - single-platform deployment
 if (process.env.NODE_ENV === "production") {
   const __dirname = path.resolve();
@@ -179,7 +194,7 @@ const startServer = async () => {
   await ensureCheckoutIndexes();
   await ensureCheckoutAttemptIndex();
 
-  app.listen(port, () => {
+  const onListening = () => {
     console.log(`Nriju server started on port ${port}`.yellow.bold);
     startNotificationWorkers();
     startAccountRecoveryWorker();
@@ -202,7 +217,11 @@ const startServer = async () => {
     setInterval(checkRefunds, 5 * 60 * 1000).unref();
     setTimeout(releaseExpiredOrders, 10_000);
     setInterval(releaseExpiredOrders, 5 * 60 * 1000).unref();
-  });
+  };
+
+  // ! Acceptance binds explicitly to loopback; normal application binding remains unchanged.
+  if (browserAcceptance) app.listen(port, "127.0.0.1", onListening);
+  else app.listen(port, onListening);
 };
 
 startServer().catch((error) => {

@@ -1,9 +1,20 @@
 import rateLimit from "express-rate-limit";
 
+// ? Permit relaxed limits only inside a runner-owned disposable test database.
+const acceptanceRateLimitsEnabled = (environment = process.env) =>
+  environment.NODE_ENV === "test" &&
+  environment.NRIJU_BROWSER_ACCEPTANCE === "1" &&
+  /^[a-zA-Z0-9_-]{8,120}$/.test(environment.NRIJU_BROWSER_ACCEPTANCE_RUN_ID || "") &&
+  /^nriju_browser_[a-f0-9]{16}$/.test(environment.MONGO_DB_NAME || "");
+
+// * Acceptance-only request ceiling for the isolated multi-role browser suite.
+const acceptanceMax = (productionMax, environment = process.env) =>
+  acceptanceRateLimitsEnabled(environment) ? 1000 : productionMax;
+
 // * Authentication rate limiter.
 export const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 10,
+  max: acceptanceMax(10),
 
   message: {
     success: false,
@@ -18,7 +29,7 @@ export const authLimiter = rateLimit({
 // * General API rate limiter.
 export const apiLimiter = rateLimit({
   windowMs: 60 * 1000,
-  max: 100,
+  max: acceptanceMax(100),
 
   message: {
     success: false,
@@ -29,3 +40,5 @@ export const apiLimiter = rateLimit({
   standardHeaders: true,
   legacyHeaders: false,
 });
+
+export { acceptanceMax, acceptanceRateLimitsEnabled };

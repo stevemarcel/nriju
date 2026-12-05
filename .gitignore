@@ -5,9 +5,15 @@ node_modules
 .env
 .sandbox-costing.json
 
+# Private development seed users
+/Backend/seed/users.js
+
 # Build outputs
 client/dist
 client/node_modules
+
+# Browser acceptance artifacts
+artifacts/browser-acceptance/
 
 # Uploads
 Backend/uploads

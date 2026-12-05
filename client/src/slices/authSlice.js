@@ -1,5 +1,5 @@
 import { createSlice, createAsyncThunk } from "@reduxjs/toolkit";
-import api from "../services/api";
+import api from "../services/api.js";
 
 // * Restore the cached user before session verification.
 const storedUser = (() => {
