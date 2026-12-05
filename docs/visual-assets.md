@@ -1,8 +1,10 @@
 # Visual Assets Guide
 
-This guide documents the Nriju visual identity, bundled media and portfolio screenshot conventions. The [README](../README.md) is the application overview and showcase; the implementation in [index.css](../client/src/styles/index.css) is the source of truth for design tokens.
+This guide documents the Nriju visual identity, bundled media and portfolio screenshot conventions. The [README](../README.md) is the application overview and showcase; the [complete screenshot gallery](screenshots/README.md) contains the image links and capture checklist. The implementation in [index.css](../client/src/styles/index.css) is the source of truth for design tokens.
 
 ## Brand identity
+
+See [Visual Asset Licensing](../ASSET-LICENSE.md) for the scope of the software license and separately identified visual assets.
 
 | Asset                      | Location relative to `client/public/assets/logos/`                                  | Usage                                          |
 | -------------------------- | ----------------------------------------------------------------------------------- | ---------------------------------------------- |
@@ -80,7 +82,7 @@ Review `client/index.html` and the manifest together when replacing icons. Prese
 
 ## Screenshot gallery
 
-The following structure is reserved for current application captures. It is a publication plan, not a claim that these screenshots have already been captured. Empty directories are not tracked by Git; the folders become part of the repository when images are added.
+The [complete screenshot gallery](screenshots/README.md) and main README contain the prepared image links. Save the 20 captures under the exact paths below; this is a publication plan, not a claim that these screenshots have already been captured. Empty directories are not tracked by Git; the folders become part of the repository when images are added.
 
 ```text
 docs/screenshots/
@@ -131,4 +133,4 @@ Reuse the [isolated browser acceptance infrastructure](commands/browser-acceptan
 
 Use fictional names, non-deliverable example addresses and synthetic orders. Do not publish credentials, authenticator QR codes or secrets, OTPs, recovery links, session tokens, real customer identities, private database or provider identifiers, or screenshots of provider dashboards containing private data. Mask any accidental sensitive detail before publication. Test-mode financial documents must retain their test labels.
 
-Once the captures exist, embed six to eight representative views in the README and link to the remaining gallery images. Do not add image links that point to nonexistent files. Retire the earlier `home.png` and `admin.png` only after reviewing their replacements and confirming that no documentation requires them.
+The main README features representative views, with additional images in a collapsible section; the [complete gallery](screenshots/README.md) includes all 20 planned captures. All image links have been prepared in advance. Before publication, verify every target exists and opens correctly on GitHub. Retire the earlier `home.png` and `admin.png` only after reviewing their replacements and confirming that no documentation requires them.

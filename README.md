@@ -5,6 +5,7 @@
 <p align="center">Customer storefront · Commerce administration · Courier and pickup operations</p>
 
 ![Status](https://img.shields.io/badge/status-portfolio%20project-9A2B21)
+[![License: MIT](https://img.shields.io/badge/license-MIT-2E7D32)](LICENSE)
 ![QA](https://img.shields.io/badge/browser%20acceptance-17%2F17-success)
 ![API](https://img.shields.io/badge/API-REST%20%2Fapi%2Fv1-9A2B21)
 ![Auth](https://img.shields.io/badge/auth-JWT%20%2B%20Google-2563EB)
@@ -27,6 +28,7 @@ Nriju models the complete shopping and operational lifecycle of a Nigerian prepa
 6. [Getting started](#getting-started)
 7. [Engineering documentation](#engineering-documentation)
 8. [Deployment](#deployment)
+9. [License](#license)
 
 ## Project overview
 
@@ -44,19 +46,128 @@ Nriju brings together a responsive food storefront and dedicated workspaces for 
 
 ## Application showcase
 
-The current screenshot gallery is being populated from the redesigned application. The earlier screenshots are not used as representations of the current UI. The following is the planned showcase, with paths relative to `docs/screenshots/`. Images will be embedded once the corresponding captures exist.
+Explore the customer storefront and dedicated administration, courier and pickup workspaces. Select any image to open its full-size version. The [complete screenshot gallery](docs/screenshots/README.md) includes all 20 planned captures, with additional account, cart, order and operational views.
 
-| Collection           | Planned screenshots                                                                      |
-| -------------------- | ---------------------------------------------------------------------------------------- |
-| Storefront           | `storefront/home.webp`, `shop.webp`, `product-detail.webp`, `cart.webp`, `checkout.webp` |
-| Customer account     | `account/dashboard.webp`, `orders.webp`                                                  |
-| Administration       | `admin/dashboard.webp`, `products.webp`, `inventory.webp`, `orders.webp`                 |
-| Staff operations     | `operations/courier.webp`, `pickup.webp`                                                 |
-| Mobile experience    | `mobile/home.webp`, `shop.webp`, `account.webp`                                          |
-| Financial documents  | `documents/receipt.webp`, `refund-confirmation.webp`                                     |
-| Transactional emails | `emails/email-verification.webp`, `order-confirmation.webp`                              |
+**Gallery publication:** The image paths below are prepared for the redesigned application. Add the corresponding WebP captures before publishing the showcase. Older screenshots are not used as current UI examples.
 
-Capture only synthetic accounts and order data. See the [Visual Assets Guide](docs/visual-assets.md#screenshot-gallery) for the gallery layout, capture standards and privacy rules.
+### Storefront
+
+<p align="center">
+  <a href="docs/screenshots/storefront/home.webp">
+    <img src="docs/screenshots/storefront/home.webp" alt="Nriju storefront homepage" width="100%" />
+  </a>
+</p>
+
+[Homepage](docs/screenshots/storefront/home.webp)
+
+<p align="center">
+  <a href="docs/screenshots/storefront/shop.webp">
+    <img src="docs/screenshots/storefront/shop.webp" alt="Product catalogue and shopping filters" width="49%" />
+  </a>
+  <a href="docs/screenshots/storefront/product-detail.webp">
+    <img src="docs/screenshots/storefront/product-detail.webp" alt="Product detail page and purchase options" width="49%" />
+  </a>
+</p>
+
+[Shop](docs/screenshots/storefront/shop.webp) · [Product details](docs/screenshots/storefront/product-detail.webp)
+
+### Administration
+
+<p align="center">
+  <a href="docs/screenshots/admin/dashboard.webp">
+    <img src="docs/screenshots/admin/dashboard.webp" alt="Administration dashboard and business summaries" width="100%" />
+  </a>
+</p>
+
+[Admin dashboard](docs/screenshots/admin/dashboard.webp)
+
+### Staff operations
+
+<p align="center">
+  <a href="docs/screenshots/operations/courier.webp">
+    <img src="docs/screenshots/operations/courier.webp" alt="Courier delivery operations workspace" width="49%" />
+  </a>
+  <a href="docs/screenshots/operations/pickup.webp">
+    <img src="docs/screenshots/operations/pickup.webp" alt="Pickup location operations workspace" width="49%" />
+  </a>
+</p>
+
+[Courier portal](docs/screenshots/operations/courier.webp) · [Pickup portal](docs/screenshots/operations/pickup.webp)
+
+### Mobile experience
+
+<p align="center">
+  <a href="docs/screenshots/mobile/home.webp">
+    <img src="docs/screenshots/mobile/home.webp" alt="Mobile storefront homepage" width="31%" />
+  </a>
+  <a href="docs/screenshots/mobile/shop.webp">
+    <img src="docs/screenshots/mobile/shop.webp" alt="Mobile product catalogue" width="31%" />
+  </a>
+  <a href="docs/screenshots/mobile/account.webp">
+    <img src="docs/screenshots/mobile/account.webp" alt="Mobile customer account" width="31%" />
+  </a>
+</p>
+
+[Homepage](docs/screenshots/mobile/home.webp) · [Shop](docs/screenshots/mobile/shop.webp) · [Account](docs/screenshots/mobile/account.webp)
+
+<details>
+<summary><strong>More application views</strong></summary>
+
+### Shopping and customer account
+
+<p align="center">
+  <a href="docs/screenshots/storefront/checkout.webp">
+    <img src="docs/screenshots/storefront/checkout.webp" alt="Checkout and fulfilment selection" width="49%" />
+  </a>
+  <a href="docs/screenshots/account/dashboard.webp">
+    <img src="docs/screenshots/account/dashboard.webp" alt="Customer account overview" width="49%" />
+  </a>
+</p>
+
+[Checkout](docs/screenshots/storefront/checkout.webp) · [Account dashboard](docs/screenshots/account/dashboard.webp)
+
+### Administration tools
+
+<p align="center">
+  <a href="docs/screenshots/admin/products.webp">
+    <img src="docs/screenshots/admin/products.webp" alt="Administration product management" width="49%" />
+  </a>
+  <a href="docs/screenshots/admin/inventory.webp">
+    <img src="docs/screenshots/admin/inventory.webp" alt="Inventory management and stock controls" width="49%" />
+  </a>
+</p>
+
+[Products](docs/screenshots/admin/products.webp) · [Inventory](docs/screenshots/admin/inventory.webp)
+
+### Financial documents
+
+<p align="center">
+  <a href="docs/screenshots/documents/receipt.webp">
+    <img src="docs/screenshots/documents/receipt.webp" alt="Test-mode payment receipt" width="49%" />
+  </a>
+  <a href="docs/screenshots/documents/refund-confirmation.webp">
+    <img src="docs/screenshots/documents/refund-confirmation.webp" alt="Test-mode refund confirmation" width="49%" />
+  </a>
+</p>
+
+[Payment receipt](docs/screenshots/documents/receipt.webp) · [Refund confirmation](docs/screenshots/documents/refund-confirmation.webp)
+
+### Transactional emails
+
+<p align="center">
+  <a href="docs/screenshots/emails/email-verification.webp">
+    <img src="docs/screenshots/emails/email-verification.webp" alt="Branded email verification message" width="49%" />
+  </a>
+  <a href="docs/screenshots/emails/order-confirmation.webp">
+    <img src="docs/screenshots/emails/order-confirmation.webp" alt="Branded order confirmation message" width="49%" />
+  </a>
+</p>
+
+[Email verification](docs/screenshots/emails/email-verification.webp) · [Order confirmation](docs/screenshots/emails/order-confirmation.webp)
+
+</details>
+
+For additional views, see the [complete screenshot gallery](docs/screenshots/README.md). Capture only synthetic data and follow the [Visual Assets Guide](docs/visual-assets.md#screenshot-gallery).
 
 ## Features
 
@@ -191,7 +302,7 @@ nriju/
   docs/
     commands/        Engineering and release procedures
     qa/              Release acceptance report
-    screenshots/     Application showcase captures
+    screenshots/     Application showcase gallery and captures
     visual-assets.md Asset and screenshot guidance
   scripts/
     browser-acceptance/  Isolated Playwright runner and fixtures
@@ -199,6 +310,8 @@ nriju/
     cleanup-eslint.config.mjs  Structural lint rules
     test-integration.mjs       Isolated MongoDB integration runner
   AGENTS.md          Repository editing standards
+  LICENSE            MIT software license
+  ASSET-LICENSE.md   Visual asset licensing scope
 ```
 
 ## Getting started
@@ -485,4 +598,6 @@ The production server serves `client/dist` and the API from one HTTPS origin. Se
 
 ## License
 
-The package manifest declares ISC. Confirm the intended distribution license before publishing; no standalone license file is included in this repository snapshot.
+The original Nriju application source code and associated software documentation are licensed under the [MIT License](LICENSE). You may use, modify and redistribute the covered software, including for commercial purposes, subject to the license conditions.
+
+The Nriju brand identity and visual assets are separately scoped; see [Visual Asset Licensing](ASSET-LICENSE.md). The software license does not grant permission to reuse separately excluded branding or media. Third-party software, fonts and media remain subject to their respective licenses; bundled notices are preserved in [Backend/vendor/staff-qr/](Backend/vendor/staff-qr/).
