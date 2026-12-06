@@ -127,7 +127,7 @@ const CourierLayout = () => {
       )}
 
       {/* Main content */}
-      <main className="min-w-0 flex-1">
+      <main className="min-w-0 flex-1 bg-background">
         <div className="p-4 sm:p-6 lg:p-10">
           <Outlet />
         </div>
