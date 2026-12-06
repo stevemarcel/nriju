@@ -137,7 +137,7 @@ export default function StaffAuthenticatorPage() {
     }
   };
   return (
-    <main className="min-h-screen bg-background-soft px-4 py-8 sm:py-12">
+    <main className="min-h-screen bg-background px-4 py-8 sm:py-12">
       <div className="mx-auto max-w-2xl space-y-5">
         {/* Navigation and logout */}
         <div className="flex flex-wrap justify-between gap-3">
