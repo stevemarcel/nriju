@@ -10,6 +10,7 @@ import {
   User,
   Shield,
   Package,
+  PackageCheck,
   LogOut,
   Search as SearchIcon,
   Heart,
@@ -245,6 +246,7 @@ const Header = () => {
                         className="nr-focus rounded-button px-3 py-2.5 text-sm text-text nr-hover-tint nr-hover-text flex items-center gap-2"
                         onClick={() => setAccountOpen(false)}
                       >
+                        <PackageCheck className="w-4 h-4 text-text-secondary" />
                         Pickup portal
                       </Link>
                     )}
