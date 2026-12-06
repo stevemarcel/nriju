@@ -14,7 +14,7 @@
 
 [![Tech stack](https://skillicons.dev/icons?i=react,vite,tailwind,redux,express,nodejs,mongodb,javascript,html,css)](#tech-stack)
 
-Nriju models the complete shopping and operational lifecycle of a Nigerian prepared and cooked food business, from browsing and checkout to inventory reservation, payment verification, delivery, pickup and post-purchase support.
+Nriju models the complete shopping and operational lifecycle of a Nigerian food retail business offering freshly prepared meals, packaged foods, dried and frozen products, cooking ingredients, snacks and beverages, from browsing and checkout to inventory reservation, payment verification, delivery, pickup and post-purchase support.
 
 **Project status:** mock portfolio application. Internal release acceptance is complete for the tested scope; production deployment is intentionally deferred. No live store or commercial availability is implied.
 
@@ -32,17 +32,17 @@ Nriju models the complete shopping and operational lifecycle of a Nigerian prepa
 
 ## Project overview
 
-Nriju brings together a responsive food storefront and dedicated workspaces for customers, administrators, couriers and pickup staff. It is designed around inventory integrity, role-aware access, reliable payment and fulfilment workflows, and a consistent visual identity.
+Nriju brings together a responsive food storefront and dedicated workspaces for customers, administrators, couriers and pickup staff. Its product catalogue spans ready-to-eat meals, everyday cooking essentials, packaged foods, dried and frozen proteins, snacks and drinks. It is designed around inventory integrity, role-aware access, reliable payment and fulfilment workflows, and a consistent visual identity.
 
-| Property                | Details                                                           |
-| ----------------------- | ----------------------------------------------------------------- |
-| Product domain          | Nigerian meals, soups, swallows, proteins and snacks              |
-| Application             | React single-page application and Express REST API                |
-| Data                    | MongoDB replica set; transactional inventory and order operations |
-| Authentication          | HTTP-only JWT cookies, Google OAuth, staff authenticators         |
-| Payments                | Paystack, pay on delivery and pay at pickup where eligible        |
-| Media and communication | Cloudinary and Brevo                                              |
-| Hosting model           | Express serves the built SPA and API on one origin                |
+| Property                | Details                                                                                                               |
+| ----------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Product domain          | Prepared meals, soups, swallows, cooking ingredients, packaged foods, dried and frozen proteins, snacks and beverages |
+| Application             | React single-page application and Express REST API                                                                    |
+| Data                    | MongoDB replica set; transactional inventory and order operations                                                     |
+| Authentication          | HTTP-only JWT cookies, Google OAuth, staff authenticators                                                             |
+| Payments                | Paystack, pay on delivery and pay at pickup where eligible                                                            |
+| Media and communication | Cloudinary and Brevo                                                                                                  |
+| Hosting model           | Express serves the built SPA and API on one origin                                                                    |
 
 ## Application showcase
 
