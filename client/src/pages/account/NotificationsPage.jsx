@@ -144,6 +144,7 @@ const NotificationsPage = () => {
               <label key={key} className="flex items-center gap-2 text-sm text-text">
                 <input
                   type="checkbox"
+                  className="nr-round-check"
                   checked={preferences.data[key]}
                   disabled={savePreferences.isPending}
                   onChange={(event) => savePreferences.mutate({ [key]: event.target.checked })}

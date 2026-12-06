@@ -233,7 +233,6 @@
   /* Compact controls keep their operational footprint. */
   .btn-compact {
     @apply min-h-7 gap-1 rounded-button px-2.5 py-1 text-xs font-medium;
-    --nr-button-bg: var(--color-background-soft);
   }
   .nr-quantity {
     @apply h-11 shrink-0 p-0;
@@ -259,6 +258,34 @@
   }
   .account-field {
     @apply min-h-11 w-full rounded-input border border-border bg-background-soft px-3 py-2.5 text-sm text-text transition-colors placeholder:text-text-secondary focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 disabled:opacity-50;
+  }
+  /* Native checkbox with the circular admin selection treatment. */
+  .nr-round-check {
+    @apply grid h-4 w-4 shrink-0 appearance-none place-content-center rounded-full border-2 border-border bg-transparent transition-colors;
+    cursor: pointer;
+  }
+  .nr-round-check:checked {
+    @apply border-primary bg-primary;
+  }
+  .nr-round-check:checked::before {
+    content: "";
+    @apply h-1.5 w-1.5 rounded-full bg-on-accent;
+  }
+  .nr-round-check:focus-visible {
+    outline: 2px solid var(--color-primary);
+    outline-offset: 3px;
+  }
+  .nr-round-check:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+  @media (forced-colors: active) {
+    .nr-round-check {
+      appearance: auto;
+    }
+    .nr-round-check:checked::before {
+      content: none;
+    }
   }
   .header-action {
     @apply items-center justify-center gap-1.5 rounded-button px-2.5 py-2 text-sm font-medium text-text;

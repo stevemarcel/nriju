@@ -27,20 +27,43 @@ import {
   CheckCircle,
   X,
   RotateCcw,
+  CreditCard,
+  Store,
+  MapPin,
+  UserRoundCheck,
+  UserRoundX,
+  Users,
+  CircleAlert,
+  Wallet,
 } from "lucide-react";
 
-// * Payment status options.
-const PAYMENT_STATUS_OPTIONS = [
-  "review",
-  "unpaid",
-  "pending",
-  "paid",
-  "failed",
-  "collected",
-  "reconciled",
-  "refunded",
+// * Fulfilment, payment and courier filter options.
+const FULFILMENT_OPTIONS = [
+  { value: "", label: "All fulfilment methods", Icon: Package, color: "text-text-muted" },
+  { value: "own", label: "Nriju own fleet", Icon: Truck, color: "text-blue-500" },
+  { value: "thirdparty", label: "Third-party delivery", Icon: MapPin, color: "text-violet-500" },
+  { value: "pickup", label: "Store pickup", Icon: Store, color: "text-cyan-500" },
 ];
 
+const PAYMENT_STATUS_OPTIONS = [
+  { value: "", label: "All payment statuses", Icon: CreditCard, color: "text-text-muted" },
+  { value: "review", label: "Under review", Icon: CircleAlert, color: "text-amber-500" },
+  { value: "unpaid", label: "Unpaid", Icon: Wallet, color: "text-text-muted" },
+  { value: "pending", label: "Pending", Icon: Clock, color: "text-amber-500" },
+  { value: "paid", label: "Paid", Icon: CheckCircle, color: "text-emerald-500" },
+  { value: "failed", label: "Failed", Icon: X, color: "text-rose-500" },
+  { value: "collected", label: "Collected", Icon: Wallet, color: "text-emerald-500" },
+  { value: "reconciled", label: "Reconciled", Icon: CheckCircle, color: "text-emerald-500" },
+  { value: "refunded", label: "Refunded", Icon: RotateCcw, color: "text-slate-500" },
+];
+
+const COURIER_OPTIONS = [
+  { value: "", label: "All courier assignments", Icon: Users, color: "text-text-muted" },
+  { value: "assigned", label: "Assigned", Icon: UserRoundCheck, color: "text-emerald-500" },
+  { value: "unassigned", label: "Unassigned", Icon: UserRoundX, color: "text-amber-500" },
+];
+
+// * Order status options.
 const STATUS_OPTIONS = [
   {
     value: "",
@@ -148,6 +171,52 @@ const STATUS_MAP = {
   },
 };
 
+// ? Render each order filter with the shared admin dropdown presentation.
+const OrderFilter = ({ options, value, onChange, label, disabled = false, align = "left" }) => {
+  // * Current option, with a safe fallback to the unfiltered state.
+  const selected = options.find((option) => option.value === value) || options[0];
+  const Icon = selected.Icon;
+
+  return (
+    <div className="min-w-0">
+      {/* Filter trigger and options */}
+      <Dropdown
+        trigger={
+          <>
+            <Icon className="mr-2 h-4 w-4 shrink-0 text-white" aria-hidden="true" />
+            <span className="min-w-0 flex-1 truncate text-left">{selected.label}</span>
+          </>
+        }
+        ariaLabel={`${label}: ${selected.label}`}
+        color="primary"
+        fullWidth
+        disabled={disabled}
+        align={align}
+        triggerClassName="[&>svg:last-child]:shrink-0"
+        menuClassName="sm:min-w-56"
+      >
+        {options.map((option) => (
+          <button
+            key={option.value}
+            type="button"
+            onClick={() => onChange(option.value)}
+            aria-pressed={value === option.value}
+            className={`flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm transition-colors nr-hover-tint ${
+              value === option.value ? "bg-primary/5 font-semibold text-primary" : "text-text"
+            }`}
+          >
+            <option.Icon className={`h-4 w-4 shrink-0 ${option.color}`} aria-hidden="true" />
+            <span className="flex-1">{option.label}</span>
+            {value === option.value && (
+              <Check className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+            )}
+          </button>
+        ))}
+      </Dropdown>
+    </div>
+  );
+};
+
 const AdminOrdersPage = () => {
   // * Refresh administrative data when relevant events arrive.
   useAdminRealtimeRefresh();
@@ -219,93 +288,49 @@ const AdminOrdersPage = () => {
           />
         }
       >
-        {/* Status Filter */}
-        <div className="relative min-w-0">
-          <Dropdown
-            trigger={
-              <>
-                {(() => {
-                  const { Icon, color } = STATUS_OPTIONS.find((s) => s.value === statusFilter);
-                  return (
-                    <Icon className={`w-4 h-4 mr-2 ${color} text-white group-hover:text-white`} />
-                  );
-                })()}
-                <span className="flex-1 text-left whitespace-nowrap">
-                  {" "}
-                  {STATUS_OPTIONS.find((s) => s.value === statusFilter).label}
-                </span>
-              </>
-            }
-            color="primary"
-            fullWidth
-            menuClassName="sm:w-48"
-          >
-            {STATUS_OPTIONS.map((s) => (
-              <button
-                key={s.value}
-                onClick={() => {
-                  setStatusFilter(s.value);
-                  setPage(1);
-                }}
-                className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-3 nr-hover-tint transition-colors ${
-                  statusFilter === s.value ? "text-primary font-semibold bg-primary/5" : "text-text"
-                }`}
-              >
-                <s.Icon className={`w-4 h-4 ${s.color}`} />
-                <span className="flex-1">{s.label}</span>
-                {statusFilter === s.value && <Check className="w-3.5 h-3.5" />}
-              </button>
-            ))}
-          </Dropdown>
-        </div>
+        {/* Status filter */}
+        <OrderFilter
+          options={STATUS_OPTIONS}
+          value={statusFilter}
+          label="Order status"
+          onChange={(value) => {
+            setStatusFilter(value);
+            setPage(1);
+          }}
+        />
         {/* Fulfilment method filter */}
-        <select
-          aria-label="Fulfilment method"
-          className="admin-field"
+        <OrderFilter
+          options={FULFILMENT_OPTIONS}
           value={deliveryMethod}
-          onChange={(e) => {
-            setDeliveryMethod(e.target.value);
+          label="Fulfilment method"
+          onChange={(value) => {
+            setDeliveryMethod(value);
             setCourierAssignment("");
             setPage(1);
           }}
-        >
-          <option value="">All fulfilment methods</option>
-          <option value="own">Nriju own fleet</option>
-          <option value="thirdparty">Third-party delivery</option>
-          <option value="pickup">Store pickup</option>
-        </select>
+        />
         {/* Payment status filter */}
-        <select
-          aria-label="Payment status"
-          className="admin-field"
+        <OrderFilter
+          options={PAYMENT_STATUS_OPTIONS}
           value={paymentStatus}
-          onChange={(e) => {
-            setPaymentStatus(e.target.value);
+          label="Payment status"
+          onChange={(value) => {
+            setPaymentStatus(value);
             setPage(1);
           }}
-        >
-          <option value="">All payment statuses</option>
-          {PAYMENT_STATUS_OPTIONS.map((s) => (
-            <option key={s} value={s}>
-              {s === "review" ? "Under review" : s.charAt(0).toUpperCase() + s.slice(1)}
-            </option>
-          ))}
-        </select>
+        />
         {/* Courier assignment filter */}
-        <select
-          aria-label="Courier assignment"
-          className="admin-field"
+        <OrderFilter
+          options={COURIER_OPTIONS}
           value={courierAssignment}
+          label="Courier assignment"
           disabled={!!deliveryMethod && deliveryMethod !== "own"}
-          onChange={(e) => {
-            setCourierAssignment(e.target.value);
+          align="right"
+          onChange={(value) => {
+            setCourierAssignment(value);
             setPage(1);
           }}
-        >
-          <option value="">All courier assignments</option>
-          <option value="assigned">Assigned</option>
-          <option value="unassigned">Unassigned</option>
-        </select>
+        />
       </AdminFilterBar>
 
       {/* Order list */}

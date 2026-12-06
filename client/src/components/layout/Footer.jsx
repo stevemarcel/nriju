@@ -19,7 +19,7 @@ const Footer = () => {
   const facebookUrl = socialProfileHref(settings?.facebook_page, "https://facebook.com");
 
   return (
-    <footer className="bg-text text-white/90">
+    <footer className="bg-text pb-[calc(5rem+env(safe-area-inset-bottom))] text-white/90 md:pb-0">
       <div className="container mx-auto px-4 py-12">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           {/* Brand */}

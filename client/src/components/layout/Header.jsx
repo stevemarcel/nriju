@@ -140,7 +140,7 @@ const Header = () => {
 
           {/* Search */}
           <form onSubmit={handleSearchSubmit} className="hidden min-w-0 items-center lg:flex">
-            <div className="flex h-11 w-full rounded-full overflow-hidden border border-border bg-background-soft p-0.5 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
+            <div className="flex h-11 w-full items-center rounded-full border border-border bg-background-soft p-0.5 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15">
               <div className="flex items-center px-3 text-text-secondary">
                 <SearchIcon className="w-4 h-4" />
               </div>
@@ -149,11 +149,12 @@ const Header = () => {
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search products ..."
-                className="min-w-0 flex-1 py-2.5 text-sm bg-transparent text-text outline-none placeholder:text-text-secondary"
+                aria-label="Search products"
+                className="h-full min-w-0 flex-1 bg-transparent text-sm text-text outline-none placeholder:text-text-secondary"
               />
               <button
                 type="submit"
-                className="btn-primary flex items-center text-sm font-semibold px-5 py-2.5 shrink-0 rounded-full"
+                className="btn-primary h-full min-h-0 shrink-0 rounded-full px-5 py-0"
               >
                 Search
               </button>
@@ -188,16 +189,17 @@ const Header = () => {
                       );
                       setHelpOpen(false);
                     }}
-                    className="header-action header-account flex min-h-10 gap-1 rounded-full border border-primary/15 px-2 py-1"
+                    aria-label="Account menu"
+                    className="header-action header-account flex h-10 w-10 shrink-0 gap-1 rounded-full border border-primary/15 p-0 md:h-auto md:min-h-10 md:w-auto md:px-2 md:py-1"
                   >
                     {user?.avatar ? (
                       <img
                         src={user.avatar}
                         alt={user.name}
-                        className="w-8 h-8 md:w-6 md:h-6 rounded-full object-cover ring-2 ring-border"
+                        className="h-8 w-8 shrink-0 rounded-full object-cover md:h-6 md:w-6 md:ring-2 md:ring-border"
                       />
                     ) : (
-                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary font-heading font-bold text-sm ring-2 ring-border">
+                      <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 font-heading text-sm font-bold text-primary md:h-6 md:w-6 md:ring-2 md:ring-border">
                         {user?.name?.charAt(0).toUpperCase() || "U"}
                       </div>
                     )}

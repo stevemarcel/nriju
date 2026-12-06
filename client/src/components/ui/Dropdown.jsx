@@ -193,7 +193,7 @@ const Dropdown = ({
       : color === "surface"
         ? `bg-surface nr-hover-tint ${noBorder ? "" : "border border-border"}`
         : color === "table"
-          ? `bg-surface nr-hover-warning text-text-muted nr-hover-warning-text ${noBorder ? "" : "border border-border"}`
+          ? `bg-transparent nr-hover-warning text-text-secondary nr-hover-warning-text ${noBorder ? "" : "border border-border"}`
           : color === "muted"
             ? `bg-primary/5 nr-hover-tint ${noBorder ? "" : "border border-border"}`
             : "bg-primary text-white nr-hover-primary";
@@ -229,7 +229,7 @@ const Dropdown = ({
   return (
     <div
       ref={wrapperRef}
-      onMouseEnter={portal && openOnHover ? () => setOpen(true) : undefined}
+      onMouseEnter={portal && openOnHover && !disabled ? () => setOpen(true) : undefined}
       onMouseLeave={
         portal && openOnHover
           ? (e) => {
@@ -250,7 +250,7 @@ const Dropdown = ({
         type="button"
         aria-label={ariaLabel}
         aria-haspopup={menuRole || "menu"}
-        aria-expanded={open}
+        aria-expanded={!disabled && open}
         disabled={disabled}
         onClick={() => setOpen((o) => !o)}
         className={`flex items-center gap-0.5 px-3 py-2 rounded-lg ${color === "table" ? "text-xs" : "text-sm"} font-medium transition-colors text-left ${triggerClass} ${
@@ -269,7 +269,7 @@ const Dropdown = ({
       </button>
 
       {/* Original hover bridge for non-portaled dropdowns */}
-      {!portal && (
+      {!portal && !disabled && (
         <div
           className={`absolute left-0 w-full h-1.5 ${
             direction === "down" ? "top-full" : "bottom-full"
@@ -278,10 +278,11 @@ const Dropdown = ({
       )}
 
       {/* Inline menu */}
-      {!portal && menu}
+      {!portal && !disabled && menu}
 
       {/* Render the menu outside the scrollable table */}
       {portal &&
+        !disabled &&
         open &&
         typeof document !== "undefined" &&
         createPortal(
