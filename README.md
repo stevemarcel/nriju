@@ -46,9 +46,9 @@ Nriju brings together a responsive food storefront and dedicated workspaces for 
 
 ## Application showcase
 
-Explore the customer storefront and dedicated administration, courier and pickup workspaces. Select any image to open its full-size version. The [complete screenshot gallery](docs/screenshots/README.md) includes all 20 planned captures, with additional account, cart, order and operational views.
+Explore the customer storefront and dedicated administration, courier and pickup workspaces. Select any image to open its full-size version. The [complete screenshot gallery](docs/screenshots/README.md) contains all 22 committed captures across seven collections, including storefront, account, administration, staff operations, mobile views, financial documents and transactional emails.
 
-**Gallery publication:** The image paths below are prepared for the redesigned application. Add the corresponding WebP captures before publishing the showcase. Older screenshots are not used as current UI examples.
+**Gallery status:** All 22 screenshot files are present in the repository. The gallery documents the redesigned application; file presence does not imply visual or privacy clearance. Use synthetic data only and retain test-mode markings on financial documents.
 
 ### Storefront
 
@@ -126,6 +126,28 @@ Explore the customer storefront and dedicated administration, courier and pickup
 
 [Checkout](docs/screenshots/storefront/checkout.webp) · [Account dashboard](docs/screenshots/account/dashboard.webp)
 
+<p align="center">
+  <a href="docs/screenshots/storefront/cart.webp">
+    <img src="docs/screenshots/storefront/cart.webp" alt="Shopping cart and order totals" width="49%" />
+  </a>
+  <a href="docs/screenshots/storefront/cart-drawer.webp">
+    <img src="docs/screenshots/storefront/cart-drawer.webp" alt="Shopping cart drawer" width="49%" />
+  </a>
+</p>
+
+[Cart](docs/screenshots/storefront/cart.webp) · [Cart drawer](docs/screenshots/storefront/cart-drawer.webp)
+
+<p align="center">
+  <a href="docs/screenshots/storefront/checkout-pickup.webp">
+    <img src="docs/screenshots/storefront/checkout-pickup.webp" alt="Checkout with pickup fulfilment selected" width="49%" />
+  </a>
+  <a href="docs/screenshots/account/orders.webp">
+    <img src="docs/screenshots/account/orders.webp" alt="Customer order history and order actions" width="49%" />
+  </a>
+</p>
+
+[Pickup checkout](docs/screenshots/storefront/checkout-pickup.webp) · [Order history](docs/screenshots/account/orders.webp)
+
 ### Administration tools
 
 <p align="center">
@@ -138,6 +160,14 @@ Explore the customer storefront and dedicated administration, courier and pickup
 </p>
 
 [Products](docs/screenshots/admin/products.webp) · [Inventory](docs/screenshots/admin/inventory.webp)
+
+<p align="center">
+  <a href="docs/screenshots/admin/orders.webp">
+    <img src="docs/screenshots/admin/orders.webp" alt="Administration order management" width="100%" />
+  </a>
+</p>
+
+[Orders](docs/screenshots/admin/orders.webp)
 
 ### Financial documents
 

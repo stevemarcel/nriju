@@ -2,20 +2,20 @@
 
 [Back to project README](../../README.md) · [Visual Assets Guide](../visual-assets.md) · [Visual asset licensing](../../ASSET-LICENSE.md)
 
-A visual reference for the redesigned Nriju application. Select an image to open the full-size WebP. All paths are relative to this gallery. The 20 screenshot targets are prepared; add the actual captures at these exact locations before publishing. Use synthetic data only.
+A visual reference for the redesigned Nriju application. Select an image to open the full-size WebP. All paths are relative to this gallery. The gallery contains 22 committed screenshot files across seven collections. Use synthetic data only. File presence is verified separately from visual quality and privacy review.
 
 ## Capture index
 
 | Collection                                    | Capture count |
 | --------------------------------------------- | ------------: |
-| [Storefront](#storefront)                     |             5 |
+| [Storefront](#storefront)                     |             7 |
 | [Customer account](#customer-account)         |             2 |
 | [Administration](#administration)             |             4 |
 | [Staff operations](#staff-operations)         |             2 |
 | [Mobile experience](#mobile-experience)       |             3 |
 | [Financial documents](#financial-documents)   |             2 |
 | [Transactional emails](#transactional-emails) |             2 |
-| **Total**                                     |        **20** |
+| **Total**                                     |        **22** |
 
 ## Storefront
 
@@ -42,12 +42,23 @@ A visual reference for the redesigned Nriju application. Select an image to open
   <a href="storefront/cart.webp">
     <img src="storefront/cart.webp" alt="Shopping cart and order totals" width="49%" />
   </a>
-  <a href="storefront/checkout.webp">
-    <img src="storefront/checkout.webp" alt="Checkout and fulfilment selection" width="49%" />
+  <a href="storefront/cart-drawer.webp">
+    <img src="storefront/cart-drawer.webp" alt="Shopping cart drawer" width="49%" />
   </a>
 </p>
 
-[Cart](storefront/cart.webp) · [Checkout](storefront/checkout.webp)
+[Cart](storefront/cart.webp) · [Cart drawer](storefront/cart-drawer.webp)
+
+<p align="center">
+  <a href="storefront/checkout.webp">
+    <img src="storefront/checkout.webp" alt="Checkout and fulfilment selection" width="49%" />
+  </a>
+  <a href="storefront/checkout-pickup.webp">
+    <img src="storefront/checkout-pickup.webp" alt="Checkout with pickup fulfilment selected" width="49%" />
+  </a>
+</p>
+
+[Checkout](storefront/checkout.webp) · [Pickup checkout](storefront/checkout-pickup.webp)
 
 ## Customer account
 
@@ -148,47 +159,56 @@ A visual reference for the redesigned Nriju application. Select an image to open
 
 ## Publication checklist
 
-Capture each view at a consistent viewport and use lowercase filenames. The exact paths are listed below, relative to the repository root. These unchecked items represent planned captures, not completed tests.
+All 22 files below are present in the repository at the listed paths. Checked items confirm file presence only, not visual inspection, privacy clearance, or completed tests.
 
 ### Storefront
 
-- [ ] `docs/screenshots/storefront/home.webp`
-- [ ] `docs/screenshots/storefront/shop.webp`
-- [ ] `docs/screenshots/storefront/product-detail.webp`
-- [ ] `docs/screenshots/storefront/cart.webp`
-- [ ] `docs/screenshots/storefront/checkout.webp`
+- [x] `docs/screenshots/storefront/home.webp`
+- [x] `docs/screenshots/storefront/shop.webp`
+- [x] `docs/screenshots/storefront/product-detail.webp`
+- [x] `docs/screenshots/storefront/cart.webp`
+- [x] `docs/screenshots/storefront/cart-drawer.webp`
+- [x] `docs/screenshots/storefront/checkout.webp`
+- [x] `docs/screenshots/storefront/checkout-pickup.webp`
 
 ### Customer account
 
-- [ ] `docs/screenshots/account/dashboard.webp`
-- [ ] `docs/screenshots/account/orders.webp`
+- [x] `docs/screenshots/account/dashboard.webp`
+- [x] `docs/screenshots/account/orders.webp`
 
 ### Administration
 
-- [ ] `docs/screenshots/admin/dashboard.webp`
-- [ ] `docs/screenshots/admin/products.webp`
-- [ ] `docs/screenshots/admin/inventory.webp`
-- [ ] `docs/screenshots/admin/orders.webp`
+- [x] `docs/screenshots/admin/dashboard.webp`
+- [x] `docs/screenshots/admin/products.webp`
+- [x] `docs/screenshots/admin/inventory.webp`
+- [x] `docs/screenshots/admin/orders.webp`
 
 ### Staff operations
 
-- [ ] `docs/screenshots/operations/courier.webp`
-- [ ] `docs/screenshots/operations/pickup.webp`
+- [x] `docs/screenshots/operations/courier.webp`
+- [x] `docs/screenshots/operations/pickup.webp`
 
 ### Mobile experience
 
-- [ ] `docs/screenshots/mobile/home.webp`
-- [ ] `docs/screenshots/mobile/shop.webp`
-- [ ] `docs/screenshots/mobile/account.webp`
+- [x] `docs/screenshots/mobile/home.webp`
+- [x] `docs/screenshots/mobile/shop.webp`
+- [x] `docs/screenshots/mobile/account.webp`
 
 ### Financial documents
 
-- [ ] `docs/screenshots/documents/receipt.webp`
-- [ ] `docs/screenshots/documents/refund-confirmation.webp`
+- [x] `docs/screenshots/documents/receipt.webp`
+- [x] `docs/screenshots/documents/refund-confirmation.webp`
 
 ### Transactional emails
 
-- [ ] `docs/screenshots/emails/email-verification.webp`
-- [ ] `docs/screenshots/emails/order-confirmation.webp`
+- [x] `docs/screenshots/emails/email-verification.webp`
+- [x] `docs/screenshots/emails/order-confirmation.webp`
 
-Review every capture for private information, clipped content and misleading data. Preserve test-mode markings in financial documents. Follow the [capture standards and privacy rules](../visual-assets.md#capture-standards).
+### Visual quality and privacy review
+
+- [ ] Review every capture for private information, clipped content and misleading data.
+- [ ] Confirm that synthetic data is used and no private customer or staff information is visible.
+- [ ] Preserve test-mode markings in financial documents.
+- [ ] Confirm that all images render correctly on GitHub.
+
+Follow the [capture standards and privacy rules](../visual-assets.md#capture-standards). Update these checks only after the corresponding review has been completed.
