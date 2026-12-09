@@ -1,7 +1,7 @@
 {
   "name": "nriju",
   "version": "1.0.0",
-  "description": "Nriju - Nigerian prepared & cooked food store",
+  "description": "Nriju - Full-stack Nigerian food commerce and business management platform",
   "type": "module",
   "main": "Backend/server.js",
   "scripts": {
