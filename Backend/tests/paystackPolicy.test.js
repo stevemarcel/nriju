@@ -1,12 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import https from "node:https";
+import { EventEmitter } from "node:events";
 import {
   assessCharge,
   successfulDisposition,
   mayReleaseStock,
   paymentState,
   expectedDomain,
+  assertPaystackConfiguration,
+  paystackTestOnly,
 } from "../utils/paystackPolicy.js";
+import { paystackRequest } from "../services/paystackGateway.js";
 import { makeReceipt } from "../utils/paymentReceipt.js";
 import { renderReceiptDocument } from "../services/receiptDocument.js";
 import { paymentReceiptEmail } from "../services/emailTemplates.js";
@@ -92,7 +97,8 @@ test("wrong reference, order, customer, currency, domain, total, method or missi
   assert.equal(assess({}, { paymentMethod: "pay_at_pickup" }).status, "review");
   assert.equal(assess({}, {}, { amount: 1 }).status, "review");
   assert.equal(expectedDomain("sk_test_demo"), "test");
-  assert.equal(expectedDomain("sk_live_demo"), "live");
+  assert.equal(expectedDomain("sk_live_demo", { PAYSTACK_TEST_ONLY: "true" }), null);
+  assert.equal(expectedDomain("sk_live_demo", { PAYSTACK_TEST_ONLY: "false" }), "live");
   assert.equal(expectedDomain(""), null);
 });
 test("pending and processing are not failed, verified failed/abandoned are terminal unpaid, unknown statuses need review", () => {
@@ -162,5 +168,91 @@ test("fee-aware receipt keeps order total and shows actual paid amount and test 
     assert.match(html, /175\.20/);
     assert.match(html, /4,837\.50/);
     assert.match(html, /Test transaction/);
+  }
+});
+
+test("test-only startup rejects live, malformed and missing production keys", () => {
+  assert.equal(paystackTestOnly({}), true);
+  assert.equal(paystackTestOnly({ PAYSTACK_TEST_ONLY: "false" }), false);
+  assert.doesNotThrow(() => assertPaystackConfiguration({ NODE_ENV: "test" }));
+  assert.doesNotThrow(() =>
+    assertPaystackConfiguration({
+      NODE_ENV: "production",
+      PAYSTACK_TEST_ONLY: "true",
+      PAYSTACK_SECRET_KEY: "sk_test_fixture",
+      PAYSTACK_PUBLIC_KEY: "pk_test_fixture",
+    }),
+  );
+  const invalid = ["", "sk_live_fixture", "sk_test_", "sk_test_bad key", "invalid"];
+  for (const secret of invalid) {
+    assert.throws(() =>
+      assertPaystackConfiguration({ NODE_ENV: "production", PAYSTACK_SECRET_KEY: secret }),
+    );
+  }
+  assert.throws(() => assertPaystackConfiguration({ PAYSTACK_SECRET_KEY: "sk_live_fixture" }));
+  assert.throws(() => assertPaystackConfiguration({ PAYSTACK_PUBLIC_KEY: "pk_live_fixture" }));
+  assert.throws(() => assertPaystackConfiguration({ PAYSTACK_TEST_ONLY: "yes" }));
+  assert.doesNotThrow(() =>
+    assertPaystackConfiguration({
+      NODE_ENV: "production",
+      PAYSTACK_TEST_ONLY: "false",
+      PAYSTACK_SECRET_KEY: "sk_live_fixture",
+      PAYSTACK_PUBLIC_KEY: "pk_live_fixture",
+    }),
+  );
+});
+
+test("test-only mode blocks live requests and evidence; disabling it preserves live support", async (t) => {
+  const previousFlag = process.env.PAYSTACK_TEST_ONLY;
+  const previousSecret = process.env.PAYSTACK_SECRET_KEY;
+  // ! Stub the transport for both modes. Never contact Paystack in this regression test.
+  const request = t.mock.method(https, "request", (options, callback) => {
+    assert.equal(options.hostname, "api.paystack.co");
+    assert.equal(options.headers.Authorization, "Bearer sk_live_fixture");
+    const outgoing = new EventEmitter();
+    outgoing.setTimeout = () => {};
+    outgoing.end = () => {
+      const response = new EventEmitter();
+      response.setEncoding = () => {};
+      callback(response);
+      response.emit("data", JSON.stringify({ status: true }));
+      response.emit("end");
+    };
+    return outgoing;
+  });
+  try {
+    process.env.PAYSTACK_TEST_ONLY = "true";
+    process.env.PAYSTACK_SECRET_KEY = "sk_live_fixture";
+    assert.equal(expectedDomain(), null);
+    assert.equal(
+      assessCharge(payment, order, { ...gateway, domain: "live" }, "live").status,
+      "review",
+    );
+    await assert.rejects(
+      paystackRequest({ path: "/transaction/initialize", method: "POST" }),
+      /test credentials/,
+    );
+    await assert.rejects(paystackRequest({ path: "/refund", method: "POST" }), /test credentials/);
+    await assert.rejects(
+      paystackRequest({ path: "/transaction/verify/fixture" }),
+      /test credentials/,
+    );
+    assert.equal(request.mock.callCount(), 0);
+
+    process.env.PAYSTACK_TEST_ONLY = "false";
+    assert.equal(expectedDomain(), "live");
+    assert.equal(
+      assessCharge(payment, order, { ...gateway, domain: "live" }, "live").status,
+      "success",
+    );
+    assert.deepEqual(await paystackRequest({ path: "/transaction/verify/fixture" }), {
+      status: true,
+    });
+    assert.equal(request.mock.callCount(), 1);
+  } finally {
+    if (previousFlag === undefined) delete process.env.PAYSTACK_TEST_ONLY;
+    else process.env.PAYSTACK_TEST_ONLY = previousFlag;
+    if (previousSecret === undefined) delete process.env.PAYSTACK_SECRET_KEY;
+    else process.env.PAYSTACK_SECRET_KEY = previousSecret;
   }
 });

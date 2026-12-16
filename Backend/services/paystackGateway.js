@@ -1,10 +1,16 @@
 import https from "node:https";
+import { expectedDomain, paystackTestOnly } from "../utils/paystackPolicy.js";
 
 // ? Contact the fixed Paystack host with bounded response size and request timeout.
 export const paystackRequest = ({ path, method = "GET", body }) =>
   new Promise((resolve, reject) => {
     const secret = process.env.PAYSTACK_SECRET_KEY;
     if (!secret) return reject(new Error("Paystack is not configured."));
+    if (paystackTestOnly() && expectedDomain(secret) !== "test") {
+      return reject(
+        new Error("Paystack test credentials are required. Live payments are disabled."),
+      );
+    }
     const request = https.request(
       {
         hostname: "api.paystack.co",

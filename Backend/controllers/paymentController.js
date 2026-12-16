@@ -79,6 +79,7 @@ const initializePayment = asyncHandler(async (req, res) => {
     order.status !== "pending"
   )
     return res.json({ success: true, data: result(order) });
+  if (!expectedDomain()) fail("Paystack payment credentials are not configured or permitted.", 503);
   try {
     order = await refreshOrderPayments(order._id);
   } catch (error) {
@@ -325,7 +326,7 @@ const handleWebhook = asyncHandler(async (req, res) => {
   const secret = process.env.PAYSTACK_SECRET_KEY;
   const signature = req.get("x-paystack-signature") || "";
   const expected =
-    secret && req.rawBody
+    expectedDomain(secret || "") && req.rawBody
       ? crypto.createHmac("sha512", secret).update(req.rawBody).digest("hex")
       : "";
   if (

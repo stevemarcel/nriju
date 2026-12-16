@@ -26,6 +26,7 @@ import {
   Truck,
 } from "lucide-react";
 import { AccountPageHeader, AccountSection } from "../../components/account/AccountShell";
+import DemoNotice from "../../components/layout/DemoNotice";
 import api from "../../services/api";
 import { getCartItemProductId } from "../../slices/cartSlice";
 import { useAppSelector } from "../../store/store";
@@ -883,6 +884,8 @@ const CheckoutPage = () => {
 
   return (
     <main className="min-h-screen bg-background-soft">
+      {/* Portfolio disclaimer */}
+      <DemoNotice />
       {/* Checkout header */}
       <div className="border-b border-border-soft bg-background">
         <div className="mx-auto flex min-h-16 max-w-7xl items-center justify-between gap-3 px-3 sm:px-6 lg:px-8">

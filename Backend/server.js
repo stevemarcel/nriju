@@ -15,6 +15,7 @@ import cookieParser from "cookie-parser";
 import passport from "passport";
 
 import { trustedClientOrigins, requireTrustedOrigin } from "./utils/trustedOrigins.js";
+import { assertPaystackConfiguration } from "./utils/paystackPolicy.js";
 import connectDB from "./config/db.js";
 import "./config/passport.js";
 import { notFound, errorHandler } from "./middleware/error.js";
@@ -67,6 +68,8 @@ const browserAcceptanceRunId = process.env.NRIJU_BROWSER_ACCEPTANCE_RUN_ID || ""
 if (browserAcceptance && !/^[a-zA-Z0-9_-]{8,120}$/.test(browserAcceptanceRunId)) {
   throw new Error("Browser acceptance requires a valid isolated run identifier.");
 }
+
+assertPaystackConfiguration();
 
 const app = express();
 trustedClientOrigins(); // Fail fast on invalid origin configuration.

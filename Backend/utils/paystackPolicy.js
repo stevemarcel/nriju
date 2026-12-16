@@ -1,11 +1,42 @@
 // All amounts are integer kobo. Accept only the initialized order amount or a
 // provider-confirmed customer-borne fee, never an arbitrary overpayment.
 const money = (n) => Number.isSafeInteger(n) && n >= 0;
-export const expectedDomain = (key = process.env.PAYSTACK_SECRET_KEY || "") =>
-  key.startsWith("sk_test_") ? "test" : key.startsWith("sk_live_") ? "live" : null;
+// ! Only an explicit false value permits live payments.
+export const paystackTestOnly = (env = process.env) => env.PAYSTACK_TEST_ONLY !== "false";
+
+export const expectedDomain = (key = process.env.PAYSTACK_SECRET_KEY || "", env = process.env) => {
+  if (typeof key !== "string") return null;
+  if (/^sk_test_\S+$/.test(key)) return "test";
+  if (!paystackTestOnly(env) && /^sk_live_\S+$/.test(key)) return "live";
+  return null;
+};
+
+// ? Validate the configured safeguard before startup; isolated tests may omit the provider.
+export const assertPaystackConfiguration = (env = process.env) => {
+  const flag = env.PAYSTACK_TEST_ONLY;
+  if (flag !== undefined && flag !== "true" && flag !== "false") {
+    throw new Error("PAYSTACK_TEST_ONLY must be true or false.");
+  }
+  if (!paystackTestOnly(env)) return;
+
+  const secret = env.PAYSTACK_SECRET_KEY;
+  const publicKey = env.PAYSTACK_PUBLIC_KEY;
+  if ((secret || env.NODE_ENV === "production") && expectedDomain(secret || "", env) !== "test") {
+    throw new Error("PAYSTACK_TEST_ONLY requires a Paystack test secret key (sk_test_).");
+  }
+  if (publicKey && !/^pk_test_\S+$/.test(publicKey)) {
+    throw new Error("PAYSTACK_TEST_ONLY requires a test public key (pk_test_) when supplied.");
+  }
+};
 export const terminalUnpaid = (status) => ["failed", "abandoned"].includes(status);
 export function assessCharge(payment, order, data, domain = expectedDomain()) {
-  if (!data || data.reference !== payment.paystackRef || !domain || data.domain !== domain)
+  if (
+    !data ||
+    data.reference !== payment.paystackRef ||
+    !domain ||
+    (domain === "live" && paystackTestOnly()) ||
+    data.domain !== domain
+  )
     return { status: "review", reason: "reference_or_environment_mismatch" };
   if (data.status !== "success") {
     if (terminalUnpaid(data.status)) return { status: data.status };
