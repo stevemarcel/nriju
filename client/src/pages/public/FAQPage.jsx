@@ -207,7 +207,10 @@ const FAQPage = () => {
       {/* Browse by topic */}
       <div className="mx-auto w-full max-w-screen-2xl px-4 pt-6 sm:px-6">
         <ShowcasePolicyNotice>
-          Commercial FAQ answers describe a fictional food retailer. Prices, offers, charges, refunds, deliveries, pickup locations and business contact details are illustrative. Account registration and security features are real. Use test payment details and fictional delivery information.
+          Commercial FAQ answers describe a fictional food retailer. Prices, offers, charges,
+          refunds, deliveries, pickup locations and business contact details are illustrative.
+          Account registration and security features are real. Use test payment details and
+          fictional delivery information.
         </ShowcasePolicyNotice>
       </div>
 

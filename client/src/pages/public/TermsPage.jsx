@@ -41,7 +41,9 @@ const TermsPage = () => {
     >
       <section className="mx-auto max-w-4xl">
         <ShowcasePolicyNotice>
-          Nriju is a portfolio demonstration, not an operating food store. Orders, prices, VAT, delivery and pickup are simulated. Payments use the real Paystack API in test mode only; do not enter real card details.
+          Nriju is a portfolio demonstration, not an operating food store. Orders, prices, VAT,
+          delivery and pickup are simulated. Payments use the real Paystack API in test mode only;
+          do not enter real card details.
         </ShowcasePolicyNotice>
         {/* Terms overview */}
         <div className="grid sm:grid-cols-3 gap-6 mb-12">
@@ -69,12 +71,10 @@ const TermsPage = () => {
             </p>
             <p>
               Test orders do not create a purchase or delivery agreement. The showcase may be
-              unavailable or reset as part of maintenance. Real account data is handled as
-              described in our privacy policy.
+              unavailable or reset as part of maintenance. Real account data is handled as described
+              in our privacy policy.
             </p>
-            <p>
-              Nothing in these terms limits rights that cannot lawfully be excluded.
-            </p>
+            <p>Nothing in these terms limits rights that cannot lawfully be excluded.</p>
           </div>
         </div>
 

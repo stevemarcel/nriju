@@ -78,7 +78,9 @@ const ContactPage = () => {
 
       <div className="mx-auto w-full max-w-screen-2xl px-4 pt-6 sm:px-6">
         <ShowcasePolicyNotice>
-          The business contact details, location and opening hours below illustrate a fictional storefront. Do not use them to place orders or visit a kitchen. For technical feedback or privacy requests, use the project maintainer contact.
+          The business contact details, location and opening hours below illustrate a fictional
+          storefront. Do not use them to place orders or visit a kitchen. For technical feedback or
+          privacy requests, use the project maintainer contact.
         </ShowcasePolicyNotice>
         <a href="mailto:just.stevemarcel@gmail.com" className="btn-outline mb-4">
           Contact the project maintainer

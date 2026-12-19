@@ -113,7 +113,9 @@ const DeliveryPage = () => {
 
       <div className="mx-auto w-full max-w-screen-2xl px-4 pt-6 sm:px-6">
         <ShowcasePolicyNotice>
-          Delivery areas, fees, preparation times, couriers and pickup locations are illustrative. You can simulate fulfilment in the app, but no food is prepared, dispatched or collected. Do not travel to a listed pickup location for a test order.
+          Delivery areas, fees, preparation times, couriers and pickup locations are illustrative.
+          You can simulate fulfilment in the app, but no food is prepared, dispatched or collected.
+          Do not travel to a listed pickup location for a test order.
         </ShowcasePolicyNotice>
       </div>
 

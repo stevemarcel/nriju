@@ -81,7 +81,9 @@ export default function HelpPage() {
       }
     >
       <ShowcasePolicyNotice>
-        This help centre describes simulated shopping and fulfilment workflows. Account access, security notifications and technical support concern the actual demonstration. Never share passwords, one-time codes or real payment credentials.
+        This help centre describes simulated shopping and fulfilment workflows. Account access,
+        security notifications and technical support concern the actual demonstration. Never share
+        passwords, one-time codes or real payment credentials.
       </ShowcasePolicyNotice>
       {/* Help topics heading */}
       <PublicSectionTitle

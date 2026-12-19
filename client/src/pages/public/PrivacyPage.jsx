@@ -38,9 +38,9 @@ const PrivacyPage = () => (
   >
     <section className="mx-auto max-w-4xl">
       <ShowcasePolicyNotice>
-        Commercial activity is simulated, but account data, Google authentication and email
-        delivery are real. Use fictional names for delivery recipients, fictional addresses and
-        test payment details when exploring checkout.
+        Commercial activity is simulated, but account data, Google authentication and email delivery
+        are real. Use fictional names for delivery recipients, fictional addresses and test payment
+        details when exploring checkout.
       </ShowcasePolicyNotice>
       <div className="account-card space-y-6 sm:p-8">
         {PRIVACY_SECTIONS.map(({ title, body }) => (

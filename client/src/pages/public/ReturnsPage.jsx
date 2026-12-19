@@ -99,7 +99,8 @@ const ReturnsPage = () => {
       <section className="py-10 px-4 sm:px-6 sm:py-14">
         <div className="mx-auto w-full max-w-screen-2xl">
           <ShowcasePolicyNotice>
-            All returns, replacements and refunds described here are demonstration scenarios. No goods are shipped or collected, and Paystack test refunds do not return real money.
+            All returns, replacements and refunds described here are demonstration scenarios. No
+            goods are shipped or collected, and Paystack test refunds do not return real money.
           </ShowcasePolicyNotice>
           <div className="grid sm:grid-cols-3 gap-6 mb-12">
             {FEATURES.map((c) => {

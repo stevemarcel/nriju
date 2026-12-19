@@ -71,7 +71,8 @@ const AboutPage = () => {
 
       <div className="mx-auto w-full max-w-screen-2xl px-4 pt-6 sm:px-6">
         <ShowcasePolicyNotice>
-          The brand story, food imagery and operating model below are fictional examples created for this portfolio project. Nriju is not an operating kitchen or food retailer.
+          The brand story, food imagery and operating model below are fictional examples created for
+          this portfolio project. Nriju is not an operating kitchen or food retailer.
         </ShowcasePolicyNotice>
       </div>
 

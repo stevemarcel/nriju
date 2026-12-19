@@ -118,7 +118,9 @@ const Footer = () => {
           {/* Contact */}
           <div>
             <h4 className="font-heading font-semibold mb-4">Example business details</h4>
-            <p className="mb-3 text-xs text-white/75">Illustrative contact details and hours, not an operating store.</p>
+            <p className="mb-3 text-xs text-white/75">
+              Illustrative contact details and hours, not an operating store.
+            </p>
             <ul className="space-y-3 text-sm">
               <li className="flex items-start gap-2">
                 <MapPin className="w-4 h-4 mt-0.5 shrink-0 text-secondary" />
