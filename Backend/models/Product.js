@@ -110,11 +110,10 @@ const productSchema = new mongoose.Schema(
 
 // Auto-generate slug from name on create (auto + admin override). Runs on
 // save/create, NOT on insertMany - seeding must use create() so this fires.
-productSchema.pre("save", function (next) {
+productSchema.pre("save", function () {
   if (this.isModified("name") && !this.slug) {
     this.slug = slugify(this.name);
   }
-  next();
 });
 
 productSchema.index({ name: "text", description: "text", tags: "text" });

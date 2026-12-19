@@ -38,9 +38,8 @@ const cartSchema = new mongoose.Schema(
   { timestamps: true },
 );
 
-cartSchema.pre("save", function (next) {
+cartSchema.pre("save", function () {
   this.updatedAt = new Date();
-  next();
 });
 
 export default mongoose.model("Cart", cartSchema);

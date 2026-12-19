@@ -25,11 +25,10 @@ const categorySchema = new mongoose.Schema(
 );
 
 // Auto-generate slug from name on create (auto + admin override pattern)
-categorySchema.pre("save", function (next) {
+categorySchema.pre("save", function () {
   if (this.isModified("name") && !this.slug) {
     this.slug = slugify(this.name);
   }
-  next();
 });
 
 export default mongoose.model("Category", categorySchema);
