@@ -10,6 +10,7 @@ test(
   { skip: !uri },
   async (t) => {
     process.env.JWT_SECRET = randomBytes(32).toString("hex");
+    process.env.SESSION_SECRET = randomBytes(32).toString("hex");
     process.env.SALT = "4";
     process.env.CLIENT_URL = "http://localhost:5173";
     // No gateway calls are needed for these fixture orders.
@@ -17,6 +18,7 @@ test(
     delete process.env.BREVO_API_KEY;
     const { default: mongoose } = await import("mongoose");
     const { default: express } = await import("express");
+    const { createOAuthSession } = await import("../config/oauthSession.js");
     const { default: User, ensureSingleSuperAdminIndex } = await import("../models/User.js");
     const { default: Product } = await import("../models/Product.js");
     const { default: Category } = await import("../models/Category.js");
@@ -65,6 +67,16 @@ test(
         });
       const app = express();
       app.use(express.json());
+      // Two independently initialized stores must recover the same OAuth session.
+      app.use("/test/oauth-a", await createOAuthSession());
+      app.use("/test/oauth-b", await createOAuthSession());
+      app.get("/test/oauth-a/start", (req, res) => {
+        req.session.oauthProbe = "fixture-state";
+        res.json({ success: true });
+      });
+      app.get("/test/oauth-b/read", (req, res) => {
+        res.json({ state: req.session.oauthProbe ?? null });
+      });
       app.post("/test/logout", logout);
       app.post("/test/reset", resetPassword);
       app.get("/test/session", auth, (_req, res) => res.json({ success: true }));
@@ -97,6 +109,32 @@ test(
         });
         return { status: response.status, body: await response.json() };
       };
+      await t.test("OAuth sessions persist across store instances and expire safely", async () => {
+        const collection = mongoose.connection.db.collection("oauth_sessions");
+        const indexes = await collection.indexes();
+        assert.ok(indexes.some((index) => index.key.expires === 1 && index.expireAfterSeconds === 0));
+
+        const started = await fetch(`${base}/test/oauth-a/start`);
+        assert.equal(started.status, 200);
+        const setCookie = started.headers.get("set-cookie");
+        assert.ok(setCookie);
+        assert.match(setCookie, /HttpOnly/i);
+        assert.match(setCookie, /SameSite=Lax/i);
+        const cookie = setCookie.split(";")[0];
+
+        const read = () => fetch(`${base}/test/oauth-b/read`, { headers: { cookie } });
+        const restored = await read();
+        assert.equal(restored.status, 200);
+        assert.equal((await restored.json()).state, "fixture-state");
+
+        const stored = await collection.findOne({});
+        assert.ok(stored);
+        assert.ok(stored.expires.getTime() > Date.now());
+        await collection.updateOne({ _id: stored._id }, { $set: { expires: new Date(0) } });
+        const expired = await read();
+        assert.equal(expired.status, 200);
+        assert.equal((await expired.json()).state, null);
+      });
       const admin = await makeUser("admin@example.test", "admin");
       const customer = await makeUser("customer@example.test", "customer");
       let superAdmin;
