@@ -1,8 +1,10 @@
 # Dependencies
 node_modules
 
-# Environment
+# Environment files
 .env
+.env.*
+!.env.example
 .sandbox-costing.json
 
 # Private development seed users
