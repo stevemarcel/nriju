@@ -118,7 +118,11 @@ const updatePreferences = asyncHandler(async (req, res) => {
     res.status(400);
     throw new Error("Choose valid notification preferences.");
   }
-  const user = await User.findByIdAndUpdate(req.user._id, { $set: changes }, { returnDocument: "after" });
+  const user = await User.findByIdAndUpdate(
+    req.user._id,
+    { $set: changes },
+    { returnDocument: "after" },
+  );
   res.json({
     success: true,
     data: {

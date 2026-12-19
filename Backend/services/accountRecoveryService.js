@@ -120,7 +120,11 @@ export const quota = async (scope, value, max, windowMs = 15 * 60_000) => {
     );
   } catch (error) {
     if (error.code !== 11000) throw error;
-    result = await Limit.findOneAndUpdate({ _id: id }, { $inc: { count: 1 } }, { returnDocument: "after" });
+    result = await Limit.findOneAndUpdate(
+      { _id: id },
+      { $inc: { count: 1 } },
+      { returnDocument: "after" },
+    );
   }
   if (!result || result.count > max) fail(429, "Too many recovery attempts. Try again later.");
 };

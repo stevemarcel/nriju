@@ -112,7 +112,9 @@ test(
       await t.test("OAuth sessions persist across store instances and expire safely", async () => {
         const collection = mongoose.connection.db.collection("oauth_sessions");
         const indexes = await collection.indexes();
-        assert.ok(indexes.some((index) => index.key.expires === 1 && index.expireAfterSeconds === 0));
+        assert.ok(
+          indexes.some((index) => index.key.expires === 1 && index.expireAfterSeconds === 0),
+        );
 
         const started = await fetch(`${base}/test/oauth-a/start`);
         assert.equal(started.status, 200);
