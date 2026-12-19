@@ -113,78 +113,83 @@ test(
         superAdmin = await User.findById(superAdmin._id);
         assert.equal(await User.countDocuments({ role: "superAdmin" }), 1);
       });
-      await t.test("admin authentication indicators and filters protect provider identifiers", async () => {
-        const linked = await makeUser("google-only@example.test", "customer", {
-          googleId: "fixture-google-only",
-          passwordConfigured: false,
-        });
-        const both = await makeUser("google-both@example.test", "customer", {
-          googleId: "fixture-google-both",
-          passwordConfigured: true,
-        });
-        const legacy = await makeUser("google-legacy@example.test", "customer", {
-          googleId: "fixture-google-legacy",
-        });
-        const noPassword = await makeUser("no-password@example.test", "customer", {
-          passwordConfigured: false,
-        });
-        const accounts = [
-          [linked, true, false],
-          [both, true, true],
-          [legacy, true, null],
-          [customer, false, true],
-          [noPassword, false, false],
-        ];
-        const assertProjection = (user, googleLinked, hasPassword) => {
-          assert.equal(user.googleLinked, googleLinked);
-          assert.equal(user.hasPassword, hasPassword);
-          for (const key of ["googleId", "password", "passwordConfigured"]) {
-            assert.equal(Object.hasOwn(user, key), false, `Leaked ${key}`);
+      await t.test(
+        "admin authentication indicators and filters protect provider identifiers",
+        async () => {
+          const linked = await makeUser("google-only@example.test", "customer", {
+            googleId: "fixture-google-only",
+            passwordConfigured: false,
+          });
+          const both = await makeUser("google-both@example.test", "customer", {
+            googleId: "fixture-google-both",
+            passwordConfigured: true,
+          });
+          const legacy = await makeUser("google-legacy@example.test", "customer", {
+            googleId: "fixture-google-legacy",
+          });
+          const noPassword = await makeUser("no-password@example.test", "customer", {
+            passwordConfigured: false,
+          });
+          const accounts = [
+            [linked, true, false],
+            [both, true, true],
+            [legacy, true, null],
+            [customer, false, true],
+            [noPassword, false, false],
+          ];
+          const assertProjection = (user, googleLinked, hasPassword) => {
+            assert.equal(user.googleLinked, googleLinked);
+            assert.equal(user.hasPassword, hasPassword);
+            for (const key of ["googleId", "password", "passwordConfigured"]) {
+              assert.equal(Object.hasOwn(user, key), false, `Leaked ${key}`);
+            }
+          };
+          const list = await request("GET", "/admin/users?limit=100", admin);
+          assert.equal(list.status, 200);
+          for (const [account, googleLinked, hasPassword] of accounts) {
+            const row = list.body.data.find((user) => user._id === String(account._id));
+            assertProjection(row, googleLinked, hasPassword);
+            const detail = await request("GET", `/admin/users/${account._id}`, admin);
+            assert.equal(detail.status, 200);
+            assertProjection(detail.body.data, googleLinked, hasPassword);
           }
-        };
-        const list = await request("GET", "/admin/users?limit=100", admin);
-        assert.equal(list.status, 200);
-        for (const [account, googleLinked, hasPassword] of accounts) {
-          const row = list.body.data.find((user) => user._id === String(account._id));
-          assertProjection(row, googleLinked, hasPassword);
-          const detail = await request("GET", `/admin/users/${account._id}`, admin);
-          assert.equal(detail.status, 200);
-          assertProjection(detail.body.data, googleLinked, hasPassword);
-        }
-        const google = await request("GET", "/admin/users?authentication=google&limit=1", admin);
-        assert.equal(google.status, 200);
-        assert.equal(google.body.meta.total, 3);
-        assert.equal(google.body.data.length, 1);
-        const matching = await request(
-          "GET",
-          "/admin/users?authentication=both&roles=customer&search=google-both",
-          admin,
-        );
-        assert.equal(matching.status, 200);
-        assert.equal(matching.body.meta.total, 1);
-        assert.equal(matching.body.data[0]._id, String(both._id));
-        const passwords = await request(
-          "GET",
-          "/admin/users?authentication=password&roles=customer",
-          admin,
-        );
-        assert.equal(passwords.status, 200);
-        assert.deepEqual(
-          passwords.body.data.map((user) => user._id),
-          [String(customer._id)],
-        );
-        assert.equal(
-          (await request("GET", "/admin/users?authentication=invalid", admin)).status,
-          400,
-        );
-        assert.equal((await request("GET", "/admin/users", customer)).status, 403);
-        const updated = await request("PATCH", `/admin/users/${linked._id}`, admin, {
-          phone: "08000000000",
-        });
-        assert.equal(updated.status, 200);
-        assertProjection(updated.body.data, true, false);
-        await User.deleteMany({ _id: { $in: [linked._id, both._id, legacy._id, noPassword._id] } });
-      });
+          const google = await request("GET", "/admin/users?authentication=google&limit=1", admin);
+          assert.equal(google.status, 200);
+          assert.equal(google.body.meta.total, 3);
+          assert.equal(google.body.data.length, 1);
+          const matching = await request(
+            "GET",
+            "/admin/users?authentication=both&roles=customer&search=google-both",
+            admin,
+          );
+          assert.equal(matching.status, 200);
+          assert.equal(matching.body.meta.total, 1);
+          assert.equal(matching.body.data[0]._id, String(both._id));
+          const passwords = await request(
+            "GET",
+            "/admin/users?authentication=password&roles=customer",
+            admin,
+          );
+          assert.equal(passwords.status, 200);
+          assert.deepEqual(
+            passwords.body.data.map((user) => user._id),
+            [String(customer._id)],
+          );
+          assert.equal(
+            (await request("GET", "/admin/users?authentication=invalid", admin)).status,
+            400,
+          );
+          assert.equal((await request("GET", "/admin/users", customer)).status, 403);
+          const updated = await request("PATCH", `/admin/users/${linked._id}`, admin, {
+            phone: "08000000000",
+          });
+          assert.equal(updated.status, 200);
+          assertProjection(updated.body.data, true, false);
+          await User.deleteMany({
+            _id: { $in: [linked._id, both._id, legacy._id, noPassword._id] },
+          });
+        },
+      );
       const update = (actor, target, patch) =>
         request("PATCH", `/admin/users/${target._id}`, actor, patch);
       await t.test(
