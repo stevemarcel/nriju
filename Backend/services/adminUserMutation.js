@@ -21,7 +21,9 @@ export const withAuthorizedUserMutation = async (actor, targetId, work) => {
       );
       if (locked.modifiedCount !== 1) fail(403, "Administrator access changed. Sign in again.");
 
-      const user = await User.findById(targetId).select("-password").session(session);
+      const user = await User.findById(targetId)
+        .select("-password +passwordConfigured")
+        .session(session);
       if (!user) fail(404, "User not found.");
       assertCanManageUser(actor, user);
       result = await work(user, session);
