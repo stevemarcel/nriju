@@ -8,7 +8,7 @@ import "dotenv/config";
 
 import path from "path";
 import express from "express";
-import expressSession from "express-session";
+import { createOAuthSession } from "./config/oauthSession.js";
 // Preserve the string-colour side effects used by operational logs.
 import "colors";
 import cookieParser from "cookie-parser";
@@ -93,19 +93,9 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(activityLog);
 
-// Session support is required by Passport for the OAuth handshake.
-app.use(
-  expressSession({
-    secret: process.env.SESSION_SECRET,
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-      secure: process.env.NODE_ENV === "production",
-      sameSite: "lax",
-      maxAge: 24 * 60 * 60 * 1000,
-    },
-  }),
-);
+// ! Initialize the persistent store after MongoDB connects, before accepting requests.
+let oauthSession;
+app.use((req, res, next) => oauthSession(req, res, next));
 
 // Passport for Google OAuth
 app.use(passport.initialize());
@@ -169,6 +159,7 @@ const startServer = async () => {
   keyBytes();
   if (recoveryEnabled()) recoveryConfig();
   await connectDB();
+  oauthSession = await createOAuthSession();
   // Explicit index creation also works when automatic index creation is disabled.
   // Never choose or demote a Super Admin automatically if existing data conflicts.
   await ensureSingleSuperAdminIndex();

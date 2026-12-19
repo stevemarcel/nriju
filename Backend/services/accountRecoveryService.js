@@ -116,11 +116,11 @@ export const quota = async (scope, value, max, windowMs = 15 * 60_000) => {
     result = await Limit.findOneAndUpdate(
       { _id: id },
       { $inc: { count: 1 }, $setOnInsert: { expiresAt: new Date((bucket + 2) * windowMs) } },
-      { upsert: true, new: true },
+      { upsert: true, returnDocument: "after" },
     );
   } catch (error) {
     if (error.code !== 11000) throw error;
-    result = await Limit.findOneAndUpdate({ _id: id }, { $inc: { count: 1 } }, { new: true });
+    result = await Limit.findOneAndUpdate({ _id: id }, { $inc: { count: 1 } }, { returnDocument: "after" });
   }
   if (!result || result.count > max) fail(429, "Too many recovery attempts. Try again later.");
 };
@@ -247,7 +247,7 @@ const complete = async (id) => {
           $unset: { googleId: 1 },
           $inc: { sessionVersion: 1 },
         },
-        { new: true, session, runValidators: true },
+        { returnDocument: "after", session, runValidators: true },
       );
       if (!updated) return;
       await PasswordResetToken.deleteMany({ user: record.user }).session(session);

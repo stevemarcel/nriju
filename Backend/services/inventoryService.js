@@ -290,7 +290,7 @@ export const deductStockFIFO = async (
         $inc: { quantity: -take },
         ...(performedBy ? { $set: { updatedBy: performedBy } } : {}),
       },
-      { new: true, ...sessionOptions(session) },
+      { returnDocument: "after", ...sessionOptions(session) },
     );
 
     if (!updatedBatch) {
@@ -564,7 +564,7 @@ export const restoreStockAllocations = async (
           $inc: { quantity },
           ...(performedBy ? { $set: { updatedBy: performedBy } } : {}),
         },
-        { new: true, ...sessionOptions(session) },
+        { returnDocument: "after", ...sessionOptions(session) },
       );
       restoredToOriginalBatch = Boolean(batch);
     }

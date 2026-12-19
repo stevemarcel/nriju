@@ -15,7 +15,7 @@ const getOrCreateCart = async (userId) => {
     return await Cart.findOneAndUpdate(
       { user: userId },
       { $setOnInsert: { user: userId, items: [] } },
-      { upsert: true, new: true, timestamps: false },
+      { upsert: true, returnDocument: "after", timestamps: false },
     );
   } catch (error) {
     if (error.code !== 11000) throw error;

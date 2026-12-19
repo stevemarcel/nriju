@@ -68,7 +68,7 @@ const markRead = asyncHandler(async (req, res) => {
   const notification = await Notification.findOneAndUpdate(
     { _id: req.params.id, user: req.user._id },
     { $set: { read: true, readAt: new Date() } },
-    { new: true },
+    { returnDocument: "after" },
   );
 
   if (!notification) {
@@ -118,7 +118,7 @@ const updatePreferences = asyncHandler(async (req, res) => {
     res.status(400);
     throw new Error("Choose valid notification preferences.");
   }
-  const user = await User.findByIdAndUpdate(req.user._id, { $set: changes }, { new: true });
+  const user = await User.findByIdAndUpdate(req.user._id, { $set: changes }, { returnDocument: "after" });
   res.json({
     success: true,
     data: {

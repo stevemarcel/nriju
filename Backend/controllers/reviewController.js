@@ -180,7 +180,7 @@ const updateReview = asyncHandler(async (req, res) => {
   const updated = await Review.findOneAndUpdate(
     { _id: review._id, user: req.user._id, status: review.status, __v: review.__v },
     { $set: changes, $unset: { moderatedBy: "", moderatedAt: "" }, $inc: { __v: 1 } },
-    { new: true, runValidators: true },
+    { returnDocument: "after", runValidators: true },
   );
   if (!updated) {
     res.status(409);
@@ -230,7 +230,7 @@ const moderateReview = asyncHandler(async (req, res) => {
           },
           $inc: { __v: 1 },
         },
-        { new: true, runValidators: true, session },
+        { returnDocument: "after", runValidators: true, session },
       ).populate("product", "name");
       if (!review) {
         const error = new Error("The review changed. Refresh and try again.");
