@@ -13,6 +13,7 @@ import { useAdminRealtimeRefresh } from "../../hooks/useAdminRealtimeRefresh";
 import { formatDate } from "../../utils/formatDate";
 import { ConfirmModal } from "../../components/ui/ConfirmModal";
 import Dropdown from "../../components/ui/Dropdown";
+import GoogleLinkIndicator from "../../components/admin/GoogleLinkIndicator";
 import CropAvatar from "../../components/ui/CropAvatar";
 import { toast } from "sonner";
 import {
@@ -22,6 +23,7 @@ import {
   CheckCircle,
   Edit3,
   Home,
+  KeyRound,
   Loader2,
   Mail,
   Map,
@@ -1066,6 +1068,39 @@ const AdminUserDetailPage = () => {
               label="Verification"
             />
             <UserMeta label="Joined" value={formatDate(user.createdAt)} />
+          </div>
+        </section>
+
+        {/* Read-only authentication methods */}
+        <section className="admin-panel p-4 sm:p-6">
+          <h2 className="flex items-center gap-2 font-heading text-lg font-semibold text-text">
+            <ShieldCheck className="h-5 w-5 text-primary" />
+            Authentication
+          </h2>
+          <div className="mt-4 divide-y divide-border/60 text-sm">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3">
+              <div>
+                <p className="font-medium text-text">Google account</p>
+                <p className="text-xs text-text-muted">Google identity linked to this account.</p>
+              </div>
+              <GoogleLinkIndicator linked={user.googleLinked} />
+            </div>
+            <div className="flex flex-wrap items-center justify-between gap-3 pt-3">
+              <div className="flex items-center gap-2">
+                <KeyRound className="h-4 w-4 shrink-0 text-text-muted" />
+                <div>
+                  <p className="font-medium text-text">Email and password</p>
+                  <p className="text-xs text-text-muted">Password authentication configuration.</p>
+                </div>
+              </div>
+              <span className="font-medium text-text-secondary">
+                {user.hasPassword === true
+                  ? "Configured"
+                  : user.hasPassword === false
+                    ? "Not configured"
+                    : "Unknown"}
+              </span>
+            </div>
           </div>
         </section>
 
