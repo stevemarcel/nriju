@@ -18,6 +18,7 @@ import { useAdminRealtimeRefresh } from "../../hooks/useAdminRealtimeRefresh";
 import { formatDate } from "../../utils/formatDate";
 import { ConfirmModal } from "../../components/ui/ConfirmModal";
 import Dropdown from "../../components/ui/Dropdown";
+import GoogleLinkIndicator from "../../components/admin/GoogleLinkIndicator";
 import {
   Users,
   User,
@@ -30,6 +31,7 @@ import {
   Check,
   Loader2,
   Truck,
+  KeyRound,
 } from "lucide-react";
 
 const getInitials = (name) =>
@@ -86,6 +88,14 @@ const ROLE_OPTIONS = [
   },
 ];
 
+// * Authentication filter options.
+const AUTHENTICATION_OPTIONS = [
+  { value: "", label: "All sign-in methods" },
+  { value: "google", label: "Google linked" },
+  { value: "password", label: "Password only" },
+  { value: "both", label: "Google and password" },
+];
+
 const ROLE_MAP = {
   superAdmin: {
     label: "Super Admin",
@@ -138,16 +148,18 @@ const AdminUsersPage = () => {
   // * Search, role filter, page, processing actions state.
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState("");
+  const [authenticationFilter, setAuthenticationFilter] = useState("");
   const [page, setPage] = useState(1);
   const [processingActions, setProcessingActions] = useState({});
 
   // * Data.
   const { data, isPending } = useQuery({
-    queryKey: ["admin", "users", page, search, roleFilter],
+    queryKey: ["admin", "users", page, search, roleFilter, authenticationFilter],
     queryFn: async () => {
       const params = new URLSearchParams({ page, limit: 20 });
 
       if (search) params.set("search", search);
+      if (authenticationFilter) params.set("authentication", authenticationFilter);
 
       const selectedRole = ROLE_OPTIONS.find((option) => option.value === roleFilter);
 
@@ -159,6 +171,11 @@ const AdminUsersPage = () => {
       return res.data;
     },
   });
+
+  // * Selected authentication filter label.
+  const authenticationLabel = AUTHENTICATION_OPTIONS.find(
+    (option) => option.value === authenticationFilter,
+  ).label;
 
   // * Users, meta.
   const users = data?.data ?? [];
@@ -278,7 +295,7 @@ const AdminUsersPage = () => {
 
       {/* Filter bar */}
       <AdminFilterBar
-        filterCount={1}
+        filterCount={2}
         ariaLabel="User filters"
         search={
           <AdminSearchInput
@@ -330,6 +347,39 @@ const AdminUsersPage = () => {
                 <s.icon className={`w-4 h-4 ${s.color}`} />
                 <span className="flex-1">{s.label}</span>
                 {roleFilter === s.value && <Check className="w-3.5 h-3.5" />}
+              </button>
+            ))}
+          </Dropdown>
+        </div>
+        {/* Authentication filter */}
+        <div className="relative min-w-0">
+          <Dropdown
+            trigger={
+              <>
+                <KeyRound className="w-4 h-4 mr-2 shrink-0" />
+                <span className="flex-1 text-left truncate">{authenticationLabel}</span>
+              </>
+            }
+            color="primary"
+            noBorder
+            fullWidth
+            menuClassName="sm:w-56"
+          >
+            {AUTHENTICATION_OPTIONS.map((option) => (
+              <button
+                key={option.value}
+                onClick={() => {
+                  setAuthenticationFilter(option.value);
+                  setPage(1);
+                }}
+                className={`w-full text-left px-4 py-2.5 text-sm flex items-center gap-3 nr-hover-tint transition-colors ${
+                  authenticationFilter === option.value
+                    ? "text-primary font-semibold bg-primary/5"
+                    : "text-text"
+                }`}
+              >
+                <span className="flex-1">{option.label}</span>
+                {authenticationFilter === option.value && <Check className="w-3.5 h-3.5" />}
               </button>
             ))}
           </Dropdown>
@@ -386,7 +436,12 @@ const AdminUsersPage = () => {
                         <span className="font-medium text-text">{u.name}</span>
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-text-muted">{u.email}</td>
+                    <td className="py-3 px-4 text-text-muted">
+                      <div className="flex flex-col items-start gap-1">
+                        <span>{u.email}</span>
+                        <GoogleLinkIndicator linked={u.googleLinked} />
+                      </div>
+                    </td>
                     <td className="py-3 px-4">
                       {isProcessingAction(u._id, "role") ? (
                         <span className="inline-flex items-center justify-center gap-1.5 text-xs font-medium text-blue-600">
