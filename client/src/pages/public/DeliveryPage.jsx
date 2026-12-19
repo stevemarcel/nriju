@@ -1,3 +1,4 @@
+import ShowcasePolicyNotice from "../../components/public/ShowcasePolicyNotice";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -109,6 +110,12 @@ const DeliveryPage = () => {
           </p>
         </div>
       </section>
+
+      <div className="mx-auto w-full max-w-screen-2xl px-4 pt-6 sm:px-6">
+        <ShowcasePolicyNotice>
+          Delivery areas, fees, preparation times, couriers and pickup locations are illustrative. You can simulate fulfilment in the app, but no food is prepared, dispatched or collected. Do not travel to a listed pickup location for a test order.
+        </ShowcasePolicyNotice>
+      </div>
 
       {/* Delivery options */}
       <section className="py-10 px-4 sm:px-6 sm:py-14">

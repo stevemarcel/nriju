@@ -1,3 +1,4 @@
+import ShowcasePolicyNotice from "../../components/public/ShowcasePolicyNotice";
 import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -151,7 +152,7 @@ const FAQPage = () => {
             How can we help you?
           </h1>
           <p className="mt-6 max-w-2xl mx-auto text-on-accent/80 text-base sm:text-lg">
-            Everything you need to know about shopping with Nriju.
+            Explore the example shopping experience and learn how the demonstration works.
           </p>
 
           {/* Search */}
@@ -204,6 +205,12 @@ const FAQPage = () => {
       </section>
 
       {/* Browse by topic */}
+      <div className="mx-auto w-full max-w-screen-2xl px-4 pt-6 sm:px-6">
+        <ShowcasePolicyNotice>
+          Commercial FAQ answers describe a fictional food retailer. Prices, offers, charges, refunds, deliveries, pickup locations and business contact details are illustrative. Account registration and security features are real. Use test payment details and fictional delivery information.
+        </ShowcasePolicyNotice>
+      </div>
+
       <section className="px-3 pt-16 sm:px-4 sm:pt-20">
         <div className="mx-auto w-full max-w-screen-2xl">
           <div className="mb-8">

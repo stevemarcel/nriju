@@ -1,135 +1,68 @@
 import { PublicPageShell } from "../../components/public/PublicPageShell";
-import { Shield, Eye, Lock, UserX, Mail } from "lucide-react";
-import { usePublicSettings } from "../../hooks/usePublicSettings";
+import ShowcasePolicyNotice from "../../components/public/ShowcasePolicyNotice";
 
-// * Privacy principles.
-const PRIVACY_PRINCIPLES = [
+const PRIVACY_SECTIONS = [
   {
-    icon: Shield,
-    title: "No selling data",
-    desc: "We never sell your personal information to third parties.",
+    title: "Information we collect",
+    body: "Account details include your name, email, optional phone number, profile image and saved addresses. Passwords are stored as hashes. The application also stores cart, wishlist, test order, review, notification and newsletter records, payment references and related test payment metadata. Security and activity records may include IP addresses and browser information.",
   },
   {
-    icon: Lock,
-    title: "Encrypted",
-    desc: "Passwords are hashed; payments are tokenised. Your data is protected in transit and at rest.",
+    title: "Google sign-in",
+    body: "If you choose Google sign-in, Nriju receives your Google account identifier, verified email address, name and available profile image to create or authenticate your account. Profile images may be copied to Cloudinary or displayed from Google. We use Google account information for authentication, account management and security, not advertising. Nriju does not request access to your Gmail, Drive, contacts or calendar.",
   },
   {
-    icon: UserX,
-    title: "You control it",
-    desc: "Update or delete your account and data at any time from your profile.",
+    title: "How information is used",
+    body: "Information supports the demonstration, account access, simulated shopping and fulfilment, security checks, receipts, transactional email and troubleshooting. Newsletter messages may be sent if you subscribe; you can unsubscribe using the link in those messages. Public product reviews may display your account name and review content.",
+  },
+  {
+    title: "Service providers",
+    body: "Render hosts the application, MongoDB Atlas stores its records, Cloudinary handles media, Brevo delivers emails, Google provides optional authentication and Paystack processes test payment requests. These providers may process information necessary for their respective services. Do not enter real card details or sensitive personal information in demonstration transactions.",
+  },
+  {
+    title: "Security and retention",
+    body: "The application uses HTTPS, password hashing, access controls and session protections. Account and demonstration records may remain in the database until removed for maintenance or in response to a verified request. Some security records, backups and provider-held records may be retained separately. No fixed deletion schedule is currently promised.",
+  },
+  {
+    title: "Your choices and requests",
+    body: "You can update supported account information and remove saved addresses or your profile image through your account. For access, correction, deletion or questions about your information, contact the project maintainer. Account deletion is handled by request rather than an automatic self-service control. Requests may require identity verification and are subject to applicable legal and security requirements.",
   },
 ];
 
-const PrivacyPage = () => {
-  // * Public business settings.
-  const { data: s, isPending } = usePublicSettings();
-  // * Policy.
-  const policy = s?.privacy_policy;
-
-  return (
-    <PublicPageShell
-      eyebrow="Privacy"
-      title="Privacy Policy"
-      description="How we handle your data - and how you can control it."
-      image="/assets/about/about-story.webp"
-      compact
-    >
-      <section className="mx-auto max-w-4xl">
-        {/* Privacy principles */}
-        <div className="grid sm:grid-cols-3 gap-6 mb-12">
-          {PRIVACY_PRINCIPLES.map((c) => {
-            const Icon = c.icon;
-            return (
-              <div key={c.title} className="account-card text-center">
-                <div className="w-12 h-12 mx-auto rounded-full bg-primary/10 flex items-center justify-center mb-4">
-                  <Icon className="w-6 h-6 text-primary" />
-                </div>
-                <h3 className="font-heading font-semibold mb-2">{c.title}</h3>
-                <p className="text-sm text-text-secondary">{c.desc}</p>
-              </div>
-            );
-          })}
-        </div>
-
-        {/* Privacy policy content */}
-        <div className="account-card sm:p-8">
-          <h2 className="font-heading text-2xl font-bold mb-4 flex items-center gap-2">
-            <Eye className="w-5 h-5 text-primary" /> What We Collect
-          </h2>
-          <ul className="space-y-3 text-sm text-text-secondary mb-8">
-            <li className="flex items-start gap-3">
-              <span className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" />
-              <span>
-                <strong className="text-text">Account details</strong> - name, email, phone number,
-                and hashed password.
-              </span>
-            </li>
-            <li className="flex items-start gap-3">
-              <span className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" />
-              <span>
-                <strong className="text-text">Shipping addresses</strong> - so we can deliver your
-                order to the right place.
-              </span>
-            </li>
-            <li className="flex items-start gap-3">
-              <span className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" />
-              <span>
-                <strong className="text-text">Order history</strong> - to track orders, process
-                payments, and send updates.
-              </span>
-            </li>
-            <li className="flex items-start gap-3">
-              <span className="w-1.5 h-1.5 rounded-full bg-primary mt-2 shrink-0" />
-              <span>
-                <strong className="text-text">Payment tokens</strong> - Paystack handles card data;
-                we only store the reference and status.
-              </span>
-            </li>
-          </ul>
-
-          <h2 className="font-heading text-2xl font-bold mb-4">How We Use Your Data</h2>
-          <p className="text-text-secondary text-sm leading-relaxed mb-8">
-            We use your information to fulfil orders, communicate with you about your purchases,
-            personalise your experience, and keep our service secure. We do not use it for marketing
-            without your consent, and we do not share it beyond what's required to deliver your
-            food.
+const PrivacyPage = () => (
+  <PublicPageShell
+    eyebrow="Privacy"
+    title="Privacy Policy"
+    description="How the Nriju portfolio demonstration handles real account information."
+    image="/assets/about/about-story.webp"
+    compact
+  >
+    <section className="mx-auto max-w-4xl">
+      <ShowcasePolicyNotice>
+        Commercial activity is simulated, but account data, Google authentication and email
+        delivery are real. Use fictional names for delivery recipients, fictional addresses and
+        test payment details when exploring checkout.
+      </ShowcasePolicyNotice>
+      <div className="account-card space-y-6 sm:p-8">
+        {PRIVACY_SECTIONS.map(({ title, body }) => (
+          <section key={title}>
+            <h2 className="mb-2 font-heading text-xl font-bold text-text">{title}</h2>
+            <p className="text-sm leading-relaxed text-text-secondary">{body}</p>
+          </section>
+        ))}
+        <section className="border-t border-border pt-6">
+          <h2 className="mb-2 font-heading text-xl font-bold text-text">Privacy contact</h2>
+          <p className="text-sm leading-relaxed text-text-secondary">
+            Contact the project maintainer at{" "}
+            <a href="mailto:just.stevemarcel@gmail.com" className="text-primary underline">
+              just.stevemarcel@gmail.com
+            </a>
+            . Do not send passwords, reset links or payment credentials.
           </p>
-
-          <h2 className="font-heading text-2xl font-bold mb-4">Your Rights</h2>
-          <p className="text-text-secondary text-sm leading-relaxed mb-8">
-            You can request a copy of the data we hold about you, ask us to correct it, or request
-            its deletion. To exercise any of these rights, email us at privacy@nriju.com.
-          </p>
-
-          <div className="pt-6 border-t border-border">
-            {isPending ? (
-              <div className="h-20 nr-skeleton w-full" />
-            ) : policy ? (
-              <div className="text-text-secondary text-sm leading-7 whitespace-pre-line">
-                {policy}
-              </div>
-            ) : (
-              <p className="text-text-secondary text-sm leading-relaxed">
-                Last updated: October 2026. This policy describes how Nriju collects, uses, and
-                protects your personal information. We comply with Nigerian data protection
-                requirements and industry best practice.
-              </p>
-            )}
-          </div>
-        </div>
-
-        {/* Privacy contact */}
-        <div className="mt-6 flex items-center gap-2 text-sm text-text-secondary">
-          <Mail className="w-4 h-4 text-primary" />
-          Privacy questions? Email{" "}
-          <a href="mailto:privacy@nriju.com" className="text-primary hover:underline ml-1">
-            privacy@nriju.com
-          </a>
-        </div>
-      </section>
-    </PublicPageShell>
-  );
-};
+          <p className="mt-4 text-xs text-text-secondary">Last updated: 19 December 2026.</p>
+        </section>
+      </div>
+    </section>
+  </PublicPageShell>
+);
 
 export default PrivacyPage;

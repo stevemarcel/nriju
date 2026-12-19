@@ -58,8 +58,8 @@ export function PublicPageShell({
                       Nriju
                     </p>
                     <p className="mt-2 text-sm leading-6 text-white/90">
-                      Freshly prepared food, packaged proteins and dependable fulfilment designed
-                      around your everyday convenience.
+                      A portfolio demonstration of Nigerian food commerce, from browsing to
+                      simulated fulfilment.
                     </p>
                   </div>
                 </div>

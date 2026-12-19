@@ -1,3 +1,4 @@
+import ShowcasePolicyNotice from "../../components/public/ShowcasePolicyNotice";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -89,7 +90,7 @@ const ReturnsPage = () => {
             Returns & Refunds
           </h1>
           <p className="mt-6 max-w-2xl mx-auto text-on-accent/80 text-base sm:text-lg">
-            We want you happy with every order. Here's how returns work.
+            Explore how a food commerce platform could handle returns, replacements and refunds.
           </p>
         </div>
       </section>
@@ -97,6 +98,9 @@ const ReturnsPage = () => {
       {/* Features */}
       <section className="py-10 px-4 sm:px-6 sm:py-14">
         <div className="mx-auto w-full max-w-screen-2xl">
+          <ShowcasePolicyNotice>
+            All returns, replacements and refunds described here are demonstration scenarios. No goods are shipped or collected, and Paystack test refunds do not return real money.
+          </ShowcasePolicyNotice>
           <div className="grid sm:grid-cols-3 gap-6 mb-12">
             {FEATURES.map((c) => {
               const Icon = c.icon;
@@ -114,7 +118,11 @@ const ReturnsPage = () => {
 
           {/* Return Policy */}
           <div className="account-card sm:p-8">
-            <h2 className="font-heading text-2xl font-bold mb-4">Return Policy</h2>
+            <h2 className="font-heading text-2xl font-bold mb-4">Example Return Policy</h2>
+            <p className="mb-4 text-sm leading-relaxed text-text-secondary">
+              This example policy models a food retailer. It does not offer actual remedies or
+              impose deadlines on visitors to the showcase.
+            </p>
             {isPending ? (
               <div className="space-y-3">
                 {RETURN_STEPS.map((i) => (

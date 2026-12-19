@@ -1,3 +1,4 @@
+import ShowcasePolicyNotice from "../../components/public/ShowcasePolicyNotice";
 import { PublicPageShell } from "../../components/public/PublicPageShell";
 import { Gavel, FileText, ShoppingBag, Truck, Shield } from "lucide-react";
 import { usePublicSettings } from "../../hooks/usePublicSettings";
@@ -12,7 +13,7 @@ const TERMS_HIGHLIGHTS = [
   {
     icon: Truck,
     title: "Orders",
-    desc: "All sales are final except where our returns policy applies.",
+    desc: "Orders and payments are simulated; no goods are sold or delivered.",
   },
   {
     icon: Shield,
@@ -34,11 +35,14 @@ const TermsPage = () => {
     <PublicPageShell
       eyebrow="Legal"
       title="Terms & Conditions"
-      description="The rules that govern your use of Nriju."
+      description="Terms for using this portfolio demonstration and sample commerce policies."
       image="/assets/about/about-hero.webp"
       compact
     >
       <section className="mx-auto max-w-4xl">
+        <ShowcasePolicyNotice>
+          Nriju is a portfolio demonstration, not an operating food store. Orders, prices, VAT, delivery and pickup are simulated. Payments use the real Paystack API in test mode only; do not enter real card details.
+        </ShowcasePolicyNotice>
         {/* Terms overview */}
         <div className="grid sm:grid-cols-3 gap-6 mb-12">
           {TERMS_HIGHLIGHTS.map((c) => {
@@ -55,11 +59,34 @@ const TermsPage = () => {
           })}
         </div>
 
-        {/* Terms and conditions content */}
+        <div className="account-card mb-6 sm:p-8">
+          <h2 className="font-heading text-xl font-bold mb-3">Using the showcase</h2>
+          <div className="space-y-3 text-sm leading-relaxed text-text-secondary">
+            <p>
+              Explore the application using your own account and fictional order details. Keep your
+              credentials private and do not attempt to access another person's account or staff
+              workspace without permission.
+            </p>
+            <p>
+              Test orders do not create a purchase or delivery agreement. The showcase may be
+              unavailable or reset as part of maintenance. Real account data is handled as
+              described in our privacy policy.
+            </p>
+            <p>
+              Nothing in these terms limits rights that cannot lawfully be excluded.
+            </p>
+          </div>
+        </div>
+
+        {/* Illustrative commercial terms */}
         <div className="account-card sm:p-8">
           <h2 className="font-heading text-2xl font-bold mb-4 flex items-center gap-2">
-            <FileText className="w-5 h-5 text-primary" /> Terms of Service
+            <FileText className="w-5 h-5 text-primary" /> Example commercial terms
           </h2>
+          <p className="mb-4 text-sm leading-relaxed text-text-secondary">
+            The following sample terms illustrate how the fictional store might operate. They are
+            not commercial commitments and do not override the showcase terms above.
+          </p>
           {isPending ? (
             <div className="space-y-3">
               {TERMS_SECTION_NUMBERS.map((i) => (
@@ -133,9 +160,9 @@ const TermsPage = () => {
         {/* Legal contact */}
         <div className="mt-6 flex items-center gap-2 text-sm text-text-secondary">
           <Gavel className="w-4 h-4 text-primary" />
-          Questions about these terms? Email{" "}
-          <a href="mailto:legal@nriju.com" className="text-primary hover:underline ml-1">
-            legal@nriju.com
+          Questions about the showcase?{" "}
+          <a href="mailto:just.stevemarcel@gmail.com" className="text-primary hover:underline ml-1">
+            Contact the project maintainer
           </a>
         </div>
       </section>

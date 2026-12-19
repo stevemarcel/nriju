@@ -1,3 +1,4 @@
+import ShowcasePolicyNotice from "../../components/public/ShowcasePolicyNotice";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
@@ -70,10 +71,19 @@ const ContactPage = () => {
             We'd Love to Hear From You
           </h1>
           <p className="mt-6 max-w-2xl mx-auto text-on-accent/80 text-base sm:text-lg">
-            Questions about an order, a bulk purchase, or just saying hello?
+            Example business contact information and support for the portfolio demonstration.
           </p>
         </div>
       </section>
+
+      <div className="mx-auto w-full max-w-screen-2xl px-4 pt-6 sm:px-6">
+        <ShowcasePolicyNotice>
+          The business contact details, location and opening hours below illustrate a fictional storefront. Do not use them to place orders or visit a kitchen. For technical feedback or privacy requests, use the project maintainer contact.
+        </ShowcasePolicyNotice>
+        <a href="mailto:just.stevemarcel@gmail.com" className="btn-outline mb-4">
+          Contact the project maintainer
+        </a>
+      </div>
 
       {/* Contact channels and map */}
       <section className="py-10 px-4 sm:px-6 sm:py-14">

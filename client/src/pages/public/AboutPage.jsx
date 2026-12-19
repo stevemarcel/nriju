@@ -1,3 +1,4 @@
+import ShowcasePolicyNotice from "../../components/public/ShowcasePolicyNotice";
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { ChefHat, Heart, Truck, Clock } from "lucide-react";
@@ -67,6 +68,12 @@ const AboutPage = () => {
           </p>
         </div>
       </section>
+
+      <div className="mx-auto w-full max-w-screen-2xl px-4 pt-6 sm:px-6">
+        <ShowcasePolicyNotice>
+          The brand story, food imagery and operating model below are fictional examples created for this portfolio project. Nriju is not an operating kitchen or food retailer.
+        </ShowcasePolicyNotice>
+      </div>
 
       {/* Founding story */}
       <section className="py-10 px-4 sm:px-6 sm:py-14">
