@@ -71,7 +71,7 @@ const processReviewReminder = async (orderId, now = new Date()) => {
       ],
     },
     { $set: { reviewReminderProcessingAt: now } },
-    { new: true },
+    { returnDocument: "after" },
   );
 
   if (!order) return false;

@@ -129,7 +129,7 @@ const assignCourier = asyncHandler(async (req, res) => {
     const courier = await User.findOneAndUpdate(
       { _id: req.body.courierId, role: "courier", isActive: true, isVerified: true },
       { $inc: { staffVerificationSerial: 1 } },
-      { new: true, session, timestamps: false },
+      { returnDocument: "after", session, timestamps: false },
     );
     if (!order) fail("Order not found.", 404);
     if (!courier) fail("Active, email-verified courier not found.", 404);

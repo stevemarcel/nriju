@@ -109,7 +109,7 @@ const requestEmailChange = asyncHandler(async (req, res) => {
           expiresAt: new Date(now.getTime() + EXPIRY_MS),
         },
       },
-      { upsert: true, new: true, runValidators: true },
+      { upsert: true, returnDocument: "after", runValidators: true },
     );
   } catch (error) {
     if (error.code === 11000)
@@ -224,7 +224,7 @@ const confirmEmailChange = asyncHandler(async (req, res) => {
       const updated = await User.findOneAndUpdate(
         { ...identityFilter(user), isVerified: true },
         { $set: { email: record.newEmail, isVerified: true }, $inc: { sessionVersion: 1 } },
-        { session, new: true, runValidators: true },
+        { session, returnDocument: "after", runValidators: true },
       );
       if (!updated) unavailable();
       await PasswordResetToken.deleteMany({ user: user._id }).session(session);

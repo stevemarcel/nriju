@@ -27,7 +27,7 @@ const subscribe = asyncHandler(async (req, res) => {
     subscriber = await Subscriber.findOneAndUpdate(
       { email: trimmed, unsubscribeTokenHash: { $exists: false } },
       { $set: { unsubscribeTokenHash: secret.hash }, $setOnInsert: { email: trimmed } },
-      { upsert: true, new: true, runValidators: true },
+      { upsert: true, returnDocument: "after", runValidators: true },
     );
   } catch (error) {
     if (error.code !== 11000) throw error;

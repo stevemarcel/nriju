@@ -140,7 +140,7 @@ const createUserNotification = async (
   try {
     notification = await Notification.findOneAndUpdate({ user, eventKey }, update, {
       upsert: true,
-      new: true,
+      returnDocument: "after",
       setDefaultsOnInsert: true,
       session,
     });
@@ -164,7 +164,7 @@ const createUserNotification = async (
           nextAttemptAt: now,
         },
       },
-      { upsert: true, new: true, setDefaultsOnInsert: true, session },
+      { upsert: true, returnDocument: "after", setDefaultsOnInsert: true, session },
     );
   }
 

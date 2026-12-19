@@ -140,7 +140,7 @@ const markPrimary = async (ctx, step, time, user) => {
       },
       ...(!noFactor ? { $unset: { factorAt: 1, factorMethod: 1 } } : {}),
     },
-    { new: true },
+    { returnDocument: "after" },
   );
 };
 // @DESCRIPTION Verify the primary password for a staff challenge
@@ -187,7 +187,7 @@ const factor = asyncHandler(async (req, res) => {
     const result = await Challenge.findOneAndUpdate(
       filter,
       { $set: { factorAt: new Date(), factorMethod: method } },
-      { new: true, session },
+      { returnDocument: "after", session },
     );
     if (!result) fail(409, "Verification changed.");
     return result;

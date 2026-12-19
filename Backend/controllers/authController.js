@@ -158,7 +158,7 @@ const verifyEmail = asyncHandler(async (req, res) => {
       isVerified: false,
     },
     { $set: { isVerified: true }, $inc: { sessionVersion: 1 } },
-    { new: true },
+    { returnDocument: "after" },
   );
   if (!user) fail(400, "Invalid or expired verification link. Sign in again if already verified.");
   // Bind every outstanding link to the original security version. Old sessions cannot become verified automatically.
@@ -271,7 +271,7 @@ const resetPassword = asyncHandler(async (req, res) => {
           sessionVersion: { $type: "number" },
         },
         { $set: { used: true } },
-        { new: true, session },
+        { returnDocument: "after", session },
       );
       if (!record) fail(400, "Invalid or expired reset link. Request a new one.");
       // CAS prevents an old recovery link from resetting a password after an email or password change.
@@ -287,7 +287,7 @@ const resetPassword = asyncHandler(async (req, res) => {
         ...(!existing.isVerified ? { $unset: { googleId: 1 } } : {}),
       };
       user = await User.findOneAndUpdate({ ...filter, isVerified: existing.isVerified }, update, {
-        new: true,
+        returnDocument: "after",
         session,
       });
       if (!user) fail(400, "Invalid or expired reset link. Request a new one.");
@@ -358,7 +358,7 @@ const changePassword = asyncHandler(async (req, res) => {
   const updated = await User.findOneAndUpdate(
     { ...identityFilter(user), isVerified: true },
     { $set: { password, passwordConfigured: true }, $inc: { sessionVersion: 1 } },
-    { new: true },
+    { returnDocument: "after" },
   );
   if (!updated) fail(409, "Your account changed. Sign in again.");
   await Promise.all([

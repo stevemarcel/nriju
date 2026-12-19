@@ -42,7 +42,7 @@ export const lockCheckoutAttempt = async (attempt, session) => {
   const locked = await CheckoutAttempt.findOneAndUpdate(
     { _id: attempt._id, state: "pending" },
     { $inc: { serial: 1 } },
-    { new: true, session },
+    { returnDocument: "after", session },
   );
   if (locked) return locked;
   const current = await CheckoutAttempt.findById(attempt._id).session(session);
@@ -60,7 +60,7 @@ export const completeCheckoutAttempt = async (attempt, order, session) => {
 };
 
 export const closeCheckoutAttempt = async (user, key) => {
-  const options = { new: true, writeConcern: { w: "majority" } };
+  const options = { returnDocument: "after", writeConcern: { w: "majority" } };
   // If no submit ever reached the server, insert a tombstone to fence off a delayed submit.
   for (let retry = 0; retry < 3; retry += 1) {
     const closed = await CheckoutAttempt.findOneAndUpdate(

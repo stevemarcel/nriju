@@ -26,7 +26,7 @@ export const lockCoupon = async (couponId, session) => {
   const coupon = await Coupon.findOneAndUpdate(
     { _id: couponId },
     { $inc: { reservationVersion: 1 } },
-    { new: true, session },
+    { returnDocument: "after", session },
   );
   if (!coupon) fail("Invalid coupon code.", 404);
   return coupon;

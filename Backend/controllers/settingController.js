@@ -108,7 +108,7 @@ const updateSetting = asyncHandler(async (req, res) => {
   const setting = await Setting.findOneAndUpdate(
     { key },
     { $set: { value } },
-    { upsert: true, new: true, runValidators: true },
+    { upsert: true, returnDocument: "after", runValidators: true },
   );
 
   res.json({ success: true, data: setting });
@@ -137,7 +137,7 @@ const updateSettings = asyncHandler(async (req, res) => {
           await Setting.findOneAndUpdate(
             { key },
             { $set: { value } },
-            { upsert: true, new: true, runValidators: true, session },
+            { upsert: true, returnDocument: "after", runValidators: true, session },
           ),
         );
       }

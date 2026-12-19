@@ -43,7 +43,7 @@ export const allocateOrderNumber = async (Order, date = new Date()) => {
   const counter = await OrderCounter.findOneAndUpdate(
     { _id: month, sequence: { $lt: Number.MAX_SAFE_INTEGER } },
     { $inc: { sequence: 1 } },
-    { new: true, writeConcern: { w: "majority" } },
+    { returnDocument: "after", writeConcern: { w: "majority" } },
   );
   if (!counter) throw new Error("Order sequence is unavailable or exhausted.");
   return formatOrderNumber(month, counter.sequence);
