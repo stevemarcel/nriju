@@ -100,6 +100,17 @@ const getPagination = (req, res, defaultLimit = 20) => {
 // ? Project a user into the administrative response.
 const getPublicUser = (user) => {
   const result = user.toObject ? user.toObject() : { ...user };
+  result.googleLinked = Boolean(result.googleId);
+  // ! A legacy Google account may contain a generated password hash.
+  result.hasPassword =
+    result.passwordConfigured === true
+      ? true
+      : result.passwordConfigured === false
+        ? false
+        : result.googleLinked
+          ? null
+          : true;
+  delete result.googleId;
   delete result.password;
   delete result.staffAuthenticator;
   delete result.staffAuthenticatorLegacyBlocked;
@@ -536,7 +547,7 @@ const getStats = asyncHandler(async (_req, res) => {
 // @ROUTE       GET /api/v1/admin/users
 // @ACCESS      Admin or Super Admin (staff authenticator enrolled)
 const getUsers = asyncHandler(async (req, res) => {
-  const { role, roles, isActive, search } = req.query;
+  const { role, roles, isActive, search, authentication } = req.query;
   const { page, limit, skip } = getPagination(req, res, 20);
   const query = {};
 
@@ -592,14 +603,35 @@ const getUsers = asyncHandler(async (req, res) => {
     }
   }
 
+  // * Authentication filters apply before pagination and preserve the search condition.
+  const googleFilter = { googleId: { $type: "string", $ne: "" } };
+  if (authentication !== undefined && authentication !== "") {
+    if (authentication === "google") {
+      Object.assign(query, googleFilter);
+    } else if (authentication === "password") {
+      query.$nor = [googleFilter];
+      query.passwordConfigured = { $ne: false };
+    } else if (authentication === "both") {
+      Object.assign(query, googleFilter);
+      query.passwordConfigured = true;
+    } else {
+      res.status(400);
+      throw new Error("Invalid authentication filter.");
+    }
+  }
+
   const [users, total] = await Promise.all([
-    User.find(query).select("-password").sort("-createdAt").skip(skip).limit(limit),
+    User.find(query)
+      .select("-password +passwordConfigured")
+      .sort("-createdAt")
+      .skip(skip)
+      .limit(limit),
     User.countDocuments(query),
   ]);
 
   res.json({
     success: true,
-    data: users,
+    data: users.map(getPublicUser),
     meta: { page, limit, total },
   });
 });
@@ -613,7 +645,7 @@ const getUser = asyncHandler(async (req, res) => {
     throw new Error("Invalid user ID.");
   }
 
-  const user = await User.findById(req.params.id).select("-password");
+  const user = await User.findById(req.params.id).select("-password +passwordConfigured");
 
   if (!user) {
     res.status(404);
@@ -921,7 +953,7 @@ const uploadUserAvatar = asyncHandler(async (req, res) => {
     throw new Error("Please select a profile picture to upload.");
   }
 
-  const user = await User.findById(req.params.id).select("-password");
+  const user = await User.findById(req.params.id).select("-password +passwordConfigured");
 
   if (!user) {
     res.status(404);
