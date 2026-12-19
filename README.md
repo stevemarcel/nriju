@@ -16,7 +16,9 @@
 
 Nriju models the complete shopping and operational lifecycle of a Nigerian food retail business offering freshly prepared meals, packaged foods, dried and frozen products, cooking ingredients, snacks and beverages, from browsing and checkout to inventory reservation, payment verification, delivery, pickup and post-purchase support.
 
-**Project status:** mock portfolio application. Internal release acceptance is complete for the tested scope; production deployment is intentionally deferred. No live store or commercial availability is implied.
+**Live showcase:** [nriju.onrender.com](https://nriju.onrender.com)
+
+**Project status:** hosted portfolio demonstration, not a commercial store. The application uses the real Paystack API in test mode; no real money is debited, and no purchases or deliveries are fulfilled. Hosted on Render's free tier, so the first request after inactivity may take longer to respond.
 
 ## Contents
 
@@ -609,7 +611,9 @@ Public product detail is already registered outside administrative middleware. S
 
 ## Deployment
 
-Deployment is intentionally deferred for this portfolio project. Google OAuth, direct signed Paystack application webhooks, application refund reconciliation and operator-controlled host and business readiness checks remain outstanding. Keep production checkout closed until these gates pass.
+The portfolio showcase is deployed at [https://nriju.onrender.com](https://nriju.onrender.com) on Render's free tier, using the existing MongoDB Atlas database. This is a demonstration environment, not a commercial production launch. Paystack test-only enforcement is enabled.
+
+Hosted checks have confirmed customer Google sign-in, staff identity verification, password reset, transactional email delivery, test payment verification and the simulated delivery workflow. Direct signed webhook delivery, hosted refund reconciliation and Chromium PDF downloads remain subject to separate verification.
 
 The production server serves `client/dist` and the API from one HTTPS origin. Select the hosting provider and confirm its Node.js version, MongoDB replica-set connectivity, Chromium sandbox support and reverse-proxy configuration before deployment. The following is a release outline, not confirmation of production readiness.
 
